@@ -1,0 +1,556 @@
+import { strings } from "./strings.js";
+
+const telegram = window.Telegram?.WebApp;
+const initData = telegram?.initData || "";
+const languageOf = (code) => code?.toLowerCase().split(/[-_]/)[0];
+let language = languageOf(telegram?.initDataUnsafe?.user?.language_code || navigator.language);
+if (!Object.hasOwn(strings, language)) language = "ru";
+const t = (key) => strings[language][key];
+const screen = document.querySelector("#screen");
+const feedback = document.querySelector("#feedback");
+const navigation = document.querySelector("#navigation");
+const home = document.querySelector("#home");
+const mine = document.querySelector("#mine");
+const fallbackBack = document.querySelector("#back");
+const nativeBack = telegram?.isVersionAtLeast?.("6.1") ? telegram.BackButton : null;
+const mainButton = initData ? telegram?.MainButton : null;
+const themeColors = {
+  bg_color: "--surface", secondary_bg_color: "--bg", text_color: "--ink",
+  hint_color: "--muted", button_color: "--accent", button_text_color: "--on-accent",
+  destructive_text_color: "--danger",
+};
+
+let me;
+let view;
+let form;
+let feedKind = "lost";
+let feedRequest = 0;
+let busy = false;
+let primary;
+let ticketRequest = 0;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(key, action, className) {
+  const node = element("button", t(key), className);
+  node.type = "button";
+  if (action) node.addEventListener("click", action);
+  return node;
+}
+
+function localizeShell() {
+  document.documentElement.lang = language;
+  home.textContent = t("home");
+  mine.textContent = t("mine");
+  fallbackBack.textContent = t("back");
+}
+
+function updateTheme() {
+  const root = document.documentElement;
+  root.style.colorScheme = telegram?.colorScheme || "light";
+  for (const [key, variable] of Object.entries(themeColors)) {
+    const color = telegram?.themeParams?.[key];
+    if (color && CSS.supports("color", color)) root.style.setProperty(variable, color);
+    else root.style.removeProperty(variable);
+  }
+}
+
+const errorByStatus = {
+  401: "expiredSession", 403: "forbidden", 409: "stale", 422: "invalid", 429: "limited",
+};
+
+async function request(path, body) {
+  const headers = { "X-Telegram-Init-Data": initData };
+  const options = { headers, cache: "no-store" };
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    options.method = "POST";
+    options.body = JSON.stringify(body);
+  }
+  let response;
+  try {
+    response = await fetch(path, options);
+  } catch {
+    throw new Error(t("offline"));
+  }
+  if (!response.ok) throw new Error(t(errorByStatus[response.status] || "error"));
+  return response;
+}
+
+async function api(path, body) {
+  return (await request(path, body)).json();
+}
+
+function notice(message = "", isError = false) {
+  feedback.textContent = message;
+  feedback.hidden = !message;
+  feedback.dataset.error = String(isError);
+  if (isError) feedback.scrollIntoView({ block: "nearest" });
+}
+
+function setBusy(value, message = "") {
+  busy = value;
+  screen.setAttribute("aria-busy", String(value));
+  document.querySelectorAll("button, input, textarea").forEach((control) => {
+    control.disabled = value;
+  });
+  if (value) {
+    mainButton?.disable();
+    if (message) notice(message);
+  } else {
+    mainButton?.enable();
+  }
+}
+
+async function perform(action, message) {
+  if (busy) return;
+  notice();
+  setBusy(true, message);
+  try {
+    await action();
+  } catch (error) {
+    notice(error.message || t("error"), true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function show(next, title) {
+  view = next;
+  primary = undefined;
+  mainButton?.hide();
+  const needsBack = next === "form" || next === "confirm" || next === "match";
+  if (needsBack) nativeBack?.show();
+  else nativeBack?.hide();
+  fallbackBack.hidden = !needsBack || Boolean(nativeBack);
+  navigation.hidden = !me || next === "form" || next === "confirm";
+  home.removeAttribute("aria-current");
+  mine.removeAttribute("aria-current");
+  if (next === "feed") home.setAttribute("aria-current", "page");
+  if (next === "mine" || next === "match") mine.setAttribute("aria-current", "page");
+  const heading = element("h1", title);
+  heading.tabIndex = -1;
+  screen.replaceChildren(heading);
+  heading.focus({ preventScroll: true });
+  notice();
+  window.scrollTo(0, 0);
+}
+
+function setPrimary(key, action) {
+  primary = action;
+  if (mainButton) {
+    mainButton.setText(t(key));
+    mainButton.show();
+  }
+}
+
+function failure(panel, error, retry) {
+  panel.replaceChildren(
+    element("p", error.message || t("error"), "empty"),
+    button("retry", retry, "quiet"),
+  );
+}
+
+function dateText(value) {
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" })
+    .format(new Date(value + "T00:00:00Z"));
+}
+
+function dateRange(data) {
+  const { date_from: start, date_to: end } = data;
+  if (!start) return end ? dateText(end) : "";
+  return end && end !== start ? [dateText(start), dateText(end)].join(" – ") : dateText(start);
+}
+
+function card(data, status) {
+  const entry = element("article", null, "card flow");
+  if (status) entry.append(element("p", t(status) || status, "status"));
+  entry.append(element("h3", data.item));
+  if (data.original_text && data.original_text !== data.item) {
+    entry.append(element("p", data.original_text));
+  }
+  const metadata = [data.place_text, dateRange(data), data.has_photo ? t("withPhoto") : ""]
+    .filter(Boolean).join(" / ");
+  if (metadata) entry.append(element("p", metadata, "meta"));
+  return entry;
+}
+
+function showFeed() {
+  show("feed", t("title"));
+  const reports = element("div", null, "report-options");
+  reports.append(
+    button("lost", () => startForm("lost"), "report"),
+    button("found", () => startForm("found"), "report"),
+  );
+  const tabs = element("div", null, "tabs");
+  const list = element("section", null, "flow");
+  list.setAttribute("aria-label", t("home"));
+  list.setAttribute("aria-live", "polite");
+  const choices = {
+    lost: button("lostTab", () => load("lost")),
+    found: button("foundTab", () => load("found")),
+  };
+  tabs.append(choices.lost, choices.found);
+  screen.append(reports, tabs, list);
+
+  async function load(kind) {
+    feedKind = kind;
+    for (const [key, choice] of Object.entries(choices)) {
+      choice.setAttribute("aria-pressed", String(key === kind));
+    }
+    const id = ++feedRequest;
+    list.replaceChildren(element("p", t("loading"), "empty"));
+    try {
+      const cards = await api(`/api/feed?kind=${kind}&limit=20`);
+      if (id !== feedRequest || !list.isConnected) return;
+      const message = t(kind === "lost" ? "emptyLost" : "emptyFound");
+      list.replaceChildren(...(cards.length ? cards.map((entry) => card(entry)) : [
+        element("p", message, "empty"),
+      ]));
+    } catch (error) {
+      if (id === feedRequest && list.isConnected) failure(list, error, () => load(kind));
+    }
+  }
+
+  load(feedKind);
+}
+
+function startForm(kind) {
+  form = { kind, files: [], publish: me.community.channel?.publish_by_default ?? true };
+  drawForm();
+}
+
+function field(tag, key, value, type) {
+  const label = element("label", t(key));
+  const input = element(tag);
+  if (type) input.type = type;
+  if (value != null) input.value = value;
+  label.append(input);
+  return [label, input];
+}
+
+function photoData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",", 2)[1]);
+    reader.onerror = () => reject(new Error(t("photoError")));
+    reader.readAsDataURL(file);
+  });
+}
+
+function drawForm() {
+  show("form", t(form.kind === "lost" ? "newLost" : "newFound"));
+  const editor = element("form", null, "form");
+  const [description, text] = field("textarea", "describe", form.text);
+  text.placeholder = t("describeHint");
+  text.required = true;
+  text.rows = 3;
+  const [places, place] = field("input", "place", form.place, "text");
+  place.placeholder = t("placeHint");
+  const suggestions = element("datalist");
+  suggestions.id = "places";
+  for (const place of Object.keys(me.community.places || {})) {
+    suggestions.append(new Option(place, place));
+  }
+  place.setAttribute("list", suggestions.id);
+  const dates = element("div", null, "dates");
+  const [dateFrom, from] = field("input", "dateFrom", form.from, "date");
+  const [dateTo, to] = field("input", "dateTo", form.to, "date");
+  dates.append(dateFrom, dateTo);
+  const dateFields = element("div");
+  dateFields.append(dates, element("p", t("dateHint"), "hint"));
+
+  const [fileLabel, photos] = field("input", "choosePhoto", null, "file");
+  photos.accept = "image/*";
+  photos.multiple = true;
+  const photoList = element("p", "", "hint");
+  const clearPhotos = button("removePhoto", () => {
+    form.files = [];
+    photos.value = "";
+    updatePhotos();
+  }, "quiet");
+  function updatePhotos() {
+    photoList.textContent = form.files.map((file) => file.name).join(", ") || t("photoHint");
+    clearPhotos.hidden = !form.files.length;
+  }
+  photos.addEventListener("change", () => {
+    const selected = Array.from(photos.files);
+    if (!selected.length) return;
+    if (selected.length > 3 || selected.some((file) => file.size > 8 * 1024 * 1024)) {
+      photos.value = "";
+      notice(t("photoLimit"), true);
+      return;
+    }
+    form.files = selected;
+    notice();
+    updatePhotos();
+  });
+  updatePhotos();
+
+  const publish = element("input");
+  publish.type = "checkbox";
+  publish.checked = form.publish;
+  const publication = element("label", null, "check");
+  publication.append(publish, document.createTextNode(t("publication")));
+
+  const submit = button("preview", null, "primary");
+  submit.type = "submit";
+  editor.append(description, places, suggestions, dateFields, fileLabel, photoList,
+    clearPhotos, publication, submit);
+  screen.append(editor);
+  setPrimary("preview", () => editor.requestSubmit());
+
+  editor.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const reportText = text.value.trim();
+    if (!reportText) {
+      notice(t("invalid"), true);
+      text.focus();
+      return;
+    }
+    if (from.value && to.value && from.value > to.value) {
+      notice(t("dateOrder"), true);
+      to.focus();
+      return;
+    }
+    Object.assign(form, {
+      text: text.value, place: place.value, from: from.value, to: to.value, publish: publish.checked,
+    });
+    perform(async () => {
+      const start = form.from || form.to || null;
+      const end = form.to || start;
+      const reply = await api("/api/drafts", {
+        kind: form.kind,
+        text: reportText,
+        place_text: form.place.trim() || null,
+        date_from: start,
+        date_to: end,
+        date_status: !start ? "unknown" : start === end ? "exact" : "range",
+        publish_to_channel: form.publish,
+        photos: await Promise.all(form.files.map(photoData)),
+      });
+      if (reply.kind !== "confirm" || !reply.draft || !reply.confirm_token) {
+        throw new Error(reply.text || t("error"));
+      }
+      showConfirmation(reply);
+    }, t("processing"));
+  });
+}
+
+function addPhotos(container, keys) {
+  if (!keys?.length) return;
+  const gallery = element("div", null, "photos");
+  container.append(gallery);
+  for (const key of keys) {
+    const tile = element("div", t("loading"), "meta");
+    gallery.append(tile);
+    request(`/api/photos/${encodeURIComponent(key)}`)
+      .then((response) => response.blob())
+      .then((blob) => {
+        if (!tile.isConnected) return;
+        const image = element("img");
+        const url = URL.createObjectURL(blob);
+        image.alt = t("photo");
+        image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+        image.addEventListener("error", () => {
+          URL.revokeObjectURL(url);
+          tile.textContent = t("photoError");
+        }, { once: true });
+        tile.replaceChildren(image);
+        image.src = url;
+      })
+      .catch(() => {
+        tile.textContent = t("photoError");
+      });
+  }
+}
+
+function showConfirmation(reply) {
+  show("confirm", t("understood"));
+  const draft = reply.draft;
+  const fields = draft.fields;
+  const attrs = fields.attributes || {};
+  const properties = [
+    ["item", fields.item], ["place", fields.place_text], ["date", dateRange(fields)],
+    ["details", [attrs.brand, attrs.model, ...(attrs.colors || []), ...(attrs.marks || [])]
+      .filter(Boolean).join(", ")],
+    ["original", draft.original_text],
+  ];
+  const details = element("dl", null, "details");
+  for (const [key, value] of properties) {
+    details.append(element("dt", t(key)), element("dd", value || t("unknown")));
+  }
+  screen.append(details);
+  addPhotos(screen, draft.photo_keys);
+  if (fields.conflicts?.length) {
+    const warning = element("section", null, "card conflicts");
+    const list = element("ul");
+    list.append(...fields.conflicts.map((conflict) => element("li", conflict)));
+    warning.append(element("h2", t("review")), list);
+    screen.append(warning);
+  }
+  const path = `/api/drafts/${encodeURIComponent(draft.id)}`;
+  const save = () => perform(async () => {
+    const result = await api(`${path}/save`, {
+      version: draft.version, confirm_token: reply.confirm_token,
+    });
+    if (result.kind !== "saved") throw new Error(result.text || t("error"));
+    form = undefined;
+    await showMine();
+    notice(t("saved"));
+  }, t("processing"));
+  const fixDraft = () => perform(async () => {
+    const result = await api(`${path}/fix`, { version: draft.version });
+    if (result.kind === "error") throw new Error(result.text || t("error"));
+    drawForm();
+  });
+  const actions = element("div", null, "actions");
+  actions.append(button("fix", fixDraft), button("save", save, "primary"));
+  screen.append(actions);
+  setPrimary("save", save);
+}
+
+function sameID(first, second) {
+  return first.replaceAll("-", "").toLowerCase() === second.replaceAll("-", "").toLowerCase();
+}
+
+function confirmReturn(action) {
+  if (telegram?.isVersionAtLeast?.("6.2") && telegram.showConfirm) {
+    telegram.showConfirm(t("confirmReturned"), (yes) => { if (yes) action(); });
+  } else if (window.confirm(t("confirmReturned"))) {
+    action();
+  }
+}
+
+function ticketAction(path, body, matchID, doneKey = "updated") {
+  return () => perform(async () => {
+    await api(path, body);
+    await showMine(matchID);
+    notice(t(doneKey));
+  });
+}
+
+function actionRow(container, ...buttons) {
+  const row = element("div", null, "actions");
+  row.append(...buttons);
+  container.append(row);
+}
+
+function ticketCard(ticket) {
+  const entry = card(ticket, ticket.status);
+  const path = `/api/tickets/${encodeURIComponent(ticket.id)}`;
+  if (ticket.status !== "closed") {
+    const actions = [button("returned", () => confirmReturn(
+      ticketAction(`${path}/close`, { reason: "returned", confirmed: true }),
+    ))];
+    if (ticket.status === "stale_check") {
+      actions.push(
+        button("keepLooking", ticketAction(`${path}/still-looking`, { yes: true })),
+        button("stopLooking", ticketAction(`${path}/still-looking`, { yes: false })),
+      );
+    }
+    actionRow(entry, ...actions);
+  }
+  return entry;
+}
+
+function matchCard([match, other], incoming, currentID) {
+  const entry = card(other, match.state);
+  const path = `/api/matches/${encodeURIComponent(match.id)}`;
+  if (!incoming && other.claimable !== false && ["notified", "silent"].includes(match.state)) {
+    actionRow(entry, button("claim", ticketAction(`${path}/claim`, {}, currentID)));
+  }
+  if (incoming && match.state === "claimed") {
+    actionRow(entry,
+      button("accept", ticketAction(`${path}/respond`, { accept: true }, currentID, "contactBot")),
+      button("decline", ticketAction(`${path}/respond`, { accept: false }, currentID)),
+    );
+  }
+  if (["accepted", "connected"].includes(match.state)) {
+    entry.append(element("p", t("contactBot"), "hint"));
+  }
+  return entry;
+}
+
+async function showMine(matchID = "") {
+  const id = ++ticketRequest;
+  show(matchID ? "match" : "mine", t(matchID ? "match" : "mine"));
+  const panel = element("section", null, "flow");
+  panel.setAttribute("aria-live", "polite");
+  panel.append(element("p", t("loading"), "empty"));
+  screen.append(panel);
+  try {
+    const { tickets, matches, incoming_claims: incoming } = await api("/api/tickets");
+    if (id !== ticketRequest || !panel.isConnected) return;
+    panel.replaceChildren();
+    if (matchID) {
+      const pair = matches.find(([match]) => sameID(match.id, matchID));
+      const claim = incoming.find(([match]) => sameID(match.id, matchID));
+      panel.append(pair ? matchCard(pair, false, matchID) : claim ? matchCard(claim, true, matchID)
+        : element("p", t("matchMissing"), "empty"));
+      return;
+    }
+    if (!tickets.length) panel.append(element("p", t("emptyMine"), "empty"));
+    panel.append(...tickets.map(ticketCard));
+    if (matches.length) {
+      panel.append(element("h2", t("matches")), ...matches.map((pair) => matchCard(pair, false)));
+    }
+    if (incoming.length) {
+      panel.append(element("h2", t("incoming")), ...incoming.map((pair) => matchCard(pair, true)));
+    }
+  } catch (error) {
+    if (id === ticketRequest && panel.isConnected) failure(panel, error, () => showMine(matchID));
+  }
+}
+
+function back() {
+  if (busy) return;
+  if (view === "confirm") drawForm();
+  else if (view === "match") showMine();
+  else if (view === "form") showFeed();
+}
+
+async function start() {
+  localizeShell();
+  show("start", t("title"));
+  const panel = element("div");
+  screen.append(panel);
+  telegram?.ready();
+  if (!initData) {
+    panel.append(element("p", t("telegramOnly"), "empty"));
+    return;
+  }
+  panel.append(element("p", t("loading"), "empty"));
+  try {
+    me = await api("/api/me");
+    const telegramLanguage = languageOf(telegram.initDataUnsafe?.user?.language_code);
+    const communityLanguage = languageOf(me.language);
+    if (Object.hasOwn(strings, telegramLanguage)) language = telegramLanguage;
+    else if (Object.hasOwn(strings, communityLanguage)) language = communityLanguage;
+    localizeShell();
+    document.querySelector("#campus").textContent = me.community.name;
+    const startParam = telegram.initDataUnsafe?.start_param
+      || new URLSearchParams(location.search).get("tgWebAppStartParam") || "";
+    const matchID = startParam.match(/^m_([a-f0-9-]{32,36})$/i)?.[1];
+    if (matchID) showMine(matchID);
+    else showFeed();
+  } catch (error) {
+    failure(panel, error, start);
+  }
+}
+
+updateTheme();
+telegram?.onEvent("themeChanged", updateTheme);
+telegram?.expand();
+nativeBack?.onClick(back);
+fallbackBack.addEventListener("click", back);
+mainButton?.onClick(() => { if (!busy) primary?.(); });
+if (mainButton) document.body.classList.add("native-main");
+home.addEventListener("click", showFeed);
+mine.addEventListener("click", () => showMine());
+start();
