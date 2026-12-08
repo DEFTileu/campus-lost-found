@@ -1,0 +1,333 @@
+import asyncio
+from contextlib import suppress
+from io import BytesIO
+from urllib.parse import urlsplit
+
+from aiogram import Bot, Dispatcher, F
+from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.exceptions import (
+    ClientDecodeError,
+    TelegramAPIError,
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramRetryAfter,
+    TelegramServerError,
+)
+from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.types import (
+    BufferedInputFile,
+    CallbackQuery,
+    InlineKeyboardButton,
+    Message,
+    ReplyKeyboardRemove,
+    WebAppInfo,
+)
+
+from lostfound.config import Settings
+from lostfound.domain import Actor, Draft, IntakeReply
+from lostfound.services import Services
+
+from .buttons import button, channel_id, channel_post_url, keyboard, parse_callback, parse_deep_link
+from .i18n import item_summary, language, tr
+
+_STATE_ERRORS = (PermissionError, LookupError, ValueError)
+
+
+class _TelegramSession(AiohttpSession):
+    def check_response(self, bot, method, status_code, content):
+        try:
+            return super().check_response(bot, method, status_code, content)
+        except TelegramRetryAfter:
+            raise
+        except (ClientDecodeError, TelegramAPIError):
+            if status_code == 403:
+                raise TelegramForbiddenError(method, "Forbidden") from None
+            if status_code == 429:
+                raise TelegramRetryAfter(method, "Rate limited", 0) from None
+            if status_code >= 500:
+                raise TelegramServerError(method, "Server error") from None
+            raise
+
+
+def make_bot(settings: Settings) -> Bot:
+    return Bot(token=settings.telegram_bot_token, session=_TelegramSession())
+
+
+def _app_button(settings: Settings, lang: str, label: str):
+    if settings.public_base_url:
+        return [InlineKeyboardButton(
+            text=tr(lang, label), web_app=WebAppInfo(url=f"{settings.public_base_url.rstrip('/')}/app/"),
+        )]
+    return []
+
+
+def _draft_buttons(settings: Settings, lang: str, draft: Draft):
+    rows = [[
+        button(tr(lang, "save"), "d:s", draft.id, draft.version),
+        button(tr(lang, "fix"), "d:f", draft.id, draft.version),
+    ]]
+    if settings.telegram_channel_id:
+        icon = "☑" if draft.publish_to_channel else "☐"
+        action = "p:0" if draft.publish_to_channel else "p:1"
+        rows.append([button(f"{icon} {tr(lang, 'publish')}", action, draft.id, draft.version)])
+    return keyboard(*rows)
+
+
+async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Services) -> None:
+    lang = language(services.community, actor.language_code)
+    text = reply.text
+    markup = None
+    if reply.kind == "confirm" and (draft := reply.draft):
+        fields = draft.fields
+        summary = item_summary(
+            lang, fields.kind, fields.item, fields.place_text, fields.date_from, fields.date_to,
+        )
+        attrs = fields.attributes
+        details = ", ".join(filter(None, [*attrs.colors, attrs.brand, attrs.model, *attrs.marks]))
+        text = "\n\n".join(filter(None, [
+            tr(lang, "confirm"), summary, f"{tr(lang, 'details')}: {details}" if details else "",
+            draft.original_text,
+        ]))
+        markup = _draft_buttons(services.settings, lang, draft)
+        if draft.photo_keys:
+            image = BufferedInputFile(await services.photos.get(draft.photo_keys[0]), "draft.jpg")
+            await bot.send_photo(actor.tg_id, image, caption=text[:1024], reply_markup=markup)
+            return
+    elif reply.kind == "saved":
+        text = tr(lang, "saved")
+        if row := _app_button(services.settings, lang, "my"):
+            markup = keyboard(row)
+        else:
+            text += " /my"
+    await bot.send_message(actor.tg_id, text[:4096], reply_markup=markup)
+
+
+async def _photo_bytes(bot: Bot, messages: list[Message]) -> list[bytes]:
+    photos = []
+    for message in messages:
+        if message.photo:
+            with BytesIO() as buffer:
+                await bot.download(message.photo[-1].file_id, destination=buffer)
+                photos.append(buffer.getvalue())
+    return photos
+
+
+def _message_text(messages: list[Message]) -> str:
+    return "\n".join(text for m in messages if (text := m.text or m.caption))
+
+
+async def _is_own_post(bot: Bot, message: Message) -> bool:
+    if any(user and user.id == bot.id for user in (message.from_user, message.via_bot)):
+        return True
+    if not message.reply_markup:
+        return False
+    # Anonymous channel posts may have no from_user, including posts we just sent.
+    for row in message.reply_markup.inline_keyboard:
+        for btn in row:
+            url = urlsplit(btn.url or "")
+            link = parse_deep_link(url.query.removeprefix("start="))
+            if (
+                url.netloc == "t.me" and url.query.startswith("start=") and link
+                and link[0] in {"c", "f"}
+                and url.path.strip("/").lower() == ((await bot.me()).username or "").lower()
+            ):
+                return True
+    return False
+
+
+def make_dispatcher(services: Services) -> Dispatcher:
+    dispatcher = Dispatcher(disable_fsm=True)
+    settings, tickets, intake = services.settings, services.tickets, services.intake
+    albums: dict[tuple[int, str], dict[int, Message]] = {}
+
+    async def actor_middleware(handler, event, data):
+        message = event.message if isinstance(event, CallbackQuery) else event
+        if not message or message.chat.type != "private" or not event.from_user:
+            return None
+        user = event.from_user
+        actor = Actor(tg_id=user.id, username=user.username, language_code=user.language_code)
+        await tickets.upsert_user(actor)
+        data.update(actor=actor, lang=language(services.community, actor.language_code))
+        return await handler(event, data)
+
+    dispatcher.message.outer_middleware(actor_middleware)
+    dispatcher.callback_query.outer_middleware(actor_middleware)
+
+    async def collect(message: Message) -> list[Message]:
+        if not message.media_group_id:
+            return [message]
+        key = message.chat.id, message.media_group_id
+        if key in albums:
+            albums[key][message.message_id] = message
+            return []
+        album = albums[key] = {message.message_id: message}
+        try:
+            received = 0
+            while received != len(album):
+                received = len(album)
+                await asyncio.sleep(0.5)
+            return [album[i] for i in sorted(album)]
+        finally:
+            albums.pop(key, None)
+
+    @dispatcher.message(CommandStart())
+    async def start(message: Message, bot: Bot, command: CommandObject, actor: Actor, lang: str):
+        if not command.args:
+            await bot.send_message(actor.tg_id, tr(lang, "help"))
+            return
+        link = parse_deep_link(command.args)
+        if not link:
+            await bot.send_message(actor.tg_id, tr(lang, "invalid"))
+            return
+        kind, ident = link
+        if kind != "m":
+            try:
+                reply = await intake.start_counter_ticket(actor, ident)
+            except _STATE_ERRORS:
+                await bot.send_message(actor.tg_id, tr(lang, "invalid"))
+            else:
+                await _show_reply(bot, actor, reply, services)
+            return
+        view = await tickets.my_tickets(actor)
+        for match, card in [*view.matches, *view.incoming_claims]:
+            if match.id != ident:
+                continue
+            markup = None
+            if match.state in {"notified", "silent"} and card.kind == "found":
+                found = await tickets.get_ticket(card.ticket_id)
+                if found and found.owner_tg_id is not None and found.status != "closed":
+                    markup = keyboard([button(tr(lang, "mine"), "m:c", ident)])
+                elif post_url := channel_post_url(settings.telegram_channel_id, card.channel_message_id):
+                    markup = keyboard([InlineKeyboardButton(text=tr(lang, "open_post"), url=post_url)])
+            elif match.state == "claimed" and card.kind == "lost":
+                markup = keyboard([
+                    button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident),
+                ])
+            text = item_summary(lang, card.kind, card.item, card.place_text, card.date_from, card.date_to)
+            await bot.send_message(actor.tg_id, text[:4096], reply_markup=markup)
+            return
+        await bot.send_message(actor.tg_id, tr(lang, "invalid"))
+
+    @dispatcher.message(Command("help"))
+    async def help_message(message: Message, bot: Bot, actor: Actor, lang: str):
+        await bot.send_message(actor.tg_id, tr(lang, "help"))
+
+    @dispatcher.message(Command("my"))
+    async def my_tickets(message: Message, bot: Bot, actor: Actor, lang: str):
+        view = await tickets.my_tickets(actor)
+        rows = []
+        lines = []
+        summary = sorted(view.tickets, key=lambda ticket: ticket.status == "closed")[:5]
+        for ticket in summary:
+            item = ticket.item[:80]
+            line = f"{tr(lang, ticket.kind)}: {item}"
+            if ticket.status == "closed":
+                line += f" ({tr(lang, 'closed')})"
+            else:
+                rows.append([
+                    button(f"{tr(lang, 'returned')} · {item[:24]}", "t:r", ticket.id),
+                    button(tr(lang, "close"), "t:x", ticket.id),
+                ])
+            lines.append(line)
+        if row := _app_button(settings, lang, "app"):
+            rows.append(row)
+        await bot.send_message(
+            actor.tg_id, "\n".join(lines) or tr(lang, "empty"), reply_markup=keyboard(*rows) if rows else None,
+        )
+
+    @dispatcher.message(F.contact)
+    async def contact(message: Message, bot: Bot, actor: Actor, lang: str):
+        card = message.contact
+        if card.user_id is None:
+            await bot.send_message(actor.tg_id, tr(lang, "phone_invalid"))
+            return
+        try:
+            # request_contact does not carry a match id. Core resolves the user's accepted matches.
+            await tickets.share_contact(actor, None, card.phone_number, card.user_id)
+        except _STATE_ERRORS:
+            await bot.send_message(actor.tg_id, tr(lang, "phone_invalid"))
+        else:
+            await bot.send_message(actor.tg_id, tr(lang, "phone_saved"), reply_markup=ReplyKeyboardRemove())
+
+    @dispatcher.message(F.text | F.photo)
+    async def intake_message(message: Message, bot: Bot, actor: Actor):
+        if messages := await collect(message):
+            reply = await intake.on_message(
+                actor, _message_text(messages) or None, await _photo_bytes(bot, messages),
+            )
+            await _show_reply(bot, actor, reply, services)
+
+    @dispatcher.channel_post()
+    async def channel_post(message: Message, bot: Bot):
+        configured = channel_id(settings.telegram_channel_id)
+        if isinstance(configured, str):
+            own_channel = configured.startswith("@") and (
+                configured[1:].lower() == (message.chat.username or "").lower()
+            )
+        else:
+            own_channel = configured == message.chat.id
+        if not own_channel or await _is_own_post(bot, message):
+            return
+        if (message.text or message.caption or message.photo) and (messages := await collect(message)):
+            await intake.ingest_channel_post(
+                _message_text(messages), await _photo_bytes(bot, messages),
+                external_ref=f"{message.chat.id}:{messages[0].message_id}",
+            )
+
+    @dispatcher.callback_query()
+    async def callback(query: CallbackQuery, bot: Bot, actor: Actor, lang: str):
+        parsed = parse_callback(query.data or "")
+        if not parsed or not isinstance(query.message, Message):
+            await bot.answer_callback_query(query.id, text=tr(lang, "invalid"))
+            return
+        await bot.answer_callback_query(query.id)
+        action, ident, version = parsed
+
+        async def edit_buttons(markup=None):
+            with suppress(TelegramBadRequest):
+                await bot.edit_message_reply_markup(
+                    chat_id=query.message.chat.id, message_id=query.message.message_id, reply_markup=markup,
+                )
+
+        text, markup, reply = tr(lang, "done"), None, None
+        try:
+            if action.startswith("p:"):
+                draft = await tickets.get_draft(ident)
+                if (
+                    not settings.telegram_channel_id or draft is None
+                    or draft.owner_tg_id != actor.tg_id or draft.version != version
+                ):
+                    raise ValueError("Stale draft")
+                published = action == "p:1"
+                if published != draft.publish_to_channel:
+                    draft, _ = await tickets.save_draft(draft.model_copy(update={"publish_to_channel": published}))
+                await edit_buttons(_draft_buttons(settings, lang, draft))
+                return
+            if action in {"d:s", "d:f"}:
+                from lostfound.core.service import confirm_token
+
+                token = confirm_token(settings.app_secret, ident, version, actor.tg_id)
+                reply = await intake.on_action(
+                    actor, ident, "save" if action == "d:s" else "fix", version, token,
+                )
+            elif action == "m:c":
+                await tickets.claim_match(actor, ident)
+                text = tr(lang, "claim_sent")
+            elif action in {"m:a", "m:d"}:
+                await tickets.respond_claim(actor, ident, action == "m:a")
+            elif action == "t:r":
+                text = tr(lang, "return_question")
+                markup = keyboard([button(tr(lang, "return_yes"), "t:R", ident)])
+            elif action in {"t:R", "t:x"}:
+                await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")
+            elif action in {"t:y", "t:n"}:
+                await tickets.answer_still_looking(actor, ident, action == "t:y")
+        except _STATE_ERRORS:
+            text = tr(lang, "invalid")
+        await edit_buttons()
+        if reply is not None:
+            await _show_reply(bot, actor, reply, services)
+        else:
+            await bot.send_message(actor.tg_id, text, reply_markup=markup)
+
+    return dispatcher
