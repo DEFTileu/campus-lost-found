@@ -1,0 +1,364 @@
+import asyncio
+import hashlib
+import hmac
+import json
+import os
+from datetime import datetime
+from uuid import uuid4
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from lostfound.config import Settings
+from lostfound.domain import Actor, Draft, Ticket
+from lostfound.intake import make_intake
+from lostfound.llm import ModelError
+
+
+class FakeLLM:
+    embed_model = "fake"
+
+    def __init__(self):
+        self.offline = False
+        self.vision_offline = False
+        self.normalization_offline = False
+        self.photo_description = {"description_en": "A red hat."}
+        self.steps = []
+
+    async def chat_json(self, system, user, schema):
+        data = json.loads(user)
+        title = schema["title"]
+        if self.offline and title == "Extraction":
+            raise ModelError("offline")
+        if title == "Extraction":
+            if self.steps:
+                return self.steps.pop(0)
+            if data["text"] == "Campus opens at 9":
+                return {"original_lang": "en"}
+            return {"kind": "lost", "item": "hat", "item_category": "clothing",
+                    "original_lang": "en"}
+        if title == "Question":
+            return {"question": None}
+        if self.normalization_offline:
+            raise ModelError("offline")
+        return {"normalized_description": "Blue hat near the library."}
+
+    async def vision_json(self, system, user, images, schema):
+        if self.vision_offline:
+            raise ModelError("offline")
+        return self.photo_description
+
+    async def embed(self, texts):
+        return [[1.0] for _ in texts]
+
+
+class FakePhotos:
+    def __init__(self):
+        self.photos = {}
+
+    async def put(self, data):
+        key = f"photo-{len(self.photos) + 1}"
+        self.photos[key] = data
+        return key
+
+    async def get(self, key):
+        return self.photos[key]
+
+
+class FakeTickets:
+    def __init__(self):
+        self.drafts = {}
+        self.creates = []
+        self.edits = []
+        self.ingests = []
+        self.others = {}
+
+    async def upsert_user(self, actor):
+        pass
+
+    def token(self, draft):
+        message = f"{draft.id}:{draft.version}:{draft.owner_tg_id}"
+        return hmac.new(b"test-app-secret", message.encode(), hashlib.sha256).hexdigest()
+
+    async def save_draft(self, draft):
+        previous = self.drafts.get(draft.id)
+        draft = draft.model_copy(update={"version": previous.version + 1 if previous else 1})
+        self.drafts[draft.id] = draft
+        return draft, self.token(draft)
+
+    async def get_draft(self, draft_id):
+        return self.drafts.get(draft_id)
+
+    async def get_ticket(self, ticket_id):
+        return self.others.get(ticket_id)
+
+    @staticmethod
+    def ticket(draft: Draft):
+        now = datetime.now().astimezone()
+        return Ticket.model_validate({
+            **draft.model_dump(), **draft.fields.model_dump(), "id": uuid4(),
+            "source": draft.channel, "date_status": draft.fields.date_status or "unknown",
+            "status": "open", "norm_status": "ok", "photo_status": "none",
+            "channel_message_id": None, "created_at": now, "updated_at": now,
+            "last_confirmed_at": now, "closed_at": None, "close_reason": None,
+        })
+
+    async def create_ticket(self, actor, draft_id, draft_version, confirm_token):
+        draft = self.drafts[draft_id]
+        assert draft.owner_tg_id == actor.tg_id
+        assert draft.version == draft_version
+        assert confirm_token == self.token(draft)
+        self.creates.append(draft_id)
+        return self.ticket(draft)
+
+    async def edit_ticket(self, actor, draft_id, draft_version, confirm_token):
+        draft = self.drafts[draft_id]
+        assert draft.owner_tg_id == actor.tg_id
+        assert draft.version == draft_version
+        assert confirm_token == self.token(draft)
+        self.edits.append(draft.ticket_id)
+        return self.ticket(draft).model_copy(update={"id": draft.ticket_id})
+
+    async def ingest_channel_ticket(self, draft, external_ref):
+        self.ingests.append((draft, external_ref))
+        return self.ticket(draft)
+
+
+@pytest.fixture
+def build(pool, community):
+    llm, tickets, photos = FakeLLM(), FakeTickets(), FakePhotos()
+    settings = Settings(database_url=os.environ["TEST_DATABASE_URL"], app_secret="test-app-secret")
+
+    def make():
+        return make_intake(pool, llm, tickets, photos, community, settings)
+
+    return make, llm, tickets, photos
+
+
+async def test_dialog_restarts_and_questions_about_date_only_once(build):
+    make, llm, tickets, _ = build
+    actor = Actor(tg_id=42, language_code="ru")
+    llm.steps = [
+        {"item": "hat", "item_category": "clothing", "original_lang": "ru"},
+        {"kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "ru",
+         "place_text": "библиотека"},
+        {"kind": None, "item": None, "item_category": None, "original_lang": "ru",
+         "place_text": None, "date_from": None},
+    ]
+    question = await make().on_message(actor, "Синяя шапка", [])
+    assert question.kind == "question"
+    question = await make().on_message(actor, "Потерял в библиотеке", [])
+    assert question.kind == "question" and "Когда" in question.text
+    confirm = await make().on_message(actor, "Не помню", [])
+    assert confirm.kind == "confirm"
+    assert confirm.draft.id == question.draft.id
+    assert confirm.draft.fields.date_status == "unknown"
+    assert confirm.draft.fields.date_asked
+    assert confirm.draft.fields.place_text == "library"
+    assert "Вот что я понял" in confirm.text
+    assert confirm.buttons[0].action == f"d:s:{confirm.draft.id.hex}:{confirm.draft.version}"
+    assert tickets.creates == []
+
+
+async def test_concurrent_save_runs_commit_once(build):
+    make, _, tickets, _ = build
+    actor = Actor(tg_id=7, language_code="en")
+    confirm = await make().prepare_form(actor, {"kind": "lost", "text": "Blue hat"}, [])
+    draft = confirm.draft
+    invalid = await make().on_action(actor, draft.id, "save", draft.version, "incorrect")
+    assert invalid.kind == "error"
+    foreign = await make().on_action(Actor(tg_id=8), draft.id, "save", draft.version,
+                                     confirm.confirm_token)
+    assert foreign.kind == "error"
+    replies = await asyncio.gather(*[
+        make().on_action(actor, draft.id, "save", draft.version, confirm.confirm_token)
+        for _ in range(2)
+    ])
+    assert [r.kind for r in replies] == ["saved", "saved"]
+    assert replies[0].ticket.id == replies[1].ticket.id
+    assert tickets.creates == [draft.id]
+
+
+async def test_fix_keeps_context_and_invalidates_old_card(build):
+    make, llm, tickets, _ = build
+    llm.steps = [
+        {"kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "en",
+         "date_text": "yesterday"},
+        {"kind": "lost", "item": "blue cap", "item_category": "clothing", "original_lang": "en"},
+    ]
+    svc = make()
+    actor = Actor(tg_id=13, language_code="en")
+    first = await svc.on_message(actor, "I lost my hat yesterday", [])
+    assert first.kind == "confirm"
+    assert first.draft.fields.date_status == "range"
+    assert first.draft.fields.date_from == first.draft.fields.date_to
+    fix = await svc.on_action(actor, first.draft.id, "fix", first.draft.version, None)
+    assert fix.text == "What should I change?"
+    second = await svc.on_message(actor, "It was a blue cap", [])
+    assert second.kind == "confirm"
+    assert second.draft.id == first.draft.id
+    assert second.draft.version > first.draft.version
+    assert second.draft.fields.item == "blue cap"
+    assert second.draft.fields.date_from == first.draft.fields.date_from
+    stale = await svc.on_action(actor, first.draft.id, "save", first.draft.version,
+                                first.confirm_token)
+    assert stale.kind == "error"
+    assert tickets.creates == []
+
+
+async def test_photo_conflict_and_question_limit(build, community):
+    make, llm, _, photos = build
+    community.limits.max_intake_questions = 1
+    fields = {"kind": "lost", "item": "hat", "item_category": "clothing",
+              "conflicts": ["Text says blue; photo shows red."], "original_lang": "en"}
+    llm.steps = [fields, fields]
+    svc = make()
+    actor = Actor(tg_id=14, language_code="en")
+    question = await svc.on_message(actor, "I lost my blue hat", [b"image"])
+    assert question.kind == "question"
+    confirm = await svc.on_message(actor, "It was blue", [])
+    assert confirm.kind == "confirm"
+    assert confirm.draft.fields.conflicts == fields["conflicts"]
+    assert confirm.draft.photo_description == "A red hat."
+    assert [photos.photos[k] for k in confirm.draft.photo_keys] == [b"image"]
+
+
+async def test_form_retains_explicit_fields_and_conflicts(build):
+    make, llm, _, _ = build
+    llm.steps = [{
+        "kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "kk",
+        "conflicts": ["Мәтінде көк, суретте қызыл."],
+    }]
+    reply = await make().prepare_form(Actor(tg_id=15, language_code="kk"), {
+        "kind": "found", "text": "Көк қалпақ", "place_text": "кітапхана",
+        "date_from": "2026-01-01", "date_to": "2026-01-01", "publish_to_channel": False,
+    }, [b"image"])
+    assert reply.kind == "confirm"
+    assert "Менің түсінгенім" in reply.text
+    assert reply.draft.fields.kind == "found"
+    assert reply.draft.fields.place_text == "library"
+    assert reply.draft.fields.date_from.isoformat() == "2026-01-01"
+    assert reply.draft.fields.conflicts == ["Мәтінде көк, суретте қызыл."]
+    assert reply.draft.publish_to_channel is False
+
+
+async def test_channel_posts(build):
+    make, llm, tickets, _ = build
+    svc = make()
+    assert await svc.ingest_channel_post("Campus opens at 9", [], "ch:1") is None
+    assert tickets.ingests == []
+    llm.steps = [{"kind": "found", "item": "hat", "item_category": "clothing",
+                  "original_lang": "en", "date_text": "last week"}]
+    ticket = await svc.ingest_channel_post("Found a hat last week", [], "ch:2")
+    draft, ref = tickets.ingests[0]
+    assert ticket.source == "channel" and ref == "ch:2"
+    assert draft.owner_tg_id is None and not draft.publish_to_channel
+    assert (draft.fields.date_to - draft.fields.date_from).days == 6
+    assert draft.fields.date_from.weekday() == 0
+    assert draft.fields.date_to < datetime.now(ZoneInfo("Asia/Almaty")).date()
+
+
+async def test_model_error_resumes_from_saved_photo(build):
+    make, llm, _, photos = build
+    actor = Actor(tg_id=16, language_code="ru")
+    llm.offline = True
+    failed = await make().on_message(actor, "Потерял шапку", [b"image"])
+    assert failed.kind == "error"
+    assert "попробуйте через минуту" in failed.text
+    llm.offline = False
+    llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
+                  "original_lang": "ru", "date_text": "вчера"}]
+    answer = await make().on_message(actor, "Потерял шапку", [])
+    assert answer.kind == "confirm"
+    assert answer.draft.original_text == "Потерял шапку"
+    assert [photos.photos[k] for k in answer.draft.photo_keys] == [b"image"]
+
+
+async def test_counter_ticket_preserves_opposite_kind(build):
+    make, llm, tickets, _ = build
+    other = tickets.ticket(Draft(id=uuid4(), owner_tg_id=21, channel="bot", fields={
+        "kind": "found", "item": "hat", "item_category": "clothing",
+    }))
+    tickets.others[other.id] = other
+    actor = Actor(tg_id=22, language_code="en")
+    question = await make().start_counter_ticket(actor, other.id)
+    assert question.kind == "question" and "lost" in question.text
+    llm.steps = [{"kind": "found", "item": "hat", "item_category": "clothing",
+                  "original_lang": "en", "date_text": "yesterday"}]
+    reply = await make().on_message(actor, "A hat yesterday", [])
+    assert reply.kind == "confirm"
+    assert reply.draft.fields.kind == "lost"
+
+
+async def test_edit_after_form_confirmation(build):
+    make, _, tickets, _ = build
+    actor = Actor(tg_id=23, language_code="en")
+    original = tickets.ticket(Draft(id=uuid4(), owner_tg_id=actor.tg_id, channel="bot", fields={
+        "kind": "lost", "item": "hat", "item_category": "clothing",
+    }))
+    tickets.others[original.id] = original
+    reply = await make().prepare_form(
+        actor, {"ticket_id": str(original.id), "text": "A blue hat", "kind": "lost"}, [],
+    )
+    assert reply.kind == "confirm"
+    assert tickets.edits == []
+    saved = await make().on_action(actor, reply.draft.id, "save", reply.draft.version,
+                                  reply.confirm_token)
+    assert saved.kind == "saved" and saved.ticket.id == original.id
+    assert tickets.edits == [original.id]
+    assert tickets.creates == []
+
+
+async def test_publish_toggle_obeys_current_version(build):
+    make, llm, tickets, _ = build
+    actor = Actor(tg_id=24, language_code="en")
+    llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
+                  "original_lang": "en", "date_text": "yesterday"}]
+    reply = await make().on_message(actor, "I lost a hat yesterday", [])
+    assert reply.kind == "confirm"
+    draft = reply.draft
+    assert reply.buttons[-1].action == f"p:0:{draft.id.hex}:{draft.version}"
+    toggled, token = await tickets.save_draft(draft.model_copy(update={"publish_to_channel": False}))
+    stale = await make().on_action(actor, draft.id, "save", draft.version, reply.confirm_token)
+    assert stale.kind == "error"
+    saved = await make().on_action(actor, draft.id, "save", toggled.version, token)
+    assert saved.kind == "saved"
+    assert saved.ticket.publish_to_channel is False
+    assert tickets.creates == [draft.id]
+
+
+async def test_failed_vision_and_form_normalization_keep_confirmable_draft(build):
+    make, llm, _, photos = build
+    llm.vision_offline = llm.normalization_offline = True
+    reply = await make().prepare_form(
+        Actor(tg_id=25, language_code="en"), {"kind": "lost", "text": "Blue hat"}, [b"hat"],
+    )
+    assert reply.kind == "confirm"
+    assert reply.draft.photo_description is None
+    assert reply.draft.normalized_description is None
+    assert reply.draft.fields.item == "hat"
+    assert [photos.photos[k] for k in reply.draft.photo_keys] == [b"hat"]
+
+
+async def test_photo_description_omits_identity_document_numbers(build):
+    make, llm, _, _ = build
+    llm.photo_description = {
+        "description_en": "An ID card with the number 123456.",
+        "item_guess": "student ID", "visible_text": "123456",
+    }
+    description = await make().describe_photo(b"identity")
+    assert description.description_en == "Identity document"
+    assert description.visible_text is None
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Потерял шапку", "Сейчас медленно думаю"),
+    ("Қалпағымды жоғалттым", "Қазір баяу"),
+    ("I lost my hat", "I'm thinking slowly"),
+])
+async def test_outage_reply_uses_student_language(build, text, expected):
+    make, llm, _, _ = build
+    llm.offline = True
+    reply = await make().on_message(Actor(tg_id=26, language_code="ru"), text, [])
+    assert reply.kind == "error"
+    assert reply.text.startswith(expected)
