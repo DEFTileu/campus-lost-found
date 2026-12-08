@@ -1,5 +1,7 @@
 # campus-lost-found
 
+[![CI](https://github.com/DEFTileu/campus-lost-found/actions/workflows/ci.yml/badge.svg)](https://github.com/DEFTileu/campus-lost-found/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A self-hosted Telegram lost and found for campuses and other communities.
 Report an item through the bot or Mini App and get notified about possible matches.
 
