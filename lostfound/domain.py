@@ -114,6 +114,7 @@ class PublicCard(BaseModel):
     date_to: date | None
     has_photo: bool
     channel_message_id: int | None
+    claimable: bool = True  # False for channel posts without an owner: nobody to ask
 
 
 class Match(BaseModel):
