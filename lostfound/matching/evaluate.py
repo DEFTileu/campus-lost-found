@@ -129,7 +129,7 @@ async def run_eval(path: str | Path, llm: LLMClient, community: Community) -> di
         embeddings = await llm.embed([embedding_text(ticket) for ticket in batch])
         vectors.update((ticket.id, _unit(vector)) for ticket, vector in zip(batch, embeddings, strict=True))
 
-    judge: Judge = VisionJudge(llm)
+    judge: Judge = VisionJudge(llm, community.brand_synonyms)
     found_tickets = [ticket for ticket in searchable if ticket.kind == "found"]
     retrieved: set[_Pair] = set()
     notified: set[_Pair] = set()

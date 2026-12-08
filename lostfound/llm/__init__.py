@@ -11,6 +11,26 @@ from lostfound.contracts import LLMClient
 
 from .schema import matches_schema
 
+# Every answer the app asks for is a small JSON object; a longer one is a runaway generation.
+_MAX_TOKENS = 1024
+
+
+def _bounded(schema):
+    """Copy of a JSON schema the model cannot loop in. Ollama turns the schema into a grammar:
+    every property becomes required (null stays allowed), so a 4B model cannot skip the item and
+    ramble in another field, and maxLength/maxItems cap any free-text loop."""
+    if isinstance(schema, list):
+        return [_bounded(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    bounded = {key: _bounded(value) for key, value in schema.items()}
+    if bounded.get("type") == "string" and "enum" not in bounded:
+        bounded.setdefault("maxLength", 300)
+    if bounded.get("type") == "array":
+        bounded.setdefault("maxItems", 8)
+    if isinstance(bounded.get("properties"), dict):
+        bounded["required"] = list(bounded["properties"])
+    return bounded
 
 class ModelError(RuntimeError):
     """The model request failed or the output did not satisfy its contract."""
@@ -83,7 +103,7 @@ class _HttpLLM:
         if self._ollama:
             if encoded:
                 message["images"] = encoded
-            payload.update(format=schema, options={"temperature": 0})
+            payload.update(format=_bounded(schema), think=False, options={"temperature": 0, "num_predict": _MAX_TOKENS})
             response = await self._post("/api/chat", payload)
         else:
             if encoded:
@@ -91,7 +111,7 @@ class _HttpLLM:
                     {"type": "image_url", "image_url": {"url": _data_uri(image, data)}}
                     for image, data in zip(images, encoded, strict=True)
                 ]
-            payload.update(temperature=0, response_format={
+            payload.update(temperature=0, max_tokens=_MAX_TOKENS, response_format={
                 "type": "json_schema", "json_schema": {"name": "model_output", "schema": schema},
             })
             response = await self._post("/chat/completions", payload)

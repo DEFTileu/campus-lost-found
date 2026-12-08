@@ -57,3 +57,16 @@ async def test_judge_rejects_response_outside_verdict_schema(llm, monkeypatch):
     monkeypatch.setattr(llm, "vision_json", bad_response)
     with pytest.raises(ValueError):
         await judge.VisionJudge(llm).judge(candidate("lost"), candidate("found"), None, None)
+
+
+def test_brand_family_maps_sub_brands_and_other_languages(community):
+    from lostfound.matching.judge import _brand_family
+
+    lost = candidate("lost").model_copy(update={"original_text": "Қара Xiaomi телефонымды жоғалттым"})
+    found = candidate("found").model_copy(update={"original_text": "Нашла чёрный телефон Redmi",
+                                                  "normalized_description": "Black Redmi phone"})
+    other = candidate("found").model_copy(update={"original_text": "Нашла самсунг",
+                                                  "normalized_description": "Samsung phone"})
+    synonyms = community.brand_synonyms
+    assert _brand_family(lost, synonyms) == _brand_family(found, synonyms) == "xiaomi"
+    assert _brand_family(other, synonyms) == "samsung"
