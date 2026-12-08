@@ -1,6 +1,5 @@
 import asyncio
 import logging
-import re
 
 from aiogram import Bot
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError, TelegramBadRequest
@@ -13,36 +12,19 @@ from lostfound.contracts import PhotoStore, TicketService
 from lostfound.core import outbox
 from lostfound.domain import Ticket
 
+from ..redact import redact
 from .buttons import channel_id, keyboard
 from .i18n import item_summary, tr
 from .scheduler import wait_for_stop
 
 log = logging.getLogger(__name__)
 
-_CONTACTS = re.compile(
-    r"\b(?:https?://|www\.|t\.me/|wa\.me/|tg://)\S+"
-    r"|[\w.+-]+@[\w.-]+\.[\w-]+|@[\w]+"
-    r"|(?<!\w)\+?\d(?:[ ().-]*\d){6,}(?!\w)",
-    re.IGNORECASE,
-)
-_IDENTIFYING_TEXT = re.compile(
-    r"\b(?:contact(?: me)?|call me|phone|whatsapp|my name is|name"
-    r"|связь|контакты?|звоните|телефон|номер телефона|меня зовут|имя|фио"
-    r"|байланыс|телефон нөмірі|менің атым|аты-жөні)\b\s*[:=]?[^.!?\n]*",
-    re.IGNORECASE,
-)
-
-
-def _redact(text: str | None) -> str:
-    return _IDENTIFYING_TEXT.sub("", _CONTACTS.sub("", text or "")).strip()
-
-
 def _post_text(ticket: Ticket, lang: str) -> str:
     summary = item_summary(
-        lang, ticket.kind, _redact(ticket.item), _redact(ticket.place_text),
+        lang, ticket.kind, redact(ticket.item), redact(ticket.place_text),
         ticket.date_from, ticket.date_to,
     )
-    original = _redact(ticket.original_text) if ticket.item_category != "id_card" else ""
+    original = redact(ticket.original_text) if ticket.item_category != "id_card" else ""
     return "\n\n".join(filter(None, (summary, original)))
 
 

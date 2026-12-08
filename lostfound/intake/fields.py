@@ -54,8 +54,11 @@ def canonical_place(value: str | None, community: Community) -> str | None:
     if value:
         value = value.strip()
         key = " ".join(value.casefold().split())
+        words = f" {re.sub(r'[^\w]+', ' ', key)} "
         for place, aliases in community.places.items():
-            if key in {" ".join(alias.casefold().split()) for alias in (place, *aliases)}:
+            names = {" ".join(alias.casefold().split()) for alias in (place, *aliases)}
+            # Exact name, or an alias inside a phrase: "кітапхана маңында" -> library.
+            if key in names or any(f" {name} " in words for name in names):
                 return place
     return value or None
 

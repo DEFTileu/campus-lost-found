@@ -46,7 +46,7 @@ Report an item through the bot or Mini App and get notified about possible match
      docker compose --profile ollama up -d --build
      docker compose exec ollama ollama pull qwen3:4b-instruct
      docker compose exec ollama ollama pull qwen3-embedding:4b
-     docker compose exec ollama ollama pull qwen3-vl:8b
+     docker compose exec ollama ollama pull qwen3-vl:8b-instruct
      ```
 
    - **Ollama на macOS.** Docker на macOS не даёт Ollama доступ к видеокарте. Запустите Ollama прямо на Mac и выполните те же три команды `ollama pull` на машине. Укажите `LLM_BASE_URL=http://host.docker.internal:11434`, затем запустите Compose. [Ollama для macOS](https://ollama.com/download/mac)

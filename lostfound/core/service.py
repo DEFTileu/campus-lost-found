@@ -12,6 +12,7 @@ from psycopg_pool import AsyncConnectionPool
 from ..config import Community, Settings
 from ..contracts import TicketService
 from ..domain import Actor, CloseReason, Draft, Kind, Match, MyTickets, PublicCard, Ticket
+from ..redact import redact
 from . import outbox
 
 
@@ -46,6 +47,8 @@ def _public_card(ticket: Ticket) -> PublicCard:
         "ticket_id": ticket.id,
         "has_photo": bool(ticket.photo_keys) and ticket.item_category != "id_card",
         "claimable": ticket.owner_tg_id is not None,
+        # Other people see this card: never their raw text with phone numbers or @usernames.
+        "original_text": "" if ticket.item_category == "id_card" else redact(ticket.original_text),
     })
 
 
