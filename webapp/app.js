@@ -11,6 +11,7 @@ const feedback = document.querySelector("#feedback");
 const navigation = document.querySelector("#navigation");
 const home = document.querySelector("#home");
 const mine = document.querySelector("#mine");
+const adminNav = document.querySelector("#admin");
 const fallbackBack = document.querySelector("#back");
 const nativeBack = telegram?.isVersionAtLeast?.("6.1") ? telegram.BackButton : null;
 const mainButton = initData ? telegram?.MainButton : null;
@@ -47,6 +48,7 @@ function localizeShell() {
   document.documentElement.lang = language;
   home.textContent = t("home");
   mine.textContent = t("mine");
+  adminNav.textContent = t("admin");
   fallbackBack.textContent = t("back");
 }
 
@@ -131,6 +133,8 @@ function show(next, title) {
   navigation.hidden = !me || next === "form" || next === "confirm";
   home.removeAttribute("aria-current");
   mine.removeAttribute("aria-current");
+  adminNav.removeAttribute("aria-current");
+  if (next === "admin") adminNav.setAttribute("aria-current", "page");
   if (next === "feed") home.setAttribute("aria-current", "page");
   if (next === "mine" || next === "match") mine.setAttribute("aria-current", "page");
   const heading = element("h1", title);
@@ -508,6 +512,166 @@ async function showMine(matchID = "") {
   }
 }
 
+const adminRequest = { id: 0 };
+
+function count(rows, test = () => true) {
+  return rows.filter(test).reduce((total, row) => total + row.n, 0);
+}
+
+function tile(label, value) {
+  const node = element("div", null, "tile");
+  node.append(element("b", String(value)), element("span", label));
+  return node;
+}
+
+// Horizontal bars as HTML rows: [label, value, max, className]
+function barRows(rows) {
+  const list = element("div", null, "bars");
+  for (const [label, value, max, className] of rows) {
+    const row = element("div", null, "bar-row");
+    const track = element("div", null, "bar-track");
+    const fill = element("div", null, `bar ${className || ""}`);
+    fill.style.width = `${max ? Math.max(value ? 3 : 0, (value / max) * 100) : 0}%`;
+    track.append(fill);
+    row.append(element("span", label, "bar-label"), track, element("span", String(value), "bar-value"));
+    list.append(row);
+  }
+  return list;
+}
+
+function section(titleKey, ...children) {
+  const block = element("section", null, "card flow");
+  block.append(element("h2", t(titleKey)), ...children);
+  return block;
+}
+
+function drawStats(panel, data) {
+  const open = (kind) => count(data.tickets, (r) => r.kind === kind && r.status !== "closed");
+  const tiles = element("div", null, "tiles");
+  tiles.append(
+    tile(t("openLost"), open("lost")),
+    tile(t("openFound"), open("found")),
+    tile(t("returnedTotal"), data.returns.n),
+    tile(t("claimRate"), data.claim_rate == null ? "—" : `${Math.round(data.claim_rate * 100)}%`),
+    tile(t("users"), data.users.total),
+    tile(t("active7d"), data.users.active_7d),
+  );
+  const days = data.daily.slice(-14);
+  const peak = Math.max(1, ...days.map((d) => Math.max(d.lost, d.found)));
+  const daily = element("div", null, "flow");
+  for (const day of days) {
+    const label = new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone: "UTC" })
+      .format(new Date(day.day + "T00:00:00Z"));
+    daily.append(barRows([[label, day.lost, peak, "lost"], ["", day.found, peak, "found"]]));
+  }
+  const legend = element("p", `${t("lostTab")} / ${t("foundTab")}`, "meta legend");
+  const f = data.funnel;
+  const funnel = barRows([
+    [t("judgedMatch"), f.judged_match, f.judged_match],
+    [t("claimedStep"), f.claimed, f.judged_match],
+    [t("connectedStep"), f.connected, f.judged_match],
+    [t("returnedStep"), f.returned, f.judged_match],
+  ]);
+  const cats = data.categories.slice(0, 8);
+  const catMax = Math.max(1, ...cats.map((c) => c.n));
+  const categories = cats.length
+    ? barRows(cats.map((c) => [`${c.category} · ${t(c.kind === "lost" ? "lostTab" : "foundTab")}`, c.n, catMax]))
+    : element("p", t("noData"), "empty");
+  const health = element("dl", null, "details");
+  const pending = count(data.queue, (r) => r.status === "pending");
+  const dead = count(data.queue, (r) => r.status === "dead");
+  const sent = count(data.messages, (r) => r.status === "sent");
+  const failed = count(data.messages, (r) => ["unknown", "blocked", "failed"].includes(r.status));
+  for (const [key, value] of [["queuePending", pending], ["queueDead", dead], ["messagesSent", sent],
+    ["messagesFailed", failed], ["unreachable", data.users.unreachable],
+    ["medianReturn", data.returns.median_hours == null ? "—" : `${Math.round(data.returns.median_hours)} ${t("hours")}`]]) {
+    health.append(element("dt", t(key)), element("dd", String(value)));
+  }
+  const errors = data.errors.length
+    ? element("ul", null, "log")
+    : element("p", t("noErrors"), "empty");
+  for (const e of data.errors) errors.append(logRow(e));
+  panel.replaceChildren(
+    tiles,
+    section("perDay", legend, daily),
+    section("funnel", funnel, element("p", t("claimRateHint"), "meta")),
+    section("openByCategory", categories),
+    section("health", health, errors),
+  );
+}
+
+function logLabel(action) {
+  const [group, state] = action.split(".");
+  const known = t(`log_${group}_${state}`);
+  if (known) return known;
+  return `${t(`log_${group}`) || group}: ${t(state) || state}`;
+}
+
+function logRow(entry) {
+  const row = element("li", null, "log-row");
+  const when = new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" })
+    .format(new Date(entry.at));
+  const who = entry.actor_tg_id ? `#${entry.actor_tg_id}` : t("system");
+  const d = entry.details || {};
+  const extra = [d.item, d.kind && t(d.kind === "lost" ? "lostTab" : "foundTab"), d.template, d.reason && (t(d.reason) || d.reason),
+    d.consumer, d.error].filter(Boolean).join(" · ");
+  row.append(element("b", logLabel(entry.action)), element("span", `${when} · ${who}`, "meta"));
+  if (extra) row.append(element("span", extra, "meta"));
+  return row;
+}
+
+async function drawLogs(panel, filter = "", before = null, list = null) {
+  const query = new URLSearchParams({ limit: "40" });
+  if (filter) query.set("action", filter);
+  if (before) query.set("before", String(before));
+  const rows = await api(`/api/admin/logs?${query}`);
+  if (!list) {
+    const select = element("select", null, "filter");
+    select.setAttribute("aria-label", t("logFilter"));
+    for (const value of ["", "ticket", "match", "message", "user", "system"]) {
+      const option = element("option", t(value ? `log_${value}` : "logAll"));
+      option.value = value;
+      option.selected = value === filter;
+      select.append(option);
+    }
+    select.addEventListener("change", () => perform(() => drawLogs(panel, select.value)));
+    list = element("ul", null, "log");
+    panel.replaceChildren(select, list);
+  }
+  panel.querySelector(".more")?.remove();
+  if (!rows.length && !list.children.length) list.append(element("li", t("noData"), "empty"));
+  list.append(...rows.map(logRow));
+  if (rows.length === 40) {
+    const more = button("more", () => perform(() => drawLogs(panel, filter, rows.at(-1).id, list)), "quiet more");
+    panel.append(more);
+  }
+}
+
+async function showAdmin(tab = "stats") {
+  const id = ++adminRequest.id;
+  show("admin", t("admin"));
+  const tabs = element("div", null, "tabs");
+  for (const [key, name] of [["stats", "analytics"], ["logs", "journal"]]) {
+    const choice = button(name, () => showAdmin(key));
+    choice.setAttribute("aria-pressed", String(key === tab));
+    tabs.append(choice);
+  }
+  const panel = element("section", null, "flow");
+  panel.setAttribute("aria-live", "polite");
+  panel.append(element("p", t("loading"), "empty"));
+  screen.append(tabs, panel);
+  try {
+    if (tab === "stats") {
+      const data = await api("/api/admin/stats?days=14");
+      if (id === adminRequest.id && panel.isConnected) drawStats(panel, data);
+    } else {
+      await drawLogs(panel);
+    }
+  } catch (error) {
+    if (id === adminRequest.id && panel.isConnected) failure(panel, error, () => showAdmin(tab));
+  }
+}
+
 function back() {
   if (busy) return;
   if (view === "confirm") drawForm();
@@ -534,6 +698,7 @@ async function start() {
     else if (Object.hasOwn(strings, communityLanguage)) language = communityLanguage;
     localizeShell();
     document.querySelector("#campus").textContent = me.community.name;
+    adminNav.hidden = !me.is_admin;
     const startParam = telegram.initDataUnsafe?.start_param
       || new URLSearchParams(location.search).get("tgWebAppStartParam") || "";
     const matchID = startParam.match(/^m_([a-f0-9-]{32,36})$/i)?.[1];
@@ -553,4 +718,5 @@ mainButton?.onClick(() => { if (!busy) primary?.(); });
 if (mainButton) document.body.classList.add("native-main");
 home.addEventListener("click", showFeed);
 mine.addEventListener("click", () => showMine());
+adminNav.addEventListener("click", () => showAdmin());
 start();

@@ -102,7 +102,7 @@ def test_api_reads_draft_actions_and_error_statuses(community):
         auth = headers()
         profile = client.get("/api/me", headers=auth).json()
         assert profile == {
-            "tg_id": 10, "username": "student", "language": "kk",
+            "tg_id": 10, "username": "student", "language": "kk", "is_admin": False,
             "community": community.model_dump(include={"name", "languages", "categories", "places", "channel"}),
         }
         assert tickets.user.tg_id == 10

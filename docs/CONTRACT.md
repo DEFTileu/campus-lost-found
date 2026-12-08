@@ -87,6 +87,8 @@ Deep links из канала: `start=c_<ticket>` («Это моя» под на�
 | POST | `/api/matches/{id}/claim` | → `{}` |
 | POST | `/api/matches/{id}/respond` | `{accept}` → `{}` |
 | GET | `/api/photos/{key}` | JPEG; только своё фото или фото открытого чужого тикета, кроме `id_card` |
+| GET | `/api/admin/stats?days=` | только `ADMIN_TG_IDS`, иначе 403 → тикеты, категории, по дням, воронка совпадений, возвраты, пользователи, очередь, сообщения, ошибки, `claim_rate` |
+| GET | `/api/admin/logs?before=&action=&actor=&limit=` | только админ → записи `audit_log` по убыванию `id`; `action` — префикс (`ticket`, `match.claimed`) |
 
 `POST /telegram/webhook` — `telegram.webhook.router`, проверяет `X-Telegram-Bot-Api-Secret-Token`.
 
@@ -99,3 +101,7 @@ Deep links из канала: `start=c_<ticket>` («Это моя» под на�
 - `uv run pytest -q` и `uv run ruff check` зелёные.
 - Тесты с базой используют фикстуру `pool` и переменную `TEST_DATABASE_URL`. У каждой части свой контейнер: `docker run -d --rm --name lf-pg-<часть> -p 5543<часть>:5432 -e POSTGRES_PASSWORD=pg pgvector/pgvector:pg17`.
 - Модели в тестах — фейки `LLMClient`. Живые вызовы Ollama — только в тестах с меткой `live` и переменной `LF_LIVE=1`.
+
+## Журнал действий
+
+Таблица `audit_log` заполняется триггерами Postgres на `tickets`, `matches`, `outbox_messages`, `users`, `event_deliveries` — любое изменение состояния попадает в журнал, каким бы кодом оно ни было сделано. Кто действовал, берётся из `set_config('lostfound.actor', '<tg_id>', true)` в той же транзакции (это делает `TicketService` для действий пользователя); пусто — система (matcher, планировщик, notifier). Действия: `ticket.created|edited|stale_check|open|closed`, `match.<state>`, `message.<status>`, `user.joined|unreachable`, `system.retry|dead`.

@@ -86,6 +86,11 @@ async def _upsert_user(conn: AsyncConnection, actor: Actor) -> None:
     )
 
 
+async def _as_actor(conn: AsyncConnection, actor: Actor | None) -> None:
+    if actor is not None:
+        await conn.execute("SELECT set_config('lostfound.actor', %s, true)", (str(actor.tg_id),))
+
+
 async def _lock_lifecycle(conn: AsyncConnection) -> None:
     # Return, edit, contact sharing and expiry can touch overlapping sets of matches.
     await conn.execute(
@@ -273,6 +278,7 @@ class _TicketService:
         self, actor: Actor, draft_id: UUID, draft_version: int, confirm_token: str,
     ) -> Ticket:
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             draft, committed_id = await _confirmed_draft(
                 conn, actor, draft_id, draft_version, confirm_token, self.secret,
             )
@@ -312,6 +318,7 @@ class _TicketService:
         self, actor: Actor, draft_id: UUID, draft_version: int, confirm_token: str,
     ) -> Ticket:
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             draft, committed_id = await _confirmed_draft(
                 conn, actor, draft_id, draft_version, confirm_token, self.secret,
@@ -429,6 +436,7 @@ class _TicketService:
         if (actor is None) != (reason == "expired"):
             raise Forbidden("Expiration is a system action.")
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             ticket = await _get_ticket(conn, ticket_id)
             ids = [ticket_id]
@@ -462,6 +470,7 @@ class _TicketService:
 
     async def answer_still_looking(self, actor: Actor, ticket_id: UUID, yes: bool) -> Ticket:
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             ticket = await _get_ticket(conn, ticket_id)
             if ticket.owner_tg_id != actor.tg_id:
@@ -480,6 +489,7 @@ class _TicketService:
 
     async def claim_match(self, actor: Actor, match_id: UUID) -> None:
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             match, lost, found = await _get_match(conn, match_id)
             if lost.owner_tg_id != actor.tg_id:
@@ -502,6 +512,7 @@ class _TicketService:
 
     async def respond_claim(self, actor: Actor, match_id: UUID, accept: bool) -> None:
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             match, lost, found = await _get_match(conn, match_id)
             if found.owner_tg_id != actor.tg_id:
@@ -536,6 +547,7 @@ class _TicketService:
         if not phone.strip():
             raise Conflict("The shared contact needs a phone number.")
         async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             if match_id is not None:
                 match, lost, found = await _get_match(conn, match_id)

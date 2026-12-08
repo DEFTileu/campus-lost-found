@@ -20,6 +20,7 @@ from ..domain import (
     Ticket,
 )
 from ..services import Services
+from . import admin
 from .auth import verify_init_data
 from .photos import InvalidPhoto, valid_photo_key
 from .service import Conflict, Forbidden, LimitExceeded, NotFound, confirm_token
@@ -45,6 +46,15 @@ async def _actor(
 
 
 ActorDep = Annotated[Actor, Depends(_actor)]
+
+
+async def _admin(actor: ActorDep, services: ServicesDep) -> Actor:
+    if actor.tg_id not in services.settings.admin_ids:
+        raise HTTPException(403, "Admins only.")
+    return actor
+
+
+AdminDep = Annotated[Actor, Depends(_admin)]
 
 
 async def _call[T](action: Awaitable[T]) -> T:
@@ -103,6 +113,7 @@ async def me(actor: ActorDep, services: ServicesDep) -> dict:
         "tg_id": actor.tg_id,
         "username": actor.username,
         "language": language,
+        "is_admin": actor.tg_id in services.settings.admin_ids,
         "community": community.model_dump(include={"name", "languages", "categories", "places", "channel"}),
     }
 
@@ -223,3 +234,22 @@ async def photo(key: str, actor: ActorDep, services: ServicesDep) -> Response:
     except FileNotFoundError as exc:
         raise HTTPException(404, "Photo not found.") from exc
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
+
+
+@router.get("/admin/stats")
+async def admin_stats(
+    _: AdminDep, services: ServicesDep, days: Annotated[int, Query(ge=1, le=365)] = 30,
+) -> dict:
+    return await admin.stats(services.pool, days)
+
+
+@router.get("/admin/logs")
+async def admin_logs(
+    _: AdminDep,
+    services: ServicesDep,
+    before: int | None = None,
+    action: Annotated[str | None, Query(max_length=40)] = None,
+    actor: int | None = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[dict]:
+    return await admin.logs(services.pool, before=before, limit=limit, action=action, actor_tg_id=actor)

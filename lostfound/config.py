@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     vision_model: str = "qwen3-vl:8b"
 
     community_file: Path = Path("./community.yaml")
+    admin_tg_ids: str = ""  # comma-separated Telegram ids
+
+    @property
+    def admin_ids(self) -> set[int]:
+        return {int(x) for x in self.admin_tg_ids.replace(" ", "").split(",") if x}
 
 
 class Limits(BaseModel):

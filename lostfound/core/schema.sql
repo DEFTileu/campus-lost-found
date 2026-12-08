@@ -129,3 +129,72 @@ CREATE TABLE IF NOT EXISTS outbox_messages (
     created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS outbox_due ON outbox_messages (status, available_at);
+
+-- Audit log for the admin screen. Triggers record every state change, whichever code path made it.
+-- The acting user comes from `SELECT set_config('lostfound.actor', '<tg_id>', true)` in the same
+-- transaction; NULL means the system (matcher, scheduler, notifier).
+CREATE TABLE IF NOT EXISTS audit_log (
+    id           bigserial PRIMARY KEY,
+    at           timestamptz NOT NULL DEFAULT now(),
+    actor_tg_id  bigint,
+    action       text NOT NULL,
+    entity_id    uuid,
+    details      jsonb NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS audit_log_action ON audit_log (action, id);
+CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log (at);
+
+CREATE OR REPLACE FUNCTION lf_actor() RETURNS bigint LANGUAGE sql STABLE AS
+$$ SELECT nullif(current_setting('lostfound.actor', true), '')::bigint $$;
+
+CREATE OR REPLACE FUNCTION lf_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'tickets' THEN
+        IF TG_OP = 'INSERT' THEN
+            INSERT INTO audit_log (actor_tg_id, action, entity_id, details) VALUES (lf_actor(), 'ticket.created', NEW.id,
+                jsonb_build_object('kind', NEW.kind, 'source', NEW.source, 'category', NEW.item_category,
+                                   'item', NEW.item, 'owner', NEW.owner_tg_id));
+        ELSIF NEW.status IS DISTINCT FROM OLD.status THEN
+            INSERT INTO audit_log (actor_tg_id, action, entity_id, details) VALUES (lf_actor(), 'ticket.' || NEW.status, NEW.id,
+                jsonb_build_object('from', OLD.status, 'reason', NEW.close_reason, 'kind', NEW.kind));
+        ELSIF NEW.version IS DISTINCT FROM OLD.version THEN
+            INSERT INTO audit_log (actor_tg_id, action, entity_id, details) VALUES (lf_actor(), 'ticket.edited', NEW.id,
+                jsonb_build_object('version', NEW.version));
+        END IF;
+    ELSIF TG_TABLE_NAME = 'matches' THEN
+        IF TG_OP = 'INSERT' OR NEW.state IS DISTINCT FROM OLD.state THEN
+            INSERT INTO audit_log (actor_tg_id, action, entity_id, details) VALUES (lf_actor(), 'match.' || NEW.state, NEW.id,
+                jsonb_build_object('lost_id', NEW.lost_id, 'found_id', NEW.found_id, 'reason', NEW.reason,
+                                   'from', CASE WHEN TG_OP = 'UPDATE' THEN OLD.state END));
+        END IF;
+    ELSIF TG_TABLE_NAME = 'outbox_messages' THEN
+        IF TG_OP = 'INSERT' OR NEW.status IS DISTINCT FROM OLD.status THEN
+            INSERT INTO audit_log (actor_tg_id, action, details) VALUES (lf_actor(), 'message.' || NEW.status,
+                jsonb_build_object('message_id', NEW.id, 'template', NEW.template, 'to', NEW.to_tg_id));
+        END IF;
+    ELSIF TG_TABLE_NAME = 'users' THEN
+        IF TG_OP = 'INSERT' THEN
+            INSERT INTO audit_log (actor_tg_id, action, details) VALUES (NEW.tg_id, 'user.joined',
+                jsonb_build_object('username', NEW.username, 'language', NEW.language_code));
+        ELSIF OLD.bot_reachable AND NOT NEW.bot_reachable THEN
+            INSERT INTO audit_log (actor_tg_id, action, details) VALUES (NULL, 'user.unreachable',
+                jsonb_build_object('tg_id', NEW.tg_id));
+        END IF;
+    ELSIF TG_TABLE_NAME = 'event_deliveries' THEN
+        IF NEW.status = 'dead' AND OLD.status <> 'dead' THEN
+            INSERT INTO audit_log (action, details) VALUES ('system.dead',
+                jsonb_build_object('event_id', NEW.event_id, 'consumer', NEW.consumer, 'error', NEW.last_error));
+        ELSIF NEW.last_error IS DISTINCT FROM OLD.last_error AND NEW.last_error IS NOT NULL THEN
+            INSERT INTO audit_log (action, details) VALUES ('system.retry',
+                jsonb_build_object('event_id', NEW.event_id, 'consumer', NEW.consumer, 'attempt', NEW.attempts,
+                                   'error', NEW.last_error));
+        END IF;
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON tickets FOR EACH ROW EXECUTE FUNCTION lf_audit();
+CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON matches FOR EACH ROW EXECUTE FUNCTION lf_audit();
+CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON outbox_messages FOR EACH ROW EXECUTE FUNCTION lf_audit();
+CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON users FOR EACH ROW EXECUTE FUNCTION lf_audit();
+CREATE OR REPLACE TRIGGER lf_audit AFTER UPDATE ON event_deliveries FOR EACH ROW EXECUTE FUNCTION lf_audit();
