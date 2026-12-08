@@ -1,0 +1,13 @@
+.env
+*.sqlite3
+*.key
+data/
+photos/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dist/
+.DS_Store
+community.yaml

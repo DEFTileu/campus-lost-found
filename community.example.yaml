@@ -1,0 +1,40 @@
+# Everything about one community. Copy to community.yaml and edit.
+name: SDU Lost & Found
+timezone: Asia/Almaty
+# First language is the default for replies and channel posts.
+languages: [ru, kk, en]
+
+places:
+  # canonical name: [aliases in any language]
+  library: [библиотека, кітапхана, library, lib]
+  canteen: [столовая, асхана, canteen, cafeteria]
+  E301: [е301, e301, e 301]
+  I310: [i310, і310]
+
+# item_category values the agents may use; the rules reject pairs of different categories
+categories: [phone, wallet, keys, id_card, headphones, bag, clothing, bottle, laptop, charger, stationery, jewelry, other]
+# categories that may still describe the same thing
+compatible:
+  - [headphones, charger]
+  - [phone, charger]
+  - [laptop, charger]
+
+brand_synonyms:
+  apple: [apple, эпл, эппл, iphone, айфон, airpods, эйрподс, macbook, макбук]
+  samsung: [samsung, самсунг, galaxy]
+  xiaomi: [xiaomi, сяоми, redmi, редми]
+
+limits:
+  open_tickets_per_user: 5
+  alerts_per_ticket_per_day: 5
+  search_top_k: 5
+  ttl_days: 30
+  stale_answer_days: 3
+  claim_reminder_hours: 48
+  claim_expire_after_reminder_hours: 24
+  phone_wait_hours: 48
+  recreate_cooldown_hours: 24
+  max_intake_questions: 6
+
+channel:
+  publish_by_default: true

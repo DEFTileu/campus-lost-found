@@ -1,0 +1,80 @@
+"""Settings from .env (secrets, connections) and community.yaml (everything about the campus)."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    telegram_bot_token: str = ""
+    telegram_channel_id: str = ""
+    telegram_webhook_secret: str = ""
+    public_base_url: str = ""
+
+    database_url: str = "postgresql://lostfound:lostfound@localhost:5432/lostfound"
+    photo_dir: Path = Path("./photos")
+    app_secret: str = ""
+
+    llm_provider: Literal["ollama", "openai_compatible"] = "ollama"
+    llm_base_url: str = "http://localhost:11434"
+    llm_api_key: str = ""
+    text_model: str = "qwen3:4b-instruct"
+    embed_model: str = "qwen3-embedding:4b"
+    vision_model: str = "qwen3-vl:8b"
+
+    community_file: Path = Path("./community.yaml")
+
+
+class Limits(BaseModel):
+    open_tickets_per_user: int = 5
+    alerts_per_ticket_per_day: int = 5
+    search_top_k: int = 5
+    ttl_days: int = 30
+    stale_answer_days: int = 3
+    claim_reminder_hours: int = 48
+    claim_expire_after_reminder_hours: int = 24
+    phone_wait_hours: int = 48
+    recreate_cooldown_hours: int = 24
+    max_intake_questions: int = 6
+
+
+class ChannelPrefs(BaseModel):
+    publish_by_default: bool = True
+
+
+class Community(BaseModel):
+    name: str = "Lost & Found"
+    timezone: str = "UTC"
+    languages: list[str] = Field(default_factory=lambda: ["en"])
+    places: dict[str, list[str]] = Field(default_factory=dict)
+    categories: list[str] = Field(default_factory=lambda: ["other"])
+    compatible: list[list[str]] = Field(default_factory=list)
+    brand_synonyms: dict[str, list[str]] = Field(default_factory=dict)
+    limits: Limits = Field(default_factory=Limits)
+    channel: ChannelPrefs = Field(default_factory=ChannelPrefs)
+
+    @property
+    def default_language(self) -> str:
+        return self.languages[0]
+
+
+def load_community(path: Path) -> Community:
+    if not path.exists():
+        path = Path(__file__).resolve().parents[1] / "community.example.yaml"
+    return Community.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+
+
+@lru_cache
+def settings() -> Settings:
+    return Settings()
+
+
+@lru_cache
+def community() -> Community:
+    return load_community(settings().community_file)
