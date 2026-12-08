@@ -1,0 +1,636 @@
+import hmac
+import re
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from unicodedata import normalize
+from uuid import UUID
+
+from psycopg import AsyncConnection, sql
+from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool
+
+from ..config import Community, Settings
+from ..contracts import TicketService
+from ..domain import Actor, CloseReason, Draft, Kind, Match, MyTickets, PublicCard, Ticket
+from . import outbox
+
+
+class Forbidden(PermissionError):
+    pass
+
+
+class NotFound(LookupError):
+    pass
+
+
+class Conflict(ValueError):
+    pass
+
+
+class LimitExceeded(Conflict):
+    pass
+
+
+def confirm_token(app_secret: str, draft_id: UUID, version: int, owner_tg_id: int | None) -> str:
+    message = f"{draft_id}:{version}:{owner_tg_id}".encode()
+    return hmac.digest(app_secret.encode(), message, "sha256").hex()
+
+
+def _item_key(item: str) -> str:
+    return " ".join(normalize("NFKC", item).casefold().split())
+
+
+def _public_card(ticket: Ticket) -> PublicCard:
+    return PublicCard.model_validate({
+        **ticket.model_dump(),
+        "ticket_id": ticket.id,
+        "has_photo": bool(ticket.photo_keys) and ticket.item_category != "id_card",
+        "claimable": ticket.owner_tg_id is not None,
+    })
+
+
+def _ticket_fields(draft: Draft) -> dict:
+    fields = draft.fields
+    if fields.kind is None or not fields.item or not fields.item.strip():
+        raise Conflict("A ticket needs a kind and an item.")
+    return {
+        "kind": fields.kind,
+        "item": fields.item.strip(),
+        "item_category": fields.item_category or "other",
+        "attributes": Jsonb(fields.attributes.model_dump(mode="json")),
+        "place_text": fields.place_text,
+        "date_from": fields.date_from,
+        "date_to": fields.date_to,
+        "date_status": fields.date_status or "unknown",
+        "original_text": draft.original_text,
+        "original_lang": draft.original_lang,
+        "user_corrections": Jsonb(draft.user_corrections),
+        "photo_keys": draft.photo_keys,
+        "photo_description": draft.photo_description,
+        "normalized_description": draft.normalized_description,
+        "norm_status": "ok" if draft.normalized_description else "pending",
+        "photo_status": (
+            ("ok" if draft.photo_description else "pending") if draft.photo_keys else "none"
+        ),
+        "publish_to_channel": draft.publish_to_channel,
+    }
+
+
+async def _upsert_user(conn: AsyncConnection, actor: Actor) -> None:
+    await conn.execute(
+        """INSERT INTO users (tg_id, username, language_code) VALUES (%s, %s, %s)
+           ON CONFLICT (tg_id) DO UPDATE SET username=EXCLUDED.username,
+               language_code=COALESCE(EXCLUDED.language_code, users.language_code),
+               updated_at=now()""",
+        (actor.tg_id, actor.username, actor.language_code),
+    )
+
+
+async def _lock_lifecycle(conn: AsyncConnection) -> None:
+    # Return, edit, contact sharing and expiry can touch overlapping sets of matches.
+    await conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtext('lostfound'), hashtext('ticket_lifecycle'))",
+    )
+
+
+async def _get_ticket(conn: AsyncConnection, ticket_id: UUID) -> Ticket:
+    row = await (await conn.execute("SELECT * FROM tickets WHERE id=%s", (ticket_id,))).fetchone()
+    if row is None:
+        raise NotFound("Ticket not found.")
+    return Ticket.model_validate(row)
+
+
+async def _insert_ticket(
+    conn: AsyncConnection, draft: Draft, external_ref: str | None = None,
+) -> Ticket | None:
+    data = _ticket_fields(draft)
+    data.update(owner_tg_id=draft.owner_tg_id, source=draft.channel, external_ref=external_ref)
+    # Telegram's channel reference carries the message id before the created event is delivered.
+    if external_ref and (ref := re.fullmatch(r"-?[0-9]+:([1-9][0-9]{0,9})", external_ref)):
+        data["channel_message_id"] = int(ref[1])
+    row = await (await conn.execute(
+        sql.SQL("""INSERT INTO tickets ({}) VALUES ({})
+                   ON CONFLICT (external_ref) DO NOTHING RETURNING *""").format(
+            sql.SQL(", ").join(map(sql.Identifier, data)),
+            sql.SQL(", ").join(map(sql.Placeholder, data)),
+        ),
+        data,
+    )).fetchone()
+    if row is None:
+        return None
+    ticket = Ticket.model_validate(row)
+    await outbox.emit(conn, "ticket.created", ticket.id, ticket.version)
+    return ticket
+
+
+async def _confirmed_draft(
+    conn: AsyncConnection, actor: Actor, draft_id: UUID, version: int, token: str, secret: str,
+) -> tuple[Draft, UUID | None]:
+    row = await (await conn.execute(
+        """SELECT *, expires_at > clock_timestamp() AS active
+           FROM drafts WHERE id=%s FOR UPDATE""",
+        (draft_id,),
+    )).fetchone()
+    if row is None or not row["active"]:
+        raise NotFound("Draft not found or expired.")
+    if row["owner_tg_id"] != actor.tg_id:
+        raise Forbidden("This draft belongs to another user.")
+    if row["version"] != version:
+        raise Conflict("The draft changed. Open its latest confirmation.")
+    expected = confirm_token(secret, draft_id, version, actor.tg_id).encode()
+    given = token.encode()
+    if not hmac.compare_digest(expected, given) or not hmac.compare_digest(
+        row["confirm_token_hash"] or "", sha256(given).hexdigest(),
+    ):
+        raise Forbidden("Invalid draft confirmation token.")
+    return Draft.model_validate(row["body"]), row["ticket_id"]
+
+
+async def _close_tickets(
+    conn: AsyncConnection, ids: list[UUID], reason: CloseReason, now: datetime,
+) -> list[Ticket]:
+    rows = await (await conn.execute(
+        """UPDATE tickets SET status='closed', close_reason=%s, closed_at=%s,
+               updated_at=%s, stale_since=NULL
+           WHERE id=ANY(%s) AND status <> 'closed' RETURNING *""",
+        (reason, now, now, ids),
+    )).fetchall()
+    if rows:
+        closed = [row["id"] for row in rows]
+        await conn.execute(
+            """UPDATE matches SET state='void', updated_at=%s
+               WHERE (lost_id=ANY(%s) OR found_id=ANY(%s))
+                 AND state IN ('notified', 'silent', 'claimed', 'accepted', 'connected')""",
+            (now, closed, closed),
+        )
+    tickets = {row["id"]: Ticket.model_validate(row) for row in rows}
+    for ticket in tickets.values():
+        await outbox.emit(conn, "ticket.closed", ticket.id, ticket.version)
+    return [tickets[ticket_id] for ticket_id in ids if ticket_id in tickets]
+
+
+async def _get_match(
+    conn: AsyncConnection, match_id: UUID,
+) -> tuple[dict, Ticket, Ticket]:
+    row = await (await conn.execute(
+        "SELECT * FROM matches WHERE id=%s FOR UPDATE", (match_id,),
+    )).fetchone()
+    if row is None:
+        raise NotFound("Match not found.")
+    return row, await _get_ticket(conn, row["lost_id"]), await _get_ticket(conn, row["found_id"])
+
+
+def _require_active_match(lost: Ticket, found: Ticket) -> None:
+    if lost.status == "closed" or found.status == "closed" or found.owner_tg_id is None:
+        raise Conflict("This match is no longer available for claims.")
+
+
+async def _match_message(
+    conn: AsyncConnection, match: dict, to: int | None, template: str, **payload,
+) -> None:
+    if to is not None:
+        # A claim opened again after an edit needs its own notifications.
+        claimed_at = match["claimed_at"] or match["created_at"]
+        key = f"{template}:{match['id']}:{claimed_at.isoformat()}:{to}"
+        await outbox.send_msg(conn, to, template, {"match_id": match["id"], **payload}, key)
+
+
+def _contact(row: dict) -> dict:
+    if row["username"]:
+        return {"username": row["username"]}
+    return {"phone": row["phone"]} if row["phone"] else {}
+
+
+async def _connect_match(
+    conn: AsyncConnection, match: dict, lost: Ticket, found: Ticket, *, ask: bool,
+) -> None:
+    contacts = dict.fromkeys((lost.owner_tg_id, found.owner_tg_id), None)
+    rows = await (await conn.execute(
+        "SELECT tg_id, username, phone FROM users WHERE tg_id=ANY(%s)",
+        (list(contacts),),
+    )).fetchall()
+    contacts.update((r["tg_id"], _contact(r)) for r in rows)
+    lost_contact, found_contact = contacts[lost.owner_tg_id], contacts[found.owner_tg_id]
+    if lost_contact and found_contact:
+        await conn.execute(
+            "UPDATE matches SET state='connected', updated_at=clock_timestamp() WHERE id=%s",
+            (match["id"],),
+        )
+        await _match_message(conn, match, lost.owner_tg_id, "contacts", **found_contact)
+        await _match_message(conn, match, found.owner_tg_id, "contacts", **lost_contact)
+    elif ask:
+        for owner, contact in contacts.items():
+            if not contact:
+                await _match_message(conn, match, owner, "ask_phone")
+
+
+class _TicketService:
+    def __init__(self, pool: AsyncConnectionPool, community: Community, settings: Settings):
+        self.pool = pool
+        self.limits = community.limits
+        self.secret = settings.app_secret
+
+    async def upsert_user(self, actor: Actor) -> None:
+        async with self.pool.connection() as conn:
+            await _upsert_user(conn, actor)
+
+    async def save_draft(self, draft: Draft) -> tuple[Draft, str]:
+        version = 1
+        async with self.pool.connection() as conn, conn.transaction():
+            await conn.execute(
+                """INSERT INTO drafts (id, owner_tg_id, body, expires_at)
+                   VALUES (%s, %s, %s, now() + interval '24 hours') ON CONFLICT (id) DO NOTHING""",
+                (draft.id, draft.owner_tg_id, Jsonb({})),
+            )
+            row = await (await conn.execute(
+                "SELECT owner_tg_id, version, body, ticket_id FROM drafts WHERE id=%s FOR UPDATE",
+                (draft.id,),
+            )).fetchone()
+            if row["owner_tg_id"] != draft.owner_tg_id:
+                raise Forbidden("This draft belongs to another user.")
+            if row["ticket_id"] is not None:
+                raise Conflict("This draft has already been saved as a ticket.")
+            if row["body"]:
+                version = row["version"] + 1
+            saved = draft.model_copy(update={"version": version})
+            token = confirm_token(self.secret, saved.id, version, saved.owner_tg_id)
+            await conn.execute(
+                """UPDATE drafts SET version=%s, body=%s, confirm_token_hash=%s,
+                       expires_at=clock_timestamp() + interval '24 hours' WHERE id=%s""",
+                (version, Jsonb(saved.model_dump(mode="json")), sha256(token.encode()).hexdigest(),
+                 saved.id),
+            )
+        return saved, token
+
+    async def get_draft(self, draft_id: UUID) -> Draft | None:
+        async with self.pool.connection() as conn:
+            row = await (await conn.execute(
+                "SELECT body FROM drafts WHERE id=%s AND expires_at > now()", (draft_id,),
+            )).fetchone()
+        return Draft.model_validate(row["body"]) if row else None
+
+    async def create_ticket(
+        self, actor: Actor, draft_id: UUID, draft_version: int, confirm_token: str,
+    ) -> Ticket:
+        async with self.pool.connection() as conn, conn.transaction():
+            draft, committed_id = await _confirmed_draft(
+                conn, actor, draft_id, draft_version, confirm_token, self.secret,
+            )
+            if draft.ticket_id is not None or draft.channel == "channel":
+                raise Conflict("This draft cannot create a personal ticket.")
+            if committed_id is not None:
+                return await _get_ticket(conn, committed_id)
+
+            data = _ticket_fields(draft)
+            await _upsert_user(conn, actor)
+            await conn.execute("SELECT tg_id FROM users WHERE tg_id=%s FOR UPDATE", (actor.tg_id,))
+            active = await (await conn.execute(
+                "SELECT count(*) AS total FROM tickets WHERE owner_tg_id=%s AND status <> 'closed'",
+                (actor.tg_id,),
+            )).fetchone()
+            if active["total"] >= self.limits.open_tickets_per_user:
+                raise LimitExceeded(
+                    f"You can have at most {self.limits.open_tickets_per_user} open tickets.",
+                )
+            cooldown = timedelta(hours=self.limits.recreate_cooldown_hours)
+            recent = await (await conn.execute(
+                """SELECT item FROM tickets WHERE owner_tg_id=%s AND kind=%s AND item_category=%s
+                   AND status='closed' AND closed_at > clock_timestamp() - %s""",
+                (actor.tg_id, data["kind"], data["item_category"], cooldown),
+            )).fetchall()
+            if any(_item_key(row["item"]) == _item_key(data["item"]) for row in recent):
+                raise LimitExceeded(
+                    "Wait until the cooldown ends before recreating this ticket "
+                    f"({self.limits.recreate_cooldown_hours} hours after closing).",
+                )
+            ticket = await _insert_ticket(conn, draft)
+            assert ticket is not None
+            await conn.execute("UPDATE drafts SET ticket_id=%s WHERE id=%s", (ticket.id, draft_id))
+            return ticket
+
+    async def edit_ticket(
+        self, actor: Actor, draft_id: UUID, draft_version: int, confirm_token: str,
+    ) -> Ticket:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            draft, committed_id = await _confirmed_draft(
+                conn, actor, draft_id, draft_version, confirm_token, self.secret,
+            )
+            if draft.ticket_id is None:
+                raise Conflict("An edit draft needs a target ticket.")
+            ticket = await _get_ticket(conn, draft.ticket_id)
+            if ticket.owner_tg_id != actor.tg_id:
+                raise Forbidden("Only the owner can edit this ticket.")
+            if committed_id is not None:
+                return ticket
+            if ticket.status == "closed":
+                raise Conflict("This ticket is closed.")
+            data = _ticket_fields(draft)
+            if ticket.kind != data["kind"]:
+                raise Conflict("An edit cannot change a lost ticket into a found ticket or vice versa.")
+            current = ticket.model_dump()
+            changes = {
+                key: value for key, value in data.items()
+                if current[key] != (value.obj if isinstance(value, Jsonb) else value)
+            }
+            if changes:
+                row = await (await conn.execute(
+                    sql.SQL("""UPDATE tickets SET {}, version=version+1, updated_at=clock_timestamp()
+                               WHERE id=%s RETURNING *""").format(
+                        sql.SQL(", ").join(
+                            sql.SQL("{}=%s").format(sql.Identifier(key)) for key in changes
+                        ),
+                    ),
+                    (*changes.values(), ticket.id),
+                )).fetchone()
+                ticket = Ticket.model_validate(row)
+                if changes.keys() - {"publish_to_channel", "original_lang"}:
+                    await self._reset_claims(conn, ticket.id)
+                await outbox.emit(conn, "ticket.updated", ticket.id, ticket.version)
+            await conn.execute("UPDATE drafts SET ticket_id=%s WHERE id=%s", (ticket.id, draft_id))
+            return ticket
+
+    async def _reset_claims(self, conn: AsyncConnection, ticket_id: UUID) -> None:
+        rows = await (await conn.execute(
+            """WITH reset AS (
+                   UPDATE matches SET state='notified', reminded_at=NULL, accepted_at=NULL,
+                       updated_at=clock_timestamp()
+                   WHERE state IN ('claimed','accepted') AND (lost_id=%s OR found_id=%s)
+                   RETURNING id, lost_id, found_id, claimed_at, created_at
+               )
+               SELECT reset.*, l.owner_tg_id AS lost_owner, f.owner_tg_id AS found_owner
+               FROM reset JOIN tickets l ON l.id=reset.lost_id
+                          JOIN tickets f ON f.id=reset.found_id""",
+            (ticket_id, ticket_id),
+        )).fetchall()
+        for row in rows:
+            await _match_message(conn, row, row["lost_owner"], "claim_reset")
+            await _match_message(conn, row, row["found_owner"], "claim_reset")
+
+    async def ingest_channel_ticket(self, draft: Draft, external_ref: str) -> Ticket | None:
+        draft = draft.model_copy(update={
+            "owner_tg_id": None, "channel": "channel", "publish_to_channel": False,
+        })
+        async with self.pool.connection() as conn, conn.transaction():
+            return await _insert_ticket(conn, draft, external_ref)
+
+    async def get_ticket(self, ticket_id: UUID) -> Ticket | None:
+        async with self.pool.connection() as conn:
+            try:
+                return await _get_ticket(conn, ticket_id)
+            except NotFound:
+                return None
+
+    async def my_tickets(self, actor: Actor) -> MyTickets:
+        async with self.pool.connection() as conn:
+            rows = await (await conn.execute(
+                "SELECT * FROM tickets WHERE owner_tg_id=%s ORDER BY created_at DESC, id DESC",
+                (actor.tg_id,),
+            )).fetchall()
+            pairs = await (await conn.execute(
+                """SELECT m.*, l.owner_tg_id AS lost_owner, to_jsonb(l) AS lost_ticket,
+                              to_jsonb(f) AS found_ticket
+                   FROM matches m JOIN tickets l ON l.id=m.lost_id
+                                  JOIN tickets f ON f.id=m.found_id
+                   WHERE (l.owner_tg_id=%s AND m.state NOT IN ('rejected_rule','judged_no','void'))
+                      OR (f.owner_tg_id=%s AND m.state IN
+                          ('claimed','accepted','connected','declined','returned','expired'))
+                   ORDER BY m.updated_at DESC, m.id""",
+                (actor.tg_id, actor.tg_id),
+            )).fetchall()
+
+        matches, incoming = [], []
+        for row in pairs:
+            match = Match.model_validate(row)
+            if row["lost_owner"] == actor.tg_id:
+                matches.append((match, _public_card(Ticket.model_validate(row["found_ticket"]))))
+            else:
+                incoming.append((match, _public_card(Ticket.model_validate(row["lost_ticket"]))))
+        return MyTickets(
+            tickets=[Ticket.model_validate(row) for row in rows],
+            matches=matches,
+            incoming_claims=incoming,
+        )
+
+    async def feed(self, kind: Kind | None, before: datetime | None, limit: int) -> list[PublicCard]:
+        async with self.pool.connection() as conn:
+            rows = await (await conn.execute(
+                """SELECT * FROM tickets WHERE status='open'
+                   AND (%s::text IS NULL OR kind=%s)
+                   AND (%s::timestamptz IS NULL OR created_at < %s)
+                   ORDER BY created_at DESC, id DESC LIMIT %s""",
+                (kind, kind, before, before, limit),
+            )).fetchall()
+        return [_public_card(Ticket.model_validate(row)) for row in rows]
+
+    async def close_ticket(
+        self, actor: Actor | None, ticket_id: UUID, reason: CloseReason,
+    ) -> list[Ticket]:
+        if (actor is None) != (reason == "expired"):
+            raise Forbidden("Expiration is a system action.")
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            ticket = await _get_ticket(conn, ticket_id)
+            ids = [ticket_id]
+            now = datetime.now(UTC)
+            if actor is not None:
+                pairs = await (await conn.execute(
+                    """SELECT m.id, peer.id AS peer_id FROM matches m
+                       JOIN tickets peer ON peer.id = CASE
+                           WHEN m.lost_id=%s THEN m.found_id ELSE m.lost_id END
+                       WHERE (m.lost_id=%s OR m.found_id=%s)
+                         AND (m.state='connected' OR (%s AND m.state='returned'))
+                         AND (%s OR peer.owner_tg_id=%s)
+                       FOR UPDATE OF m""",
+                    (ticket_id, ticket_id, ticket_id, ticket.status == "closed",
+                     ticket.owner_tg_id == actor.tg_id, actor.tg_id),
+                )).fetchall()
+                if ticket.owner_tg_id != actor.tg_id and not pairs:
+                    raise Forbidden("Only the owner or a connected participant can close this ticket.")
+                if ticket.status == "closed":
+                    return []
+                if reason == "returned" and pairs:
+                    if len(pairs) > 1:
+                        raise Conflict("Several connected matches exist for this ticket.")
+                    pair = pairs[0]
+                    await conn.execute(
+                        "UPDATE matches SET state='returned', updated_at=%s WHERE id=%s",
+                        (now, pair["id"]),
+                    )
+                    ids.append(pair["peer_id"])
+            return await _close_tickets(conn, ids, reason, now)
+
+    async def answer_still_looking(self, actor: Actor, ticket_id: UUID, yes: bool) -> Ticket:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            ticket = await _get_ticket(conn, ticket_id)
+            if ticket.owner_tg_id != actor.tg_id:
+                raise Forbidden("Only the owner can answer for this ticket.")
+            if ticket.status != "stale_check":
+                raise Conflict("This ticket is not waiting for confirmation.")
+            now = datetime.now(UTC)
+            if not yes:
+                return (await _close_tickets(conn, [ticket_id], "owner_closed", now))[0]
+            row = await (await conn.execute(
+                """UPDATE tickets SET status='open', stale_since=NULL, last_confirmed_at=%s,
+                       updated_at=%s WHERE id=%s RETURNING *""",
+                (now, now, ticket_id),
+            )).fetchone()
+            return Ticket.model_validate(row)
+
+    async def claim_match(self, actor: Actor, match_id: UUID) -> None:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            match, lost, found = await _get_match(conn, match_id)
+            if lost.owner_tg_id != actor.tg_id:
+                raise Forbidden("Only the owner of the lost ticket can claim this match.")
+            _require_active_match(lost, found)
+            if match["state"] == "claimed":
+                return
+            if match["state"] not in ("notified", "silent"):
+                raise Conflict("This match is not available for claims.")
+            await _upsert_user(conn, actor)
+            match = await (await conn.execute(
+                """UPDATE matches SET state='claimed', claimed_at=clock_timestamp(),
+                       reminded_at=NULL, accepted_at=NULL, updated_at=clock_timestamp()
+                   WHERE id=%s RETURNING *""",
+                (match_id,),
+            )).fetchone()
+            await _match_message(
+                conn, match, found.owner_tg_id, "claim_card", card=_public_card(lost).model_dump(mode="json"),
+            )
+
+    async def respond_claim(self, actor: Actor, match_id: UUID, accept: bool) -> None:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            match, lost, found = await _get_match(conn, match_id)
+            if found.owner_tg_id != actor.tg_id:
+                raise Forbidden("Only the owner of the found ticket can answer this claim.")
+            _require_active_match(lost, found)
+            if (accept and match["state"] in ("accepted", "connected")) or (
+                not accept and match["state"] == "declined"
+            ):
+                return
+            if match["state"] != "claimed":
+                raise Conflict("This match is not waiting for a claim response.")
+            await _upsert_user(conn, actor)
+            if not accept:
+                await conn.execute(
+                    "UPDATE matches SET state='declined', updated_at=clock_timestamp() WHERE id=%s",
+                    (match_id,),
+                )
+                await _match_message(conn, match, lost.owner_tg_id, "claim_declined")
+                return
+            await conn.execute(
+                """UPDATE matches SET state='accepted', accepted_at=clock_timestamp(),
+                       updated_at=clock_timestamp() WHERE id=%s""",
+                (match_id,),
+            )
+            await _connect_match(conn, match, lost, found, ask=True)
+
+    async def share_contact(
+        self, actor: Actor, match_id: UUID | None, phone: str, contact_user_id: int,
+    ) -> None:
+        if actor.tg_id != contact_user_id:
+            raise Forbidden("Share your own Telegram contact.")
+        if not phone.strip():
+            raise Conflict("The shared contact needs a phone number.")
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            if match_id is not None:
+                match, lost, found = await _get_match(conn, match_id)
+                if actor.tg_id not in (lost.owner_tg_id, found.owner_tg_id):
+                    raise Forbidden("Only a participant can share a contact for this match.")
+            await _upsert_user(conn, actor)
+            await conn.execute(
+                "UPDATE users SET phone=%s, updated_at=clock_timestamp() WHERE tg_id=%s",
+                (phone.strip(), actor.tg_id),
+            )
+            if match_id is not None and match["state"] == "accepted":
+                await _connect_match(conn, match, lost, found, ask=False)
+            elif match_id is None:
+                rows = await (await conn.execute(
+                    """SELECT m.id FROM matches m JOIN tickets l ON l.id=m.lost_id
+                                                  JOIN tickets f ON f.id=m.found_id
+                       WHERE m.state='accepted' AND %s IN (l.owner_tg_id, f.owner_tg_id)""",
+                    (actor.tg_id,),
+                )).fetchall()
+                for row in rows:
+                    match, lost, found = await _get_match(conn, row["id"])
+                    await _connect_match(conn, match, lost, found, ask=False)
+
+    async def set_channel_message(self, ticket_id: UUID, message_id: int) -> None:
+        async with self.pool.connection() as conn:
+            result = await conn.execute(
+                """UPDATE tickets SET channel_message_id=%s, updated_at=clock_timestamp()
+                   WHERE id=%s""",
+                (message_id, ticket_id),
+            )
+            if not result.rowcount:
+                raise NotFound("Ticket not found.")
+
+    async def mark_unreachable(self, tg_id: int) -> None:
+        async with self.pool.connection() as conn:
+            await conn.execute(
+                """INSERT INTO users (tg_id, bot_reachable) VALUES (%s, false)
+                   ON CONFLICT (tg_id) DO UPDATE SET bot_reachable=false, updated_at=now()""",
+                (tg_id,),
+            )
+
+    async def run_timeouts(self, now: datetime) -> int:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            stale = await (await conn.execute(
+                """UPDATE tickets SET status='stale_check', stale_since=%s, updated_at=%s
+                   WHERE status='open' AND last_confirmed_at <= %s RETURNING id, item, owner_tg_id""",
+                (now, now, now - timedelta(days=self.limits.ttl_days)),
+            )).fetchall()
+            for ticket in stale:
+                if ticket["owner_tg_id"] is not None:
+                    await outbox.send_msg(
+                        conn, ticket["owner_tg_id"], "still_looking",
+                        {"ticket_id": ticket["id"], "item": ticket["item"]},
+                        f"still_looking:{ticket['id']}:{now.isoformat()}",
+                    )
+            expired = await (await conn.execute(
+                "SELECT id FROM tickets WHERE status='stale_check' AND stale_since <= %s",
+                (now - timedelta(days=self.limits.stale_answer_days),),
+            )).fetchall()
+            closed = await _close_tickets(conn, [row["id"] for row in expired], "expired", now)
+            return len(stale) + len(closed) + await self._claim_timeouts(conn, now)
+
+    async def _claim_timeouts(self, conn: AsyncConnection, now: datetime) -> int:
+        reminded = await (await conn.execute(
+            """WITH due AS (
+                   UPDATE matches SET reminded_at=%s, updated_at=%s
+                   WHERE state='claimed' AND reminded_at IS NULL AND claimed_at <= %s
+                   RETURNING *
+               )
+               SELECT due.*, f.owner_tg_id AS found_owner, to_jsonb(l) AS lost_ticket
+               FROM due JOIN tickets l ON l.id=due.lost_id JOIN tickets f ON f.id=due.found_id""",
+            (now, now, now - timedelta(hours=self.limits.claim_reminder_hours)),
+        )).fetchall()
+        for match in reminded:
+            card = _public_card(Ticket.model_validate(match["lost_ticket"]))
+            await _match_message(
+                conn, match, match["found_owner"], "claim_reminder", card=card.model_dump(mode="json"),
+            )
+        expired = await (await conn.execute(
+            """UPDATE matches m SET state='expired', updated_at=%s
+               FROM tickets l WHERE l.id=m.lost_id
+                  AND ((m.state='claimed' AND m.reminded_at <= %s)
+                    OR (m.state='accepted' AND m.accepted_at <= %s))
+               RETURNING m.*, l.owner_tg_id AS lost_owner""",
+            (now, now - timedelta(hours=self.limits.claim_expire_after_reminder_hours),
+             now - timedelta(hours=self.limits.phone_wait_hours)),
+        )).fetchall()
+        for match in expired:
+            if match["reminded_at"] is not None and match["accepted_at"] is None:
+                await _match_message(conn, match, match["lost_owner"], "claim_expired")
+        return len(reminded) + len(expired)
+
+
+def make_ticket_service(
+    pool: AsyncConnectionPool, community: Community, settings: Settings,
+) -> TicketService:
+    return _TicketService(pool, community, settings)
