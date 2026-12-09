@@ -67,8 +67,10 @@ class Community(BaseModel):
     def default_language(self) -> str:
         return self.languages[0]
 
-    def place_label(self, place: str) -> str:
-        """Posts show a canonical place by its first alias, so write that one in the channel language."""
+    def place_label(self, place: str | None) -> str | None:
+        """Messages show a canonical place by its first alias, so write that one in the channel language."""
+        if not place:
+            return place
         name = (self.places.get(place) or [place])[0]
         return name[:1].upper() + name[1:]
 
