@@ -22,6 +22,11 @@ const themeColors = {
 };
 
 let me;
+// Same rule as the bot: a canonical place is shown by its first alias from community.yaml.
+const placeLabel = (place) => {
+  const name = me?.community?.places?.[place]?.[0] || place;
+  return name ? name[0].toUpperCase() + name.slice(1) : name;
+};
 let view;
 let form;
 let feedKind = "lost";
@@ -178,7 +183,7 @@ function card(data, status) {
   if (data.original_text && data.original_text !== data.item) {
     entry.append(element("p", data.original_text));
   }
-  const metadata = [data.place_text, dateRange(data), data.has_photo ? t("withPhoto") : ""]
+  const metadata = [placeLabel(data.place_text), dateRange(data), data.has_photo ? t("withPhoto") : ""]
     .filter(Boolean).join(" / ");
   if (metadata) entry.append(element("p", metadata, "meta"));
   return entry;
@@ -259,7 +264,7 @@ function drawForm() {
   const suggestions = element("datalist");
   suggestions.id = "places";
   for (const place of Object.keys(me.community.places || {})) {
-    suggestions.append(new Option(place, place));
+    suggestions.append(new Option(placeLabel(place)));
   }
   place.setAttribute("list", suggestions.id);
   const dates = element("div", null, "dates");
@@ -380,7 +385,7 @@ function showConfirmation(reply) {
   const fields = draft.fields;
   const attrs = fields.attributes || {};
   const properties = [
-    ["item", fields.item], ["place", fields.place_text], ["date", dateRange(fields)],
+    ["item", fields.item], ["place", placeLabel(fields.place_text)], ["date", dateRange(fields)],
     ["details", [attrs.brand, attrs.model, ...(attrs.colors || []), ...(attrs.marks || [])]
       .filter(Boolean).join(", ")],
     ["original", draft.original_text],

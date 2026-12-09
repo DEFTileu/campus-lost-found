@@ -32,13 +32,13 @@ log = logging.getLogger(__name__)
 
 
 def render_notification(
-    template: str, payload: dict, lang: str,
+    template: str, payload: dict, lang: str, community: Community,
 ) -> tuple[str, InlineKeyboardMarkup | ReplyKeyboardMarkup | None]:
     text = tr(lang, template)
     if template in {"match_card", "claim_card", "claim_reminder"}:
         card = PublicCard.model_validate(payload["card"])
         text += "\n\n" + item_summary(
-            lang, card.kind, card.item, card.place_text, card.date_from, card.date_to,
+            lang, card.kind, card.item, community.place_label(card.place_text), card.date_from, card.date_to,
         )
         if template == "match_card" and payload.get("post_url"):
             return text, keyboard([InlineKeyboardButton(
@@ -105,7 +105,7 @@ async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, ro
     backoff = 2 ** min(row["attempts"] + 1, 11)
     lang = language(community, row["language_code"])
     try:
-        text, markup = render_notification(row["template"], row["payload"], lang)
+        text, markup = render_notification(row["template"], row["payload"], lang, community)
     except (KeyError, TypeError, ValueError):
         log.warning("Invalid Telegram notification %s", row["id"])
         status = "failed"

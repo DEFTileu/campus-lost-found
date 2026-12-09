@@ -34,10 +34,10 @@ def payload():
 
 
 @pytest.mark.parametrize("template", TEMPLATES)
-def test_every_template_is_localized(template, payload):
+def test_every_template_is_localized(template, payload, community):
     from lostfound.telegram.notifier import render_notification
 
-    renders = [render_notification(template, payload, lang) for lang in ("ru", "kk", "en")]
+    renders = [render_notification(template, payload, lang, community) for lang in ("ru", "kk", "en")]
     assert len({text for text, _ in renders}) == 3
     if template == "ask_phone":
         assert all(markup.keyboard[0][0].request_contact for _, markup in renders)
@@ -60,11 +60,11 @@ def test_every_template_is_localized(template, payload):
         )
 
 
-def test_public_match_links_to_post(payload):
+def test_public_match_links_to_post(payload, community):
     from lostfound.telegram.notifier import render_notification
 
     payload["post_url"] = "https://t.me/test_channel/123"
-    _, markup = render_notification("match_card", payload, "en")
+    _, markup = render_notification("match_card", payload, "en", community)
     assert markup.inline_keyboard[0][0].url == payload["post_url"]
     assert markup.inline_keyboard[0][0].callback_data is None
 
@@ -130,7 +130,7 @@ async def test_notifier_commits_reservation_and_handles_outcome(
         assert retry - 1 < float(row["delay"]) <= retry
 
 
-def test_match_card_without_owner_or_post_has_no_button():
+def test_match_card_without_owner_or_post_has_no_button(community):
     from uuid import uuid4
 
     from lostfound.telegram.notifier import render_notification
@@ -138,5 +138,15 @@ def test_match_card_without_owner_or_post_has_no_button():
     card = {"ticket_id": str(uuid4()), "kind": "found", "item": "hat", "item_category": "clothing",
             "original_text": "hat", "place_text": None, "date_from": None, "date_to": None,
             "has_photo": False, "channel_message_id": None, "claimable": False}
-    _, markup = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru")
+    _, markup = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru", community)
     assert markup is None
+
+
+def test_notifications_show_place_names_not_keys(community):
+    from lostfound.telegram.notifier import render_notification
+
+    card = {"ticket_id": str(uuid4()), "kind": "found", "item": "Термос", "item_category": "bottle",
+            "original_text": "", "place_text": "canteen", "date_from": "2026-12-08", "date_to": "2026-12-08",
+            "has_photo": False, "channel_message_id": None}
+    text, _ = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru", community)
+    assert "Место: Столовая" in text and "8 декабря" in text and "canteen" not in text
