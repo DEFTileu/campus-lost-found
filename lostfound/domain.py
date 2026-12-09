@@ -35,7 +35,7 @@ class Attributes(BaseModel):
 
 class DraftFields(BaseModel):
     kind: Kind | None = None
-    item: str | None = None  # English, short: "knitted hat"
+    item: str | None = None  # short, in the student's language: "вязаная шапка"
     item_category: str | None = None  # one of community.categories
     attributes: Attributes = Field(default_factory=Attributes)
     place_text: str | None = None

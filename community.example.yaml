@@ -5,10 +5,10 @@ timezone: Asia/Almaty
 languages: [ru, kk, en]
 
 places:
-  # canonical name: [aliases in any language]
+  # canonical name: [aliases in any language]; the first alias is how channel posts show the place
   library: [библиотека, кітапхана, library, lib]
   canteen: [столовая, асхана, canteen, cafeteria]
-  E301: [е301, e301, e 301]
+  E301: [E301, е301, e 301]
   I310: [i310, і310]
 
 # item_category values the agents may use (feed filter, stats); matching does not rely on them

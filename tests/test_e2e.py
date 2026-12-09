@@ -18,7 +18,7 @@ class FakeLLM:
         title = schema.get("title")
         if title == "Extraction":
             kind = "found" if "нашла" in json.loads(user).get("text", "") else "lost"
-            return {"kind": kind, "item": "blue knitted hat", "item_category": "clothing",
+            return {"kind": kind, "item": "синяя вязаная шапка", "item_category": "clothing",
                     "original_lang": "ru"}
         if title == "Question":
             return {"question": None}

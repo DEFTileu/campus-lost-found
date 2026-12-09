@@ -14,23 +14,32 @@ from lostfound.domain import Ticket
 
 from ..redact import redact
 from .buttons import channel_id, keyboard
-from .i18n import item_summary, tr
+from .i18n import human_dates, tr
 from .scheduler import wait_for_stop
 
 log = logging.getLogger(__name__)
 
-def _post_text(ticket: Ticket, lang: str) -> str:
-    summary = item_summary(
-        lang, ticket.kind, redact(ticket.item), redact(ticket.place_text),
-        ticket.date_from, ticket.date_to,
-    )
-    original = redact(ticket.original_text) if ticket.item_category != "id_card" else ""
-    return "\n\n".join(filter(None, (summary, original)))
+def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool = False) -> str:
+    if returned:
+        header = f"✅ {tr(lang, 'returned_owner').upper()}"
+    else:
+        header = f"{'📦' if ticket.kind == 'found' else '🔎'} {tr(lang, ticket.kind).upper()}"
+    id_card = ticket.item_category == "id_card"
+    title = tr(lang, "document") if id_card else redact(ticket.item)
+    place = redact(ticket.place_text)
+    dates = human_dates(lang, ticket.date_from, ticket.date_to)
+    facts = "\n".join(filter(None, (
+        f"📍 {community.place_label(place)}" if place else "", f"🗓 {dates}" if dates else "",
+    )))
+    # The first line is the student's own description; later lines are answers like "не знаю".
+    first = "" if id_card else redact(ticket.original_text.split("\n", 1)[0])[:200].rstrip(" ,;:-–—")
+    quote = f"«{first}»" if len(first.split()) >= 2 else ""
+    return "\n\n".join(filter(None, (f"{header}\n{title[:1].upper()}{title[1:]}", facts, quote)))
 
 
 async def _publish(
     bot: Bot, chat: int | str, tickets: TicketService, photos: PhotoStore,
-    ticket: Ticket, lang: str,
+    ticket: Ticket, lang: str, community: Community,
 ) -> None:
     is_found = ticket.kind == "found"
     prefix = "c" if is_found else "f"
@@ -39,7 +48,7 @@ async def _publish(
         raise ValueError("Telegram bot has no username")
     link = f"https://t.me/{username}?start={prefix}_{ticket.id.hex}"
     markup = keyboard([InlineKeyboardButton(text=tr(lang, "mine" if is_found else "i_found"), url=link)])
-    text = _post_text(ticket, lang)
+    text = _post_text(ticket, lang, community)
     if ticket.photo_keys and ticket.item_category != "id_card":
         photo = BufferedInputFile(await photos.get(ticket.photo_keys[0]), filename="ticket.jpg")
         message = await bot.send_photo(chat_id=chat, photo=photo, caption=text[:1024], reply_markup=markup)
@@ -51,8 +60,8 @@ async def _publish(
     await tickets.set_channel_message(ticket.id, message.message_id)
 
 
-async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str) -> None:
-    text = f"✅ {tr(lang, 'returned')}\n\n{_post_text(ticket, lang)}"
+async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, community: Community) -> None:
+    text = _post_text(ticket, lang, community, returned=True)
     try:
         try:
             await bot.edit_message_text(
@@ -93,12 +102,12 @@ async def run_channel_consumer(
                         ticket = await tickets.get_ticket(event["entity_id"])
                         if ticket and ticket.source != "channel":
                             if event["type"] == "ticket.closed" and ticket.channel_message_id:
-                                await _close_post(bot, chat, ticket, lang)
+                                await _close_post(bot, chat, ticket, lang, community)
                             elif (
                                 event["type"] == "ticket.created" and ticket.status != "closed"
                                 and ticket.publish_to_channel and ticket.channel_message_id is None
                             ):
-                                await _publish(bot, chat, tickets, photos, ticket, lang)
+                                await _publish(bot, chat, tickets, photos, ticket, lang, community)
                 except (
                     ClientDecodeError, TelegramAPIError, DatabaseError, LookupError, OSError, ValueError,
                 ) as error:
