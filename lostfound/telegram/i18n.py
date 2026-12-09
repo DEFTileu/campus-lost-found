@@ -31,6 +31,7 @@ _TEXT = {
     "returned": ("Вернулась", "Қайтарылды", "Returned"),
     "returned_owner": ("Вернулась владельцу", "Иесіне қайтарылды", "Returned to owner"),
     "document": ("Документ", "Құжат", "Document"),
+    "returned_on": ("Отдали владельцу", "Иесіне берілді", "Handed over on"),
     "return_question": ("Точно вернулась?", "Зат шынымен қайтарылды ма?", "Did you get it back?"),
     "return_yes": ("Да, точно", "Иә, қайтарылды", "Yes, I did"),
     "close": ("Закрыть", "Жабу", "Close"),
