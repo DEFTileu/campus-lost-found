@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from aiogram.types import Update
 
-from lostfound.config import Settings
+from lostfound.config import EmojiSet, Settings
 from lostfound.domain import Draft, DraftFields, IntakeReply, MyTickets
 
 
@@ -169,6 +169,15 @@ async def test_return_requires_second_callback(services):
     assert services.tickets.close_ticket.await_args.args[1:] == (ticket, "returned")
 
 
+async def test_confirmed_return_replies_with_returned_badge(services):
+    from lostfound.telegram.bot import make_dispatcher
+
+    with_emoji(services)
+    dispatcher, bot, ticket = make_dispatcher(services), Bot(), uuid4()
+    await click(dispatcher, bot, f"t:R:{ticket.hex}")
+    assert [e.custom_emoji_id for e in bot.send_message.await_args.kwargs["entities"]] == ["7"]
+
+
 async def test_help_and_my_use_localized_copy_and_web_app(services):
     from lostfound.telegram.bot import make_dispatcher
 
@@ -194,6 +203,28 @@ async def test_confirm_card_includes_photo_and_draft_buttons(services):
     assert "Found: Hat" in bot.send_photo.await_args.kwargs["caption"]
     buttons = bot.send_photo.await_args.kwargs["reply_markup"].inline_keyboard
     assert [button.callback_data[:3] for row in buttons for button in row] == ["d:s", "d:f", "p:0"]
+
+
+def with_emoji(services):
+    services.community = services.community.model_copy(update={"emoji": EmojiSet(
+        badges={"found": {"en": ["1", "2"]}, "returned": {"en": ["7"]}}, icons={"place": "5", "date": "6"},
+    )})
+
+
+async def test_confirm_card_uses_custom_emoji_and_trims_student_text(services):
+    from lostfound.telegram.bot import make_dispatcher
+
+    with_emoji(services)
+    draft = Draft(
+        id=uuid4(), owner_tg_id=123, channel="bot", original_text="x" * 3000,
+        fields=DraftFields(kind="found", item="Hat", place_text="canteen"), photo_keys=["photo"],
+    )
+    services.intake.on_message.return_value = IntakeReply(kind="confirm", text="Confirm", draft=draft)
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text="Found a hat"))
+    sent = bot.send_photo.await_args.kwargs
+    assert len(sent["caption"]) <= 1024 and sent["caption"].endswith("xxx") and "Hat" in sent["caption"]
+    assert [e.custom_emoji_id for e in sent["caption_entities"]] == ["1", "2", "5"]
 
 
 @pytest.mark.parametrize("owner_tg_id", [456, None])

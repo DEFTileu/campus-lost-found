@@ -32,3 +32,21 @@ limits:
 
 channel:
   publish_by_default: true
+
+# Optional Telegram custom emoji for bot messages (not channel posts: Telegram strips them there).
+# Bots may send them only when the bot owner has Telegram Premium; without that, delete this section.
+# Set: https://t.me/addemoji/sdu_spines_by_lostAndFoundSdu_ai. A badge is a word split into tiles, listed per language.
+emoji:
+  badges:
+    found:
+      kk: ["5244784263945037764", "5247025042872644563", "5247243609463368565", "5246943477148723716"]
+      ru: ["5244629816921075094", "5244611838187969980", "5246720147439266790", "5246921422491663093"]
+    lost:
+      kk: ["5244766001744094841", "5244961796418221295", "5244571199207420971", "5247208261882539592"]
+      ru: ["5244778826516443218", "5244642409765185213", "5247256180832645743"]
+    returned:
+      kk: ["5247113325925417556", "5244892196473185272", "5244858751562852107", "5244478835935715520", "5246809469874120411", "5244842993327845563"]
+      ru: ["5244534047740306963", "5244772658943404888", "5246887977581324410", "5244836181509715521", "5244473278248039311"]
+  icons:
+    place: "5244447744667463438"
+    date: "5244542143753659029"

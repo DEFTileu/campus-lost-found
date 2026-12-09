@@ -24,7 +24,7 @@ Report an item through the bot or Mini App and get notified about possible match
    cp community.example.yaml community.yaml
    ```
 
-   Заполните в `.env` токен, канал и HTTPS-адрес. Сгенерируйте две разные случайные строки для `APP_SECRET` и `TELEGRAM_WEBHOOK_SECRET`. Укажите имя, часовой пояс, языки и места кампуса в `community.yaml`.
+   Заполните в `.env` токен, канал и HTTPS-адрес. Сгенерируйте две разные случайные строки для `APP_SECRET` и `TELEGRAM_WEBHOOK_SECRET`. Укажите имя, часовой пояс, языки и места кампуса в `community.yaml`. Секцию `emoji` удалите, если у владельца бота нет Telegram Premium.
 
    ```sh
    python3 -c 'import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))'
