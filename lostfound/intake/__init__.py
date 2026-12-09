@@ -357,7 +357,7 @@ class _Intake:
             "channel": draft.channel, "text": state["text"], "conversation": draft.original_text,
             "previous_fields": previous.model_dump(mode="json"), "photos": draft.photo_description,
             "today": today.isoformat(), "language_hint": draft.original_lang,
-            "places": self.community.places, "explicit_form_fields": state["form_fields"],
+            "places": list(self.community.places), "explicit_form_fields": state["form_fields"],
             "last_question_topic": state["question_reason"],
         }, ensure_ascii=False)
         raw = await self.llm.chat_json(

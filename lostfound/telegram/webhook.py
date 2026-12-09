@@ -1,10 +1,13 @@
+import asyncio
 import hmac
+import logging
 
 from aiogram.types import Update
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import ValidationError
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 _SECRET_HEADER = "X-Telegram-Bot-Api-Secret-Token"
 
 
@@ -19,5 +22,16 @@ async def telegram_webhook(request: Request) -> dict[str, bool]:
         update = Update.model_validate_json(await request.body(), context={"bot": state.bot})
     except ValidationError:
         raise HTTPException(status_code=400, detail="Invalid Telegram update") from None
-    await state.dispatcher.feed_update(state.bot, update)
+    task = asyncio.create_task(state.dispatcher.feed_update(state.bot, update))
+    _running.add(task)
+    task.add_done_callback(_finished)
     return {"ok": True}
+
+
+_running: set[asyncio.Task] = set()  # keep references so tasks are not garbage-collected
+
+
+def _finished(task: asyncio.Task) -> None:
+    _running.discard(task)
+    if not task.cancelled() and task.exception():
+        log.error("Telegram update failed", exc_info=task.exception())

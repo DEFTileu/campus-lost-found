@@ -168,6 +168,7 @@ def test_eval_prints_report_and_uses_quality_gate(configured, monkeypatch, capsy
     llm = object()
     provider = ModuleType("lostfound.llm")
     provider.make_llm = lambda settings: llm
+    provider.ModelError = RuntimeError
     evaluate = ModuleType("lostfound.matching.evaluate")
 
     async def run_eval(path, model, community):
@@ -180,3 +181,22 @@ def test_eval_prints_report_and_uses_quality_gate(configured, monkeypatch, capsy
     monkeypatch.setitem(sys.modules, evaluate.__name__, evaluate)
     assert cli.main(["eval", str(dataset)]) == int(not passes)
     assert json.loads(capsys.readouterr().out)["passes_70"] is passes
+
+
+def test_eval_reports_model_outage_with_exit_code_2(configured, monkeypatch, capsys, tmp_path):
+    class Outage(Exception):
+        pass
+
+    provider = ModuleType("lostfound.llm")
+    provider.make_llm = lambda settings: object()
+    provider.ModelError = Outage
+    evaluate = ModuleType("lostfound.matching.evaluate")
+
+    async def run_eval(path, model, community):
+        raise Outage("Model connection failed after retry")
+
+    evaluate.run_eval = run_eval
+    monkeypatch.setitem(sys.modules, provider.__name__, provider)
+    monkeypatch.setitem(sys.modules, evaluate.__name__, evaluate)
+    assert cli.main(["eval", str(tmp_path / "pairs.jsonl")]) == 2
+    assert "Модель недоступна" in capsys.readouterr().err

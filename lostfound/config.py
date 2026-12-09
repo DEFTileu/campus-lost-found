@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     text_model: str = "qwen3:4b-instruct"
     embed_model: str = "qwen3-embedding:4b"
-    vision_model: str = "qwen3-vl:8b"
+    vision_model: str = "qwen3-vl:8b-instruct"
 
     community_file: Path = Path("./community.yaml")
     admin_tg_ids: str = ""  # comma-separated Telegram ids
