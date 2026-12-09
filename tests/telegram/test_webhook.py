@@ -1,3 +1,4 @@
+import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -21,6 +22,7 @@ async def test_webhook_checks_secret_before_dispatch(secret, status):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.post("/telegram/webhook", json={"update_id": 32}, headers=headers)
     assert response.status_code == status
+    await asyncio.sleep(0)  # the update is handled in a background task after the 200
     if status == 200:
         bot, update = app.state.dispatcher.feed_update.await_args.args
         assert bot is app.state.bot and update.update_id == 32

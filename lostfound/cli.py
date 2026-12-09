@@ -4,6 +4,7 @@ import argparse
 import asyncio
 import json
 import re
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -209,12 +210,16 @@ async def _reindex(settings: Settings) -> int:
 
 
 async def _eval(settings: Settings, path: Path) -> int:
-    from .llm import make_llm
+    from .llm import ModelError, make_llm
     from .matching.evaluate import run_eval
 
-    result = await run_eval(path, make_llm(settings), load_community(settings.community_file))
+    try:
+        result = await run_eval(path, make_llm(settings), load_community(settings.community_file))
+    except ModelError as exc:
+        print(f"Модель недоступна, оценка не посчитана: {exc}", file=sys.stderr)
+        return 2
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return int(result.get("passes_70") is False)
+    return int(result.get("passes_70") is False)  # 1: precision below 70%
 
 
 def main(argv: list[str] | None = None) -> int:

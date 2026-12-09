@@ -362,3 +362,12 @@ async def test_outage_reply_uses_student_language(build, text, expected):
     reply = await make().on_message(Actor(tg_id=26, language_code="ru"), text, [])
     assert reply.kind == "error"
     assert reply.text.startswith(expected)
+
+
+def test_canonical_place_finds_alias_inside_phrase(community):
+    from lostfound.intake.fields import canonical_place
+
+    assert canonical_place("кітапхана маңында", community) == "library"
+    assert canonical_place("возле библиотеки", community) == "возле библиотеки"  # inflected: kept as text
+    assert canonical_place("E301", community) == "E301"
+    assert canonical_place("у фонтана", community) == "у фонтана"

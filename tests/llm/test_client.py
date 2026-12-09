@@ -4,7 +4,7 @@ import httpx
 import pytest
 
 from lostfound.config import Settings
-from lostfound.llm import ModelError, make_llm
+from lostfound.llm import ModelError, _bounded, make_llm
 
 SCHEMA = {
     "type": "object",
@@ -42,7 +42,7 @@ async def test_chat_and_vision(respx_mock, provider, path):
     ]
     assert vision["stream"] is False
     if ollama:
-        assert vision["format"] == SCHEMA
+        assert vision["format"] == _bounded(SCHEMA) and vision["think"] is False
         assert vision["options"]["temperature"] == 0
         assert vision["messages"][1]["images"] == ["iVBORw0KGgo="]
     else:
@@ -92,3 +92,21 @@ async def test_network_retry_once(respx_mock, recovers):
         with pytest.raises(ModelError):
             await llm.chat_json("system", "data", SCHEMA)
     assert route.call_count == 2
+
+
+def test_bounded_schema_caps_free_text_and_lists():
+    from lostfound.llm import _bounded
+
+    schema = {"type": "object", "properties": {
+        "place": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "kind": {"type": "string", "enum": ["lost", "found"]},
+        "colors": {"type": "array", "items": {"type": "string"}},
+        "short": {"type": "string", "maxLength": 20},
+    }}
+    out = _bounded(schema)["properties"]
+    assert out["place"]["anyOf"][0]["maxLength"] == 300
+    assert "maxLength" not in out["kind"]
+    assert out["colors"]["maxItems"] == 8 and out["colors"]["items"]["maxLength"] == 300
+    assert out["short"]["maxLength"] == 20
+    assert _bounded(schema)["required"] == ["place", "kind", "colors", "short"]
+    assert "maxLength" not in schema["properties"]["place"]["anyOf"][0]  # input not mutated

@@ -252,7 +252,7 @@ async def run_matcher(
     stop: asyncio.Event,
 ) -> None:
     graph = _build_graph()
-    judge = VisionJudge(llm)
+    judge = VisionJudge(llm, community.brand_synonyms)
     while not stop.is_set():
         async with pool.connection() as conn, conn.transaction():
             event = await outbox.claim_next(conn, _CONSUMER)

@@ -1,0 +1,30 @@
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from lostfound.core.service import _public_card
+from lostfound.domain import Attributes, Ticket
+from lostfound.redact import redact
+
+
+def test_redact_removes_contacts_and_names():
+    text = "Потеряла шапку у библиотеки, пишите @aigerim_k или +7 701 123 45 67. Меня зовут Айгерим"
+    clean = redact(text)
+    assert "@aigerim_k" not in clean and "701" not in clean and "Айгерим" not in clean
+    assert "шапку у библиотеки" in clean
+
+
+def _ticket(category, text):
+    now = datetime.now(UTC)
+    return Ticket(
+        id=uuid4(), version=1, owner_tg_id=1, source="bot", kind="lost", status="open", item="hat",
+        item_category=category, attributes=Attributes(), place_text=None, date_from=None, date_to=None,
+        date_status="unknown", original_text=text, original_lang="ru", user_corrections={}, photo_keys=[],
+        photo_description=None, normalized_description=None, norm_status="ok", photo_status="none",
+        publish_to_channel=False, channel_message_id=None, created_at=now, updated_at=now,
+        last_confirmed_at=now, closed_at=None, close_reason=None,
+    )
+
+
+def test_public_card_never_shows_contacts_or_document_text():
+    assert "@me_here" not in _public_card(_ticket("clothing", "синяя шапка, пишите @me_here")).original_text
+    assert _public_card(_ticket("id_card", "студенческий Иванова Ивана")).original_text == ""

@@ -212,12 +212,12 @@
 
 | Роль | Основная | Запасная |
 |---|---|---|
-| `describe_photo` и `judge_pair` | `qwen3-vl:8b` | `qwen2.5vl:7b` |
+| `describe_photo` и `judge_pair` | `qwen3-vl:8b-instruct` | `qwen2.5vl:7b` |
 | Слабое железо | `qwen3-vl:4b` или `qwen2.5vl:3b` | `gemma3:4b` |
 
 Одна модель на обе роли — одна загрузка в память. Семейство Qwen совпадает с текстовой моделью и эмбеддингом. Qwen-VL хорошо читает надписи и бренды.
 
-Оговорка: наличие тегов на целевой машине не проверено — Ollama не была запущена. Перед запуском: `ollama pull qwen3-vl:8b`, прогон на 10 фото и на паре из 2 фото в одном запросе. Не принимает 2 фото → коллаж (раздел 6). Казахский у всех кандидатов слабее русского, поэтому судья опирается на английскую нормализацию и видит оригинал.
+Проверено живым прогоном: `qwen3-vl:8b` рассуждает перед ответом (~3000 токенов, 140–160 с на вызов) и игнорирует `think: false`; `qwen3-vl:8b-instruct` отвечает судье за ~4 с. Нужна сборка без рассуждений. Прежняя оговорка: наличие тегов на целевой машине не проверено — Ollama не была запущена. Перед запуском: `ollama pull qwen3-vl:8b`, прогон на 10 фото и на паре из 2 фото в одном запросе. Не принимает 2 фото → коллаж (раздел 6). Казахский у всех кандидатов слабее русского, поэтому судья опирается на английскую нормализацию и видит оригинал.
 
 ## 9. Диаграммы
 
@@ -262,7 +262,7 @@ flowchart LR
   subgraph LLM["Ollama"]
     qtext["qwen3:4b-instruct"]
     qemb["qwen3-embedding:4b"]
-    qvl["qwen3-vl:8b"]
+    qvl["qwen3-vl:8b-instruct"]
   end
   notifier["Notifier: лимит 5 в сутки, дедуп"]
   sched["Scheduler: 30 дней, таймауты заявок"]
@@ -428,7 +428,7 @@ sequenceDiagram
 | `DATABASE_URL` | Postgres |
 | `LLM_PROVIDER` | `ollama` (по умолчанию) или `openai_compatible` |
 | `LLM_BASE_URL`, `LLM_API_KEY` | адрес и ключ модели |
-| `TEXT_MODEL`, `EMBED_MODEL`, `VISION_MODEL` | `qwen3:4b-instruct`, `qwen3-embedding:4b`, `qwen3-vl:8b` |
+| `TEXT_MODEL`, `EMBED_MODEL`, `VISION_MODEL` | `qwen3:4b-instruct`, `qwen3-embedding:4b`, `qwen3-vl:8b-instruct` |
 
 `community.yaml` — всё про сообщество (пример для SDU в репозитории):
 - название, часовой пояс, языки;

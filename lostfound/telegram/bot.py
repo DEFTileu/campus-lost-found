@@ -1,4 +1,5 @@
 import asyncio
+import logging
 from contextlib import suppress
 from io import BytesIO
 from urllib.parse import urlsplit
@@ -25,10 +26,13 @@ from aiogram.types import (
 
 from lostfound.config import Settings
 from lostfound.domain import Actor, Draft, IntakeReply
+from lostfound.llm import ModelError
 from lostfound.services import Services
 
 from .buttons import button, channel_id, channel_post_url, keyboard, parse_callback, parse_deep_link
 from .i18n import item_summary, language, tr
+
+log = logging.getLogger(__name__)
 
 _STATE_ERRORS = (PermissionError, LookupError, ValueError)
 
@@ -269,18 +273,24 @@ def make_dispatcher(services: Services) -> Dispatcher:
         if not own_channel or await _is_own_post(bot, message):
             return
         if (message.text or message.caption or message.photo) and (messages := await collect(message)):
-            await intake.ingest_channel_post(
-                _message_text(messages), await _photo_bytes(bot, messages),
-                external_ref=f"{message.chat.id}:{messages[0].message_id}",
-            )
+            try:
+                await intake.ingest_channel_post(
+                    _message_text(messages), await _photo_bytes(bot, messages),
+                    external_ref=f"{message.chat.id}:{messages[0].message_id}",
+                )
+            except ModelError:
+                # shortcut: the post is skipped, not retried; add a retry queue if outages are common
+                log.warning("Channel post %s skipped: model unavailable", messages[0].message_id)
 
     @dispatcher.callback_query()
     async def callback(query: CallbackQuery, bot: Bot, actor: Actor, lang: str):
         parsed = parse_callback(query.data or "")
         if not parsed or not isinstance(query.message, Message):
-            await bot.answer_callback_query(query.id, text=tr(lang, "invalid"))
+            with suppress(TelegramBadRequest):
+                await bot.answer_callback_query(query.id, text=tr(lang, "invalid"))
             return
-        await bot.answer_callback_query(query.id)
+        with suppress(TelegramBadRequest):  # expired query id: still perform the action
+            await bot.answer_callback_query(query.id)
         action, ident, version = parsed
 
         async def edit_buttons(markup=None):
