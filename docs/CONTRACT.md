@@ -94,7 +94,7 @@ Deep links из канала: `start=c_<ticket>` («Это моя» под на�
 
 ## Сопоставление
 
-Как в architecture.md, раздел 6: `load → index → search (k из community) → orient → rules → judge → notify`. Тикет в `stale_check` ищется. Правила: категории (с таблицей `compatible`), даты интервалами (`found.date_to < lost.date_from` → нет, неизвестная дата не мешает), бренд/модель через `brand_synonyms`. День для квоты — в `community.timezone`. Тикет из канала без владельца: потеря без владельца уведомлений не получает; находка без владельца даёт потерявшему `match_card` с `post_url`, `claim_match` для такой пары недоступен.
+Как в architecture.md, раздел 6: `load → index → search (k из community) → orient → rules → judge → notify`. Тикет в `stale_check` ищется. Правила: даты интервалами (`found.date_to < lost.date_from` → нет, неизвестная дата не мешает), бренд/модель через `brand_synonyms`. Категорию правила не проверяют: маленькая модель часто ошибается в ней, а другой тип предмета отклоняет судья. День для квоты — в `community.timezone`. Тикет из канала без владельца: потеря без владельца уведомлений не получает; находка без владельца даёт потерявшему `match_card` с `post_url`, `claim_match` для такой пары недоступен.
 
 ## Тесты
 

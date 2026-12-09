@@ -11,10 +11,7 @@ def _canonical(value: str | None, synonyms: dict[str, list[str]]) -> str:
 
 
 def rejection_reason(lost: Ticket, found: Ticket, community: Community) -> str | None:
-    categories = {lost.item_category, found.item_category}
-    if len(categories) > 1 and not any(categories == set(group) for group in community.compatible):
-        return "item category differs"
-
+    # No category rule: the small model often picks the wrong category; the judge sees the item.
     if (
         lost.date_status != "unknown"
         and found.date_status != "unknown"

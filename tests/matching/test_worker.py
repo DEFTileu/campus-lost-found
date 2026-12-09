@@ -60,7 +60,7 @@ async def work(pool, llm, photos, community, count=1, channel=""):
 @pytest.mark.parametrize(
     ("lost_fields", "found_fields", "state", "reason"),
     [
-        ({}, {"item_category": "keys"}, "rejected_rule", "category"),
+        ({}, {"item_category": "keys"}, "notified", None),  # categories are left to the judge
         ({"item_category": "headphones"}, {"item_category": "charger"}, "notified", None),
         (
             {"date_from": date(2026, 10, 2), "date_status": "range"},
@@ -225,21 +225,26 @@ async def test_judge_failure_retries_without_rolling_back_other_pairs(pool, llm,
         ]
 
 
-async def test_worker_skips_stale_and_closed_and_retries_pending(pool, llm, photos, community):
+async def test_worker_skips_stale_and_closed_and_finishes_pending(pool, llm, photos, community):
     async with pool.connection() as conn:
         old = await ticket(conn, "lost", version=2)
         closed = await ticket(conn, "lost", status="closed")
-        pending = await ticket(conn, "lost", norm_status="pending")
+        norm = await ticket(conn, "lost", norm_status="pending", normalized_description=None)
+        photo = await ticket(conn, "lost", photo_status="pending", photo_keys=["ab"])
         await outbox.emit(conn, "ticket.updated", old, 1)
         await outbox.emit(conn, "ticket.updated", closed, 1)
         await outbox.emit(conn, "ticket.closed", closed, 1)
-        await outbox.emit(conn, "ticket.updated", pending, 1)
-    await work(pool, llm, photos, community, count=4)
-    assert llm.embedded == []
+        await outbox.emit(conn, "ticket.updated", norm, 1)
+        await outbox.emit(conn, "ticket.updated", photo, 1)
+    await work(pool, llm, photos, community, count=5)
+    assert llm.embedded == ["hat\n", "blue hat\nred bottle"]
     async with pool.connection() as conn:
         assert await rows(
             conn, "SELECT status, attempts FROM event_deliveries WHERE consumer='matcher' ORDER BY event_id"
-        ) == [{"status": "done", "attempts": 0}] * 3 + [{"status": "pending", "attempts": 1}]
+        ) == [{"status": "done", "attempts": 0}] * 5
+        assert await rows(
+            conn, "SELECT photo_status, photo_description FROM tickets WHERE id=%s", (photo,),
+        ) == [{"photo_status": "ok", "photo_description": "red bottle"}]
 
 
 async def test_reindex_replaces_model_and_version_for_open_tickets(pool, llm):

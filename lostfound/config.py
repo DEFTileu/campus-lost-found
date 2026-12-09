@@ -59,7 +59,6 @@ class Community(BaseModel):
     languages: list[str] = Field(default_factory=lambda: ["en"])
     places: dict[str, list[str]] = Field(default_factory=dict)
     categories: list[str] = Field(default_factory=lambda: ["other"])
-    compatible: list[list[str]] = Field(default_factory=list)
     brand_synonyms: dict[str, list[str]] = Field(default_factory=dict)
     limits: Limits = Field(default_factory=Limits)
     channel: ChannelPrefs = Field(default_factory=ChannelPrefs)

@@ -564,7 +564,7 @@ TRUNCATE outbox_messages, event_deliveries, events, alert_quota, matches, ticket
   3. (Совместимые категории) User A создаёт `lost` (`headphones`): «Потерял белый кейс AirPods Pro в столовой сегодня»; User B создаёт `found` (`charger`): «Нашёл белый зарядный кейс AirPods Pro в столовой сегодня».
   4. Проверить таблицу `matches`.
 - **Ожидаемый результат:**
-  - Для пары `wallet` / `keys`: если пара попала в top-5, в `matches` `state = 'rejected_rule'`, `reason = 'item category differs'`; уведомления нет.
+  - Для пары `wallet` / `keys`: если пара попала в top-5, в `matches` `state = 'judged_no'` (категорию проверяет судья, не правило); уведомления нет.
   - Для пары `headphones` / `charger`: правило категорий **не** отклоняет пару, она доходит до судьи (`state <> 'rejected_rule'`).
 - **Способ выполнения:** API + БД
 - **Автотест:** `tests/matching/test_worker.py::test_rules`
