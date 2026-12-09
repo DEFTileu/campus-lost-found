@@ -18,6 +18,7 @@ from aiogram.types import (
     LinkPreviewOptions,
     ReplyKeyboardMarkup,
 )
+from aiogram.utils.formatting import Text, as_list
 from aiohttp import ClientConnectionError, ClientConnectorError, ConnectionTimeoutError
 from psycopg_pool import AsyncConnectionPool
 
@@ -33,13 +34,13 @@ log = logging.getLogger(__name__)
 
 def render_notification(
     template: str, payload: dict, lang: str, community: Community,
-) -> tuple[str, InlineKeyboardMarkup | ReplyKeyboardMarkup | None]:
+) -> tuple[Text, InlineKeyboardMarkup | ReplyKeyboardMarkup | None]:
     text = tr(lang, template)
     if template in {"match_card", "claim_card", "claim_reminder"}:
         card = PublicCard.model_validate(payload["card"])
-        text += "\n\n" + item_summary(
-            lang, card.kind, card.item, community.place_label(card.place_text), card.date_from, card.date_to,
-        )
+        text = as_list(text, item_summary(
+            lang, community, card.kind, card.item, card.place_text, card.date_from, card.date_to,
+        ), sep="\n\n")
         if template == "match_card" and payload.get("post_url"):
             return text, keyboard([InlineKeyboardButton(
                 text=tr(lang, "open_post"), url=payload["post_url"],
@@ -62,21 +63,21 @@ def render_notification(
             url = f"https://t.me/{username.lstrip('@')}"
         elif user_id:
             url = f"tg://user?id={int(user_id)}"
-        return text, keyboard([InlineKeyboardButton(text=tr(lang, "contact_link"), url=url)]) if url else None
+        return Text(text), keyboard([InlineKeyboardButton(text=tr(lang, "contact_link"), url=url)]) if url else None
     if template == "ask_phone":
-        return text, ReplyKeyboardMarkup(
+        return Text(text), ReplyKeyboardMarkup(
             keyboard=[[KeyboardButton(text=tr(lang, "phone"), request_contact=True)]],
             resize_keyboard=True,
             one_time_keyboard=True,
         )
     if template == "still_looking":
         ticket_id = UUID(str(payload["ticket_id"]))
-        return f"{text}\n{payload['item']}", keyboard([
+        return Text(f"{text}\n{payload['item']}"), keyboard([
             button(tr(lang, "looking_yes"), "t:y", ticket_id),
             button(tr(lang, "looking_no"), "t:n", ticket_id),
         ])
     if template in {"claim_declined", "claim_expired", "claim_reset"}:
-        return text, None
+        return Text(text), None
     raise ValueError("Unknown notification template")
 
 
@@ -111,8 +112,9 @@ async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, ro
         status = "failed"
     else:
         try:
+            body, entities = text.render()
             await bot.send_message(
-                row["to_tg_id"], text[:4096], reply_markup=markup,
+                row["to_tg_id"], body[:4096], entities=entities, reply_markup=markup,
                 link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
         except TelegramForbiddenError:

@@ -11,7 +11,7 @@ from aiogram.exceptions import (
 from aiogram.methods import SendMessage
 from aiohttp import ClientConnectorError
 
-from lostfound.config import Settings
+from lostfound.config import EmojiSet, Settings
 from lostfound.core.outbox import send_msg
 from lostfound.domain import PublicCard
 
@@ -38,6 +38,7 @@ def test_every_template_is_localized(template, payload, community):
     from lostfound.telegram.notifier import render_notification
 
     renders = [render_notification(template, payload, lang, community) for lang in ("ru", "kk", "en")]
+    renders = [(text.render()[0], markup) for text, markup in renders]
     assert len({text for text, _ in renders}) == 3
     if template == "ask_phone":
         assert all(markup.keyboard[0][0].request_contact for _, markup in renders)
@@ -149,4 +150,13 @@ def test_notifications_show_place_names_not_keys(community):
             "original_text": "", "place_text": "canteen", "date_from": "2026-12-08", "date_to": "2026-12-08",
             "has_photo": False, "channel_message_id": None}
     text, _ = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru", community)
-    assert "Место: Столовая" in text and "8 декабря" in text and "canteen" not in text
+    body, entities = text.render()
+    assert "📍 Столовая" in body and "🗓 8 декабря" in body and "canteen" not in body
+    # The found badge, then the place and date icons, are custom emoji from community.yaml.
+    tiles = community.emoji.badges["found"]["ru"]
+    assert [e.custom_emoji_id for e in entities] == [*tiles, community.emoji.icons["place"], community.emoji.icons["date"]]
+    assert "Находка" not in body and "Термос" in body
+
+    plain = community.model_copy(update={"emoji": EmojiSet()})
+    body, entities = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru", plain)[0].render()
+    assert "Находка: Термос\nМесто: Столовая\nДата: 8 декабря" in body and not entities

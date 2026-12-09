@@ -1,5 +1,7 @@
 from datetime import date
 
+from aiogram.utils.formatting import CustomEmoji, Text, as_list
+
 from lostfound.config import Community
 
 # Keep each key's three translations together.
@@ -113,14 +115,31 @@ def human_dates(lang: str, date_from: date | None, date_to: date | None) -> str:
     return f"{day(first)} – {day(last)}"
 
 
+_EMOJI = {"found": "📦", "lost": "🔎", "returned": "✅", "place": "📍", "date": "🗓"}
+
+
+def badge(community: Community, lang: str, name: str) -> Text | None:
+    """A word badge built from custom emoji tiles; the first tile's fallback carries the meaning."""
+    tiles = community.emoji.badges.get(name, {}).get(lang)
+    if not tiles:
+        return None
+    return Text(*(CustomEmoji(_EMOJI[name] if i == 0 else "▫️", custom_emoji_id=tile) for i, tile in enumerate(tiles)))
+
+
 def item_summary(
-    lang: str, kind: str | None, item: str | None, place: str | None,
+    lang: str, community: Community, kind: str | None, item: str | None, place: str | None,
     date_from: date | None, date_to: date | None,
-) -> str:
-    heading = ": ".join(filter(None, (tr(lang, kind) if kind else None, item)))
+) -> Text:
+    icons = community.emoji.icons
+
+    def fact(name: str, value: str | None) -> Text | str | None:
+        if not value:
+            return None
+        if name in icons:
+            return Text(CustomEmoji(_EMOJI[name], custom_emoji_id=icons[name]), " ", value)
+        return f"{tr(lang, name)}: {value}"
+
+    head = badge(community, lang, kind) if kind else None
+    lines = [head, item] if head else [": ".join(filter(None, (tr(lang, kind) if kind else None, item)))]
     dates = human_dates(lang, date_from, date_to)
-    return "\n".join(filter(None, (
-        heading,
-        f"{tr(lang, 'place')}: {place}" if place else "",
-        f"{tr(lang, 'date')}: {dates}" if dates else "",
-    )))
+    return as_list(*filter(None, (*lines, fact("place", community.place_label(place)), fact("date", dates))))

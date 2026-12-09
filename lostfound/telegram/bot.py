@@ -23,6 +23,7 @@ from aiogram.types import (
     ReplyKeyboardRemove,
     WebAppInfo,
 )
+from aiogram.utils.formatting import Text, as_list
 
 from lostfound.config import Settings
 from lostfound.domain import Actor, Draft, IntakeReply
@@ -30,7 +31,7 @@ from lostfound.llm import ModelError
 from lostfound.services import Services
 
 from .buttons import button, channel_id, channel_post_url, keyboard, parse_callback, parse_deep_link
-from .i18n import item_summary, language, tr
+from .i18n import badge, item_summary, language, tr
 
 log = logging.getLogger(__name__)
 
@@ -79,32 +80,35 @@ def _draft_buttons(settings: Settings, lang: str, draft: Draft):
 
 async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Services) -> None:
     lang = language(services.community, actor.language_code)
-    text = reply.text
+    text = Text(reply.text[:4096])
     markup = None
     if reply.kind == "confirm" and (draft := reply.draft):
         fields = draft.fields
         summary = item_summary(
-            lang, fields.kind, fields.item, services.community.place_label(fields.place_text),
-            fields.date_from, fields.date_to,
+            lang, services.community, fields.kind, fields.item, fields.place_text, fields.date_from, fields.date_to,
         )
         attrs = fields.attributes
         details = ", ".join(filter(None, [*attrs.colors, attrs.brand, attrs.model, *attrs.marks]))
-        text = "\n\n".join(filter(None, [
+        head = as_list(*filter(None, [
             tr(lang, "confirm"), summary, f"{tr(lang, 'details')}: {details}" if details else "",
-            draft.original_text,
-        ]))
+        ]), sep="\n\n")
+        # The student's text goes last and is the part cut to fit Telegram's caption/message limit.
+        room = (1024 if draft.photo_keys else 4096) - len(head.render()[0]) - 2
+        text = as_list(head, draft.original_text[:room], sep="\n\n") if draft.original_text and room > 0 else head
         markup = _draft_buttons(services.settings, lang, draft)
         if draft.photo_keys:
             image = BufferedInputFile(await services.photos.get(draft.photo_keys[0]), "draft.jpg")
-            await bot.send_photo(actor.tg_id, image, caption=text[:1024], reply_markup=markup)
+            caption, entities = text.render()
+            await bot.send_photo(actor.tg_id, image, caption=caption, caption_entities=entities, reply_markup=markup)
             return
     elif reply.kind == "saved":
-        text = tr(lang, "saved")
+        text = Text(tr(lang, "saved"))
         if row := _app_button(services.settings, lang, "my"):
             markup = keyboard(row)
         else:
-            text += " /my"
-    await bot.send_message(actor.tg_id, text[:4096], reply_markup=markup)
+            text = Text(text, " /my")
+    body, entities = text.render()
+    await bot.send_message(actor.tg_id, body, entities=entities, reply_markup=markup)
 
 
 async def _photo_bytes(bot: Bot, messages: list[Message]) -> list[bytes]:
@@ -208,11 +212,10 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 markup = keyboard([
                     button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident),
                 ])
-            text = item_summary(
-                lang, card.kind, card.item, services.community.place_label(card.place_text),
-                card.date_from, card.date_to,
-            )
-            await bot.send_message(actor.tg_id, text[:4096], reply_markup=markup)
+            body, entities = item_summary(
+                lang, services.community, card.kind, card.item, card.place_text, card.date_from, card.date_to,
+            ).render()
+            await bot.send_message(actor.tg_id, body[:4096], entities=entities, reply_markup=markup)
             return
         await bot.send_message(actor.tg_id, tr(lang, "invalid"))
 
@@ -334,6 +337,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 markup = keyboard([button(tr(lang, "return_yes"), "t:R", ident)])
             elif action in {"t:R", "t:x"}:
                 await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")
+                if action == "t:R":
+                    text = badge(services.community, lang, "returned") or text
             elif action in {"t:y", "t:n"}:
                 await tickets.answer_still_looking(actor, ident, action == "t:y")
         except _STATE_ERRORS:
@@ -342,6 +347,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
         if reply is not None:
             await _show_reply(bot, actor, reply, services)
         else:
-            await bot.send_message(actor.tg_id, text, reply_markup=markup)
+            body, entities = Text(text).render()
+            await bot.send_message(actor.tg_id, body, entities=entities, reply_markup=markup)
 
     return dispatcher
