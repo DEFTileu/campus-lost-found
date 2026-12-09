@@ -17,6 +17,7 @@ from lostfound.config import Community, Settings
 from lostfound.contracts import Judge, LLMClient, PhotoStore
 from lostfound.core import outbox
 from lostfound.domain import MatchState, PublicCard, Ticket
+from lostfound.intake import describe_photo
 
 from .judge import VisionJudge
 from .reindex import embedding_text, write_vector
@@ -93,8 +94,17 @@ async def _load(state: _State, runtime: Runtime[_Context]) -> _State:
 async def _index(state: _State, runtime: Runtime[_Context]) -> _State:
     context = runtime.context
     ticket = state["ticket"]
-    if "pending" in (ticket.norm_status, ticket.photo_status):
-        raise ValueError("Ticket normalization or photo description is pending")
+    if ticket.photo_status == "pending":
+        # Saved while the vision model was down: finish the description here (fails → retry).
+        descriptions = [
+            (await describe_photo(context.llm, await context.photos.get(key))).description_en
+            for key in ticket.photo_keys
+        ]
+        ticket.photo_description, ticket.photo_status = "\n".join(descriptions), "ok"
+        await context.conn.execute(
+            "UPDATE tickets SET photo_description=%s, photo_status='ok' WHERE id=%s",
+            (ticket.photo_description, ticket.id),
+        )
     [embedding] = await context.llm.embed([embedding_text(ticket)])
     await write_vector(context.conn, ticket, context.llm.embed_model, embedding)
     return {"vector": Vector(embedding).to_text()}
@@ -108,7 +118,7 @@ async def _search(state: _State, runtime: Runtime[_Context]) -> _State:
            JOIN ticket_vectors v ON v.ticket_id=t.id AND v.version=t.version
            WHERE t.kind <> %s AND t.status IN ('open', 'stale_check')
              AND (t.owner_tg_id IS NULL OR %s::bigint IS NULL OR t.owner_tg_id <> %s)
-             AND t.norm_status='ok' AND t.photo_status <> 'pending' AND v.model=%s
+             AND v.model=%s
            ORDER BY v.embedding <=> %s::vector, t.id LIMIT %s""",
         (ticket.kind, ticket.owner_tg_id, ticket.owner_tg_id, context.llm.embed_model,
          state["vector"], context.community.limits.search_top_k),

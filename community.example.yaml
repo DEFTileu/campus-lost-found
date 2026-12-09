@@ -11,14 +11,8 @@ places:
   E301: [е301, e301, e 301]
   I310: [i310, і310]
 
-# item_category values the agents may use; the rules reject pairs of different categories
+# item_category values the agents may use (feed filter, stats); matching does not rely on them
 categories: [phone, wallet, keys, id_card, headphones, bag, clothing, bottle, laptop, charger, stationery, jewelry, other]
-# categories that may still describe the same thing
-compatible:
-  - [headphones, charger]
-  - [phone, charger]
-  - [laptop, charger]
-
 brand_synonyms:
   apple: [apple, эпл, эппл, iphone, айфон, airpods, эйрподс, macbook, макбук]
   samsung: [samsung, самсунг, galaxy]

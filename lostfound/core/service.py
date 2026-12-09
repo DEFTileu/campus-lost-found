@@ -49,6 +49,8 @@ def _public_card(ticket: Ticket) -> PublicCard:
         "claimable": ticket.owner_tg_id is not None,
         # Other people see this card: never their raw text with phone numbers or @usernames.
         "original_text": "" if ticket.item_category == "id_card" else redact(ticket.original_text),
+        "item": redact(ticket.item) or ticket.item_category,
+        "place_text": redact(ticket.place_text) or None,
     })
 
 

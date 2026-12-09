@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from lostfound.config import Settings
-from lostfound.domain import Actor, Draft, Ticket
+from lostfound.domain import Actor, Draft, DraftFields, Ticket
 from lostfound.intake import make_intake
 from lostfound.llm import ModelError
 
@@ -24,6 +24,8 @@ class FakeLLM:
         self.normalization_offline = False
         self.photo_description = {"description_en": "A red hat."}
         self.steps = []
+        self.optional_question = None
+        self.photo_check = None
 
     async def chat_json(self, system, user, schema):
         data = json.loads(user)
@@ -38,12 +40,14 @@ class FakeLLM:
             return {"kind": "lost", "item": "hat", "item_category": "clothing",
                     "original_lang": "en"}
         if title == "Question":
-            return {"question": None}
+            return {"question": self.optional_question}
         if self.normalization_offline:
             raise ModelError("offline")
         return {"normalized_description": "Blue hat near the library."}
 
     async def vision_json(self, system, user, images, schema):
+        if schema["title"] == "PhotoCheck":
+            return self.photo_check or {"same_item": True, "conflict": None}
         if self.vision_offline:
             raise ModelError("offline")
         return self.photo_description
@@ -183,12 +187,12 @@ async def test_fix_keeps_context_and_invalidates_old_card(build):
     make, llm, tickets, _ = build
     llm.steps = [
         {"kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "en",
-         "date_text": "yesterday"},
+         "date_text": "yesterday", "place_text": "library"},
         {"kind": "lost", "item": "blue cap", "item_category": "clothing", "original_lang": "en"},
     ]
     svc = make()
     actor = Actor(tg_id=13, language_code="en")
-    first = await svc.on_message(actor, "I lost my hat yesterday", [])
+    first = await svc.on_message(actor, "I lost my hat yesterday in the library", [])
     assert first.kind == "confirm"
     assert first.draft.fields.date_status == "range"
     assert first.draft.fields.date_from == first.draft.fields.date_to
@@ -218,7 +222,7 @@ async def test_photo_conflict_and_question_limit(build, community):
     assert question.kind == "question"
     confirm = await svc.on_message(actor, "It was blue", [])
     assert confirm.kind == "confirm"
-    assert confirm.draft.fields.conflicts == fields["conflicts"]
+    assert confirm.draft.fields.conflicts == []  # answered: no repeat, no stale warning
     assert confirm.draft.photo_description == "A red hat."
     assert [photos.photos[k] for k in confirm.draft.photo_keys] == [b"image"]
 
@@ -262,15 +266,16 @@ async def test_model_error_resumes_from_saved_photo(build):
     make, llm, _, photos = build
     actor = Actor(tg_id=16, language_code="ru")
     llm.offline = True
-    failed = await make().on_message(actor, "Потерял шапку", [b"image"])
+    text = "Потерял шапку вчера в библиотеке"
+    failed = await make().on_message(actor, text, [b"image"])
     assert failed.kind == "error"
     assert "попробуйте через минуту" in failed.text
     llm.offline = False
     llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
-                  "original_lang": "ru", "date_text": "вчера"}]
-    answer = await make().on_message(actor, "Потерял шапку", [])
+                  "original_lang": "ru", "date_text": "вчера", "place_text": "библиотека"}]
+    answer = await make().on_message(actor, text, [])
     assert answer.kind == "confirm"
-    assert answer.draft.original_text == "Потерял шапку"
+    assert answer.draft.original_text == text
     assert [photos.photos[k] for k in answer.draft.photo_keys] == [b"image"]
 
 
@@ -284,8 +289,8 @@ async def test_counter_ticket_preserves_opposite_kind(build):
     question = await make().start_counter_ticket(actor, other.id)
     assert question.kind == "question" and "lost" in question.text
     llm.steps = [{"kind": "found", "item": "hat", "item_category": "clothing",
-                  "original_lang": "en", "date_text": "yesterday"}]
-    reply = await make().on_message(actor, "A hat yesterday", [])
+                  "original_lang": "en", "date_text": "yesterday", "place_text": "library"}]
+    reply = await make().on_message(actor, "A hat yesterday in the library", [])
     assert reply.kind == "confirm"
     assert reply.draft.fields.kind == "lost"
 
@@ -313,8 +318,8 @@ async def test_publish_toggle_obeys_current_version(build):
     make, llm, tickets, _ = build
     actor = Actor(tg_id=24, language_code="en")
     llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
-                  "original_lang": "en", "date_text": "yesterday"}]
-    reply = await make().on_message(actor, "I lost a hat yesterday", [])
+                  "original_lang": "en", "date_text": "yesterday", "place_text": "library"}]
+    reply = await make().on_message(actor, "I lost a hat yesterday in the library", [])
     assert reply.kind == "confirm"
     draft = reply.draft
     assert reply.buttons[-1].action == f"p:0:{draft.id.hex}:{draft.version}"
@@ -368,6 +373,76 @@ def test_canonical_place_finds_alias_inside_phrase(community):
     from lostfound.intake.fields import canonical_place
 
     assert canonical_place("кітапхана маңында", community) == "library"
-    assert canonical_place("возле библиотеки", community) == "возле библиотеки"  # inflected: kept as text
+    assert canonical_place("возле библиотеки", community) == "library"
+    assert canonical_place("Кеше асханада", community) == "canteen"
+    assert canonical_place("в столовой", community) == "canteen"
     assert canonical_place("E301", community) == "E301"
     assert canonical_place("у фонтана", community) == "у фонтана"
+    assert canonical_place("спорт кешені", community) == "спорт кешені"
+
+
+@pytest.mark.parametrize(("phrase", "days"), [
+    ("Кеше асханада", 1), ("вчерашний зонт", 1), ("позавчера", 2),
+    ("the day before yesterday", 2), ("сегодня нашёл", 0), ("кешегі", 1),
+])
+def test_relative_date_inside_phrase(phrase, days):
+    from datetime import date, timedelta
+
+    from lostfound.intake.fields import set_dates
+
+    fields = DraftFields(date_from=date(2026, 11, 30), date_to=date(2026, 12, 6), date_status="range")
+    set_dates(fields, phrase, date(2026, 12, 9))
+    assert fields.date_from == fields.date_to == date(2026, 12, 9) - timedelta(days=days)
+
+
+async def test_photo_left_undescribed_is_described_on_next_message(build):
+    make, llm, _, _ = build
+    actor = Actor(tg_id=26, language_code="en")
+    llm.vision_offline = True
+    llm.steps = [{"item": "hat", "item_category": "clothing", "original_lang": "en"}]
+    question = await make().on_message(actor, "Red hat", [b"hat"])
+    assert question.kind == "question" and question.draft.photo_description is None
+    llm.vision_offline = False
+    confirm = await make().on_message(actor, "I lost it", [])
+    assert confirm.draft.photo_description == "A red hat."
+
+
+async def test_model_guessed_unknown_date_still_asks_once(build):
+    make, llm, _, _ = build
+    actor = Actor(tg_id=27, language_code="ru")
+    llm.steps = [{"kind": "lost", "item": "keys", "item_category": "keys", "original_lang": "ru",
+                  "date_status": "unknown", "place_text": "библиотека"}]
+    question = await make().on_message(actor, "Потерял ключи в библиотеке", [])
+    assert question.kind == "question" and "Когда" in question.text
+    confirm = await make().on_message(actor, "Дату не помню", [])
+    assert confirm.kind == "confirm" and confirm.draft.fields.date_status == "unknown"
+
+
+async def test_place_question_once_and_invented_facts_dropped(build):
+    make, llm, _, _ = build
+    actor = Actor(tg_id=28, language_code="ru")
+    invented = {"kind": "lost", "item": "keys", "item_category": "keys", "original_lang": "ru",
+                "date_text": "вчера", "place_text": "library"}
+    llm.steps = [invented, invented]
+    question = await make().on_message(actor, "Потерял ключи позавчера", [])
+    assert question.kind == "question" and question.text.startswith("Где примерно")
+    assert question.draft.fields.place_text is None  # "library" is not in the text
+    assert question.draft.fields.date_from == question.draft.fields.date_to  # "позавчера", not "вчера"
+    confirm = await make().on_message(actor, "Не знаю", [])
+    assert confirm.kind == "confirm" and confirm.draft.fields.place_text is None
+    llm.steps = [{"kind": "lost", "item": "нечто", "item_category": "other", "original_lang": "ru"}]
+    vague = await make().on_message(Actor(tg_id=31, language_code="ru"), "Вчера возле библиотеки", [])
+    assert vague.draft.fields.item is None and vague.draft.fields.kind is None
+    assert vague.text == "Вы потеряли или нашли вещь?"
+
+
+
+async def test_photo_of_another_item_raises_a_conflict(build):
+    make, llm, _, _ = build
+    llm.photo_check = {"same_item": False, "conflict": "В тексте красная тетрадь, на фото термос."}
+    reply = await make().prepare_form(
+        Actor(tg_id=29, language_code="ru"), {"kind": "lost", "text": "Красная тетрадь"}, [b"thermos"],
+    )
+    assert reply.draft.fields.conflicts == ["В тексте красная тетрадь, на фото термос."]
+    question = await make().on_message(Actor(tg_id=30, language_code="ru"), "Красная тетрадь", [b"x"])
+    assert question.kind == "question"
