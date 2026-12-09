@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from aiogram import Bot
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError, TelegramBadRequest
@@ -20,10 +22,7 @@ from .scheduler import wait_for_stop
 log = logging.getLogger(__name__)
 
 def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool = False) -> str:
-    if returned:
-        header = f"✅ {tr(lang, 'returned_owner').upper()}"
-    else:
-        header = f"{'📦' if ticket.kind == 'found' else '🔎'} {tr(lang, ticket.kind).upper()}"
+    header = f"{'📦' if ticket.kind == 'found' else '🔎'} {tr(lang, ticket.kind).upper()}"
     id_card = ticket.item_category == "id_card"
     title = tr(lang, "document") if id_card else redact(ticket.item)
     place = redact(ticket.place_text)
@@ -34,7 +33,11 @@ def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool =
     # The first line is the student's own description; later lines are answers like "не знаю".
     first = "" if id_card else redact(ticket.original_text.split("\n", 1)[0])[:200].rstrip(" ,;:-–—")
     quote = f"«{first}»" if len(first.split()) >= 2 else ""
-    return "\n\n".join(filter(None, (f"{header}\n{title[:1].upper()}{title[1:]}", facts, quote)))
+    footer = ""
+    if returned:
+        day = (ticket.closed_at or datetime.now(UTC)).astimezone(ZoneInfo(community.timezone)).date()
+        footer = f"✅ {tr(lang, 'returned_owner')} {human_dates(lang, day, day)}"
+    return "\n\n".join(filter(None, (f"{header}\n{title[:1].upper()}{title[1:]}", facts, quote, footer)))
 
 
 async def _publish(

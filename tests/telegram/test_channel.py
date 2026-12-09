@@ -113,6 +113,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert btn.web_app is None
 
     ticket.status = "closed"
+    ticket.closed_at = datetime(2026, 12, 9, 20, 0, tzinfo=UTC)  # 01:00 on Dec 10 in Almaty
     ticket.photo_keys = []
     async with pool.connection() as conn:
         await emit(conn, "ticket.closed", ticket.id, 1)
@@ -120,7 +121,9 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     await wait_for(run(), 3)
     mode, data = calls[1]
     assert mode == ("edit_photo" if category == "clothing" else "edit_text")
-    assert data.get("text", data.get("caption")).startswith("✅ ВЕРНУЛАСЬ ВЛАДЕЛЬЦУ")
+    closed = data.get("text", data.get("caption"))
+    assert closed.startswith("📦 НАХОДКА" if kind == "found" else "🔎 ПОТЕРЯ")
+    assert closed.endswith("✅ Вернулась владельцу 10 декабря")
     assert data["reply_markup"] is None
     async with pool.connection() as conn:
         rows = await (await conn.execute(

@@ -29,7 +29,7 @@ _TEXT = {
     "details": ("Приметы", "Белгілері", "Details"),
     "closed": ("Закрыт", "Жабылды", "Closed"),
     "returned": ("Вернулась", "Қайтарылды", "Returned"),
-    "returned_owner": ("Вернулась владельцу", "Иесіне қайтарылды", "Returned to owner"),
+    "returned_owner": ("Вернулась владельцу", "Иесіне қайтарылды", "Returned to owner on"),
     "document": ("Документ", "Құжат", "Document"),
     "return_question": ("Точно вернулась?", "Зат шынымен қайтарылды ма?", "Did you get it back?"),
     "return_yes": ("Да, точно", "Иә, қайтарылды", "Yes, I did"),
