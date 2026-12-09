@@ -19,6 +19,8 @@ class FakeLLM:
         raise AssertionError("The judge should call vision_json.")
 
     async def vision_json(self, system, user, images, schema):
+        if user == "Describe the pictured item.":
+            return {"description_en": "red bottle"}
         pair = json.loads(user)
         self.calls.append((pair, images))
         if pair["found"]["original_text"] == self.fail_for:

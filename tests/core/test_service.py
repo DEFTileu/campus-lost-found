@@ -148,6 +148,13 @@ async def test_channel_deduplication_and_public_cards(service, pool):
     assert len(cards) == 1
     assert cards[0].has_photo and cards[0].channel_message_id == 43
     assert not cards[0].model_dump().keys() & {"owner_tg_id", "photo_keys", "phone"}
+    async with pool.connection() as conn:
+        await conn.execute(
+            "UPDATE tickets SET place_text='north gate @lf_fixture', original_text='call +7 701 123 45 67'"
+            " WHERE id=%s", (ticket.id,),
+        )
+    card = (await service.feed("found", None, 3))[0]
+    assert card.place_text == "north gate" and "@" not in card.original_text and "701" not in card.original_text
     assert await service.feed("lost", None, 3) == []
     assert await service.feed(None, ticket.created_at, 3) == []
     lost = await create(service, owner)

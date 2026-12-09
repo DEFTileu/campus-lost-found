@@ -19,16 +19,23 @@ class Question(BaseModel):
     question: str | None
 
 
+class PhotoCheck(BaseModel):
+    same_item: bool
+    conflict: str | None = None
+
+
 class Normalization(BaseModel):
     normalized_description: str = Field(min_length=1)
 
 
+# Searched as whole words inside the phrase: "Кеше асханада", "вчерашний зонт".
+# Longer spans first: "the day before yesterday" must not read as "yesterday".
 DATE_PHRASES = (
-    (("today", "сегодня", "бүгін"), 0),
-    (("yesterday", "вчера", "кеше"), 1),
-    (("the day before yesterday", "позавчера", "алдыңгүні", "алдыңғы күні"), 2),
+    (r"the day before yesterday|позавчера\w*|алдыңгүні|алдыңғы күні", 2),
+    (r"yesterday|вчера|вчерашн\w*|кеше|кешегі", 1),
+    (r"today|сегодня\w*|бүгін\w*", 0),
 )
-LAST_WEEK = {"last week", "на прошлой неделе", "прошлая неделя", "өткен аптада", "өткен апта"}
+LAST_WEEK = r"last week|на прошлой неделе|прошлая неделя|прошлой неделе|өткен апта\w*"
 UNKNOWN_DATE = {
     "не помню", "не знаю", "не уверен", "не уверена", "есімде жоқ", "білмеймін",
     "i don't remember", "don't remember", "i do not remember", "i don't know",
@@ -50,6 +57,11 @@ def language_for(actor: Actor | None, community: Community, text: str = "") -> L
     return fallback if fallback in {"en", "kk", "ru"} else "en"
 
 
+def _alias(name: str) -> str:
+    # Long names may change their last two letters (столовая -> столовой); short codes may not.
+    return rf" {re.escape(name[:-2])}\w* " if len(name) >= 6 else f" {re.escape(name)} "
+
+
 def canonical_place(value: str | None, community: Community) -> str | None:
     if value:
         value = value.strip()
@@ -57,10 +69,50 @@ def canonical_place(value: str | None, community: Community) -> str | None:
         words = f" {re.sub(r'[^\w]+', ' ', key)} "
         for place, aliases in community.places.items():
             names = {" ".join(alias.casefold().split()) for alias in (place, *aliases)}
-            # Exact name, or an alias inside a phrase: "кітапхана маңында" -> library.
-            if key in names or any(f" {name} " in words for name in names):
+            # Exact name, or an alias inside a phrase with a case ending:
+            # "кітапхана маңында", "асханада", "в столовой" -> the place.
+            if key in names or any(re.search(_alias(name), words) for name in names):
                 return place
     return value or None
+
+
+def _has(pattern: str, phrase: str) -> bool:
+    return re.search(rf"(?<!\w)(?:{pattern})(?!\w)", phrase) is not None
+
+
+PLACEHOLDER_ITEMS = {
+    "item", "thing", "object", "something", "unknown", "unknown item", "нечто", "что-то",
+    "вещь", "предмет", "зат", "бірдеңе", "нәрсе",
+}
+_KIND_WORDS = (
+    r"(?<!\w)(?:потер|утер|утрат|забыл|оставил|нашл|нашё|нашел|найд|находк|жоғал|ұмыт|тап|тау"
+    r"|lost|lose|losing|found|find|left)"
+)
+
+
+def names_kind(text: str) -> bool:
+    return re.search(_KIND_WORDS, text.casefold()) is not None
+
+
+def is_grounded(value: str | None, text: str) -> bool:
+    """The model's phrase shares a word or number with the student's text."""
+    text = text.casefold()
+    return bool(value) and any(token in text for token in re.findall(r"\w{3,}|\d+", value.casefold()))
+
+
+def place_is_grounded(place: str | None, text: str, community: Community) -> bool:
+    if not place:
+        return True
+    if place in community.places:  # canonical: one of its names must be in the text
+        words = f" {re.sub(r'[^\w]+', ' ', text.casefold())} "
+        names = {" ".join(n.casefold().split()) for n in (place, *community.places[place])}
+        return any(re.search(_alias(name), words) for name in names)
+    return is_grounded(place, text)
+
+
+def mentions_unknown(text: str) -> bool:
+    text = text.casefold().replace("’", "'")
+    return any(_has(re.escape(phrase), text) for phrase in UNKNOWN_DATE)
 
 
 def answer_is_unknown(text: str) -> bool:
@@ -69,13 +121,13 @@ def answer_is_unknown(text: str) -> bool:
 
 def set_dates(fields: DraftFields, phrase: str | None, today: date) -> None:
     phrase = (phrase or "").casefold().strip(" .!?,…")
-    if phrase in LAST_WEEK:
+    if _has(LAST_WEEK, phrase):
         monday = today - timedelta(days=today.weekday())
         fields.date_from, fields.date_to = monday - timedelta(days=7), monday - timedelta(days=1)
         fields.date_status = "range"
         return
-    for aliases, days in DATE_PHRASES:
-        if phrase in aliases:
+    for pattern, days in DATE_PHRASES:
+        if _has(pattern, phrase):
             fields.date_from = fields.date_to = today - timedelta(days=days)
             fields.date_status = "range"
             return

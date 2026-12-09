@@ -70,3 +70,15 @@ def test_brand_family_maps_sub_brands_and_other_languages(community):
     synonyms = community.brand_synonyms
     assert _brand_family(lost, synonyms) == _brand_family(found, synonyms) == "xiaomi"
     assert _brand_family(other, synonyms) == "samsung"
+
+
+def test_colour_groups_merge_near_dark_shades():
+    from lostfound.domain import Attributes
+    from lostfound.matching.judge import _colour_groups
+
+    navy = candidate("lost").model_copy(update={"attributes": Attributes(colors=["Navy"]),
+                                                "normalized_description": "Navy knitted hat"})
+    black = candidate("found").model_copy(update={"attributes": Attributes(colors=["black", "white"]),
+                                                  "normalized_description": "Black hat, white tag"})
+    assert _colour_groups(navy) == ["dark"]
+    assert _colour_groups(black) == ["dark", "white"]
