@@ -95,9 +95,11 @@ def names_kind(text: str) -> bool:
 
 
 def is_grounded(value: str | None, text: str) -> bool:
-    """The model's phrase shares a word or number with the student's text."""
+    """The model's phrase shares a word stem or number with the student's text (сумка ~ сумку)."""
     text = text.casefold()
-    return bool(value) and any(token in text for token in re.findall(r"\w{3,}|\d+", value.casefold()))
+    return bool(value) and any(
+        token[:max(3, len(token) - 2)] in text for token in re.findall(r"\w{3,}|\d+", value.casefold())
+    )
 
 
 def place_is_grounded(place: str | None, text: str, community: Community) -> bool:

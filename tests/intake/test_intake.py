@@ -143,8 +143,8 @@ async def test_dialog_restarts_and_questions_about_date_only_once(build):
     make, llm, tickets, _ = build
     actor = Actor(tg_id=42, language_code="ru")
     llm.steps = [
-        {"item": "hat", "item_category": "clothing", "original_lang": "ru"},
-        {"kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "ru",
+        {"item": "шапка", "item_category": "clothing", "original_lang": "ru"},
+        {"kind": "lost", "item": "шапка", "item_category": "clothing", "original_lang": "ru",
          "place_text": "библиотека"},
         {"kind": None, "item": None, "item_category": None, "original_lang": "ru",
          "place_text": None, "date_from": None},
@@ -230,7 +230,7 @@ async def test_photo_conflict_and_question_limit(build, community):
 async def test_form_retains_explicit_fields_and_conflicts(build):
     make, llm, _, _ = build
     llm.steps = [{
-        "kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "kk",
+        "kind": "lost", "item": "қалпақ", "item_category": "clothing", "original_lang": "kk",
         "conflicts": ["Мәтінде көк, суретте қызыл."],
     }]
     reply = await make().prepare_form(Actor(tg_id=15, language_code="kk"), {
@@ -271,7 +271,7 @@ async def test_model_error_resumes_from_saved_photo(build):
     assert failed.kind == "error"
     assert "попробуйте через минуту" in failed.text
     llm.offline = False
-    llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
+    llm.steps = [{"kind": "lost", "item": "шапка", "item_category": "clothing",
                   "original_lang": "ru", "date_text": "вчера", "place_text": "библиотека"}]
     answer = await make().on_message(actor, text, [])
     assert answer.kind == "confirm"
@@ -410,7 +410,7 @@ async def test_photo_left_undescribed_is_described_on_next_message(build):
 async def test_model_guessed_unknown_date_still_asks_once(build):
     make, llm, _, _ = build
     actor = Actor(tg_id=27, language_code="ru")
-    llm.steps = [{"kind": "lost", "item": "keys", "item_category": "keys", "original_lang": "ru",
+    llm.steps = [{"kind": "lost", "item": "ключи", "item_category": "keys", "original_lang": "ru",
                   "date_status": "unknown", "place_text": "библиотека"}]
     question = await make().on_message(actor, "Потерял ключи в библиотеке", [])
     assert question.kind == "question" and "Когда" in question.text
@@ -421,7 +421,7 @@ async def test_model_guessed_unknown_date_still_asks_once(build):
 async def test_place_question_once_and_invented_facts_dropped(build):
     make, llm, _, _ = build
     actor = Actor(tg_id=28, language_code="ru")
-    invented = {"kind": "lost", "item": "keys", "item_category": "keys", "original_lang": "ru",
+    invented = {"kind": "lost", "item": "ключи", "item_category": "keys", "original_lang": "ru",
                 "date_text": "вчера", "place_text": "library"}
     llm.steps = [invented, invented]
     question = await make().on_message(actor, "Потерял ключи позавчера", [])
@@ -434,12 +434,19 @@ async def test_place_question_once_and_invented_facts_dropped(build):
     vague = await make().on_message(Actor(tg_id=31, language_code="ru"), "Вчера возле библиотеки", [])
     assert vague.draft.fields.item is None and vague.draft.fields.kind is None
     assert vague.text == "Вы потеряли или нашли вещь?"
+    llm.steps = [{"kind": "lost", "item": "синий рюкзак", "item_category": "bag", "original_lang": "ru"},
+                 {"kind": "lost", "item": "синий рю", "item_category": "bag", "original_lang": "ru"}]
+    actor = Actor(tg_id=32, language_code="ru")
+    await make().on_message(actor, "Потерял синий рюкзак", [])
+    retyped = await make().on_message(actor, "Не помню", [])
+    assert retyped.draft.fields.item == "синий рюкзак"
 
 
 
 async def test_photo_of_another_item_raises_a_conflict(build):
     make, llm, _, _ = build
     llm.photo_check = {"same_item": False, "conflict": "В тексте красная тетрадь, на фото термос."}
+    llm.steps = [{"kind": "lost", "item": "тетрадь", "item_category": "stationery", "original_lang": "ru"}] * 2
     reply = await make().prepare_form(
         Actor(tg_id=29, language_code="ru"), {"kind": "lost", "text": "Красная тетрадь"}, [b"thermos"],
     )

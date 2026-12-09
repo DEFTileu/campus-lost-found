@@ -103,7 +103,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert mode == ("photo" if category == "clothing" else "text")
     assert data["chat_id"] == -10012345
     content = data.get("text", data.get("caption"))
-    assert "Library" in content and "2026-12-08" in content
+    assert "📍 Library" in content and "🗓 8 декабря" in content
     assert "@private_user" not in content and "123 45 67" not in content
     if category == "clothing":
         assert "Blue hat." in content
@@ -120,7 +120,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     await wait_for(run(), 3)
     mode, data = calls[1]
     assert mode == ("edit_photo" if category == "clothing" else "edit_text")
-    assert data.get("text", data.get("caption")).startswith("✅ Вернулась")
+    assert data.get("text", data.get("caption")).startswith("✅ ВЕРНУЛАСЬ ВЛАДЕЛЬЦУ")
     assert data["reply_markup"] is None
     async with pool.connection() as conn:
         rows = await (await conn.execute(

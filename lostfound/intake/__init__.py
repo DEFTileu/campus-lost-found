@@ -373,8 +373,8 @@ class _Intake:
         raw = await self.llm.chat_json(
             DATA_ONLY + "Extract the latest correct facts about a lost or found item. Keep prior "
             "facts unless corrected. For channel posts require a clear lost/found announcement "
-            "and otherwise return null kind. Return a short English item and a category from the "
-            "schema. Keep missing facts null. Prefer configured canonical places. Detect the "
+            "and otherwise return null kind. Return the item as a short phrase in the student's "
+            "own language (it is shown in posts next to their words) and a category from the schema. Keep missing facts null. Prefer configured canonical places. Detect the "
             "student's language ru, kk or en, using the language hint when unclear. Report genuine "
             "text/photo conflicts in that language. Do not include private identifiers. Copy a "
             "relative date phrase in date_text and use ISO bounds relative to today; last week "
@@ -401,7 +401,10 @@ class _Intake:
             if fields.item_category and fields.item_category not in self.community.categories:
                 raise ValueError("Unknown category")
             fields.item = (fields.item or "").strip() or None
-            if fields.item and fields.item.casefold() in PLACEHOLDER_ITEMS:
+            # Only an item named in this message: the model retypes old items with cut-offs ("синий рю").
+            if "item" not in form and (
+                not is_grounded(fields.item, state["text"]) or fields.item.casefold() in PLACEHOLDER_ITEMS
+            ):
                 fields.item = previous.item
             fields.place_text = canonical_place(fields.place_text, self.community)
             if "place_text" not in form and not place_is_grounded(
@@ -409,7 +412,7 @@ class _Intake:
             ):
                 fields.place_text = previous.place_text
             date_text = extraction.date_text if is_grounded(extraction.date_text, state["text"]) else None
-            phrase = date_text or state["text"]
+            phrase = f"{date_text or ''} {state['text']}"  # the model rewrites "кеше" as "өткен кеш"
             if form.keys() & {"date_from", "date_to", "date_status"}:
                 phrase = None
             elif mentions_unknown(state["text"]) and (

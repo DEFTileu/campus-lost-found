@@ -29,6 +29,8 @@ _TEXT = {
     "details": ("Приметы", "Белгілері", "Details"),
     "closed": ("Закрыт", "Жабылды", "Closed"),
     "returned": ("Вернулась", "Қайтарылды", "Returned"),
+    "returned_owner": ("Вернулась владельцу", "Иесіне қайтарылды", "Returned to owner"),
+    "document": ("Документ", "Құжат", "Document"),
     "return_question": ("Точно вернулась?", "Зат шынымен қайтарылды ма?", "Did you get it back?"),
     "return_yes": ("Да, точно", "Иә, қайтарылды", "Yes, I did"),
     "close": ("Закрыть", "Жабу", "Close"),
@@ -86,12 +88,37 @@ def tr(lang: str, key: str) -> str:
     return _TEXT[key][_LANGUAGE_INDEX.get(lang, 2)]
 
 
+_MONTHS = {
+    "ru": ("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября",
+           "октября", "ноября", "декабря"),
+    "kk": ("қаңтар", "ақпан", "наурыз", "сәуір", "мамыр", "маусым", "шілде", "тамыз", "қыркүйек",
+           "қазан", "қараша", "желтоқсан"),
+    "en": ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+           "October", "November", "December"),
+}
+
+
+def human_dates(lang: str, date_from: date | None, date_to: date | None) -> str:
+    """9 декабря · 1–7 декабря · 30 ноября – 6 декабря (campus items: the year is implied)."""
+    first, last = date_from or date_to, date_to or date_from
+    if first is None or last is None:
+        return ""
+    months = _MONTHS.get(lang, _MONTHS["en"])
+    def day(d: date) -> str:
+        return f"{d.day} {months[d.month - 1]}"
+    if first == last:
+        return day(first)
+    if (first.year, first.month) == (last.year, last.month):
+        return f"{first.day}–{day(last)}"
+    return f"{day(first)} – {day(last)}"
+
+
 def item_summary(
     lang: str, kind: str | None, item: str | None, place: str | None,
     date_from: date | None, date_to: date | None,
 ) -> str:
     heading = ": ".join(filter(None, (tr(lang, kind) if kind else None, item)))
-    dates = " – ".join(dict.fromkeys(str(d) for d in (date_from, date_to) if d))
+    dates = human_dates(lang, date_from, date_to)
     return "\n".join(filter(None, (
         heading,
         f"{tr(lang, 'place')}: {place}" if place else "",
