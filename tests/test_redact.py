@@ -13,6 +13,12 @@ def test_redact_removes_contacts_and_names():
     assert "шапку у библиотеки" in clean
 
 
+def test_redact_keeps_a_lost_phone_but_drops_a_phone_label():
+    assert redact("Телефон, Apple, чёрный чехол") == "Телефон, Apple, чёрный чехол"
+    assert redact("Lost my phone near E301") == "Lost my phone near E301"
+    assert redact("Нашёл ключи. Телефон: восемь семь ноль один") == "Нашёл ключи."
+
+
 def _ticket(category, text):
     now = datetime.now(UTC)
     return Ticket(

@@ -147,7 +147,8 @@ async def test_channel_deduplication_and_public_cards(service, pool):
     cards = await service.feed("found", None, 3)
     assert len(cards) == 1
     assert cards[0].has_photo and cards[0].channel_message_id == 43
-    assert not cards[0].model_dump().keys() & {"owner_tg_id", "photo_keys", "phone"}
+    assert cards[0].photo_keys == ["a" * 32]  # already public in the channel post
+    assert not cards[0].model_dump().keys() & {"owner_tg_id", "phone"}
     async with pool.connection() as conn:
         await conn.execute(
             "UPDATE tickets SET place_text='north gate @lf_fixture', original_text='call +7 701 123 45 67'"
@@ -169,6 +170,16 @@ async def test_channel_deduplication_and_public_cards(service, pool):
             "SELECT * FROM users WHERE tg_id=%s", (owner.tg_id,),
         )).fetchone()
     assert user["username"] == "lost" and not user["bot_reachable"]
+    private = await create(service, Actor(tg_id=11), draft_for(
+        Actor(tg_id=11), kind="found", item="scarf", photo_keys=["b" * 32], publish_to_channel=False,
+    ))
+    card = next(c for c in await service.feed("found", None, 5) if c.ticket_id == private.id)
+    assert card.has_photo and card.photo_keys == []  # the student kept it out of the channel
+    archived = await service.ingest_channel_ticket(
+        draft_for(owner, kind="found", item="phone", photo_keys=["c" * 32]), "archive:7",
+    )
+    card = next(c for c in await service.feed("found", None, 5) if c.ticket_id == archived.id)
+    assert card.channel_message_id is None and card.photo_keys == ["c" * 32]  # came from a public channel
 
 
 @pytest.mark.parametrize("initial", ["notified", "silent"])

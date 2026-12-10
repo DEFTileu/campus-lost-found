@@ -42,10 +42,14 @@ def _item_key(item: str) -> str:
 
 
 def _public_card(ticket: Ticket) -> PublicCard:
+    has_photo = bool(ticket.photo_keys) and ticket.item_category != "id_card"
     return PublicCard.model_validate({
         **ticket.model_dump(),
         "ticket_id": ticket.id,
-        "has_photo": bool(ticket.photo_keys) and ticket.item_category != "id_card",
+        "has_photo": has_photo,
+        # Only photos already public in a channel; a student who unticked "publish" keeps them private.
+        "photo_keys": ticket.photo_keys if has_photo and (
+            ticket.source == "channel" or ticket.channel_message_id is not None) else [],
         "claimable": ticket.owner_tg_id is not None,
         # Other people see this card: never their raw text with phone numbers or @usernames.
         "original_text": "" if ticket.item_category == "id_card" else redact(ticket.original_text),

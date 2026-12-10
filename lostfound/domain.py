@@ -114,6 +114,7 @@ class PublicCard(BaseModel):
     date_to: date | None
     has_photo: bool
     channel_message_id: int | None
+    photo_keys: list[str] = Field(default_factory=list)  # only photos already public in a channel
     claimable: bool = True  # False for channel posts without an owner: nobody to ask
 
 
