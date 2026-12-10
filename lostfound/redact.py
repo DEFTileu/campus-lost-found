@@ -8,10 +8,11 @@ _CONTACTS = re.compile(
     r"|(?<!\w)\+?\d(?:[ ().-]*\d){6,}(?!\w)",
     re.IGNORECASE,
 )
+# "phone"/"телефон" alone is the most common lost item, so it counts only as a label ("телефон: ...").
 _IDENTIFYING_TEXT = re.compile(
-    r"\b(?:contact(?: me)?|call me|phone|whatsapp|my name is|name"
-    r"|связь|контакты?|звоните|телефон|номер телефона|меня зовут|имя|фио"
-    r"|байланыс|телефон нөмірі|менің атым|аты-жөні)\b\s*[:=]?[^.!?\n]*",
+    r"(?:\b(?:contact(?: me)?|call me|whatsapp|my name is|name"
+    r"|связь|контакты?|звоните|номер телефона|меня зовут|имя|фио"
+    r"|байланыс|телефон нөмірі|менің атым|аты-жөні)\b|\b(?:phone|телефон)\s*[:=])\s*[:=]?[^.!?\n]*",
     re.IGNORECASE,
 )
 

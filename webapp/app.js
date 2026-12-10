@@ -15,11 +15,6 @@ const adminNav = document.querySelector("#admin");
 const fallbackBack = document.querySelector("#back");
 const nativeBack = telegram?.isVersionAtLeast?.("6.1") ? telegram.BackButton : null;
 const mainButton = initData ? telegram?.MainButton : null;
-const themeColors = {
-  bg_color: "--surface", secondary_bg_color: "--bg", text_color: "--ink",
-  hint_color: "--muted", button_color: "--accent", button_text_color: "--on-accent",
-  destructive_text_color: "--danger",
-};
 
 let me;
 // Same rule as the bot: a canonical place is shown by its first alias from community.yaml.
@@ -57,14 +52,15 @@ function localizeShell() {
   fallbackBack.textContent = t("back");
 }
 
-function updateTheme() {
-  const root = document.documentElement;
-  root.style.colorScheme = telegram?.colorScheme || "light";
-  for (const [key, variable] of Object.entries(themeColors)) {
-    const color = telegram?.themeParams?.[key];
-    if (color && CSS.supports("color", color)) root.style.setProperty(variable, color);
-    else root.style.removeProperty(variable);
+// The app has one night palette of its own, so Telegram's chrome is painted to match it.
+function paintTelegram() {
+  const style = getComputedStyle(document.documentElement);
+  const color = (name) => style.getPropertyValue(name).trim();
+  if (telegram?.isVersionAtLeast?.("6.1")) {
+    telegram.setHeaderColor(color("--bg"));
+    telegram.setBackgroundColor(color("--bg"));
   }
+  mainButton?.setParams({ color: color("--accent"), text_color: color("--on-accent") });
 }
 
 const errorByStatus = {
@@ -166,8 +162,11 @@ function failure(panel, error, retry) {
 }
 
 function dateText(value) {
-  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" })
-    .format(new Date(value + "T00:00:00Z"));
+  const date = new Date(value + "T00:00:00Z");
+  const thisYear = date.getUTCFullYear() === new Date().getUTCFullYear();
+  return new Intl.DateTimeFormat(language, thisYear
+    ? { day: "numeric", month: "short", timeZone: "UTC" }
+    : { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
 
 function dateRange(data) {
@@ -176,16 +175,43 @@ function dateRange(data) {
   return end && end !== start ? [dateText(start), dateText(end)].join(" – ") : dateText(start);
 }
 
+// Photos need the Mini App credentials, so they load as blobs instead of a plain <img src>.
+function photo(key) {
+  const frame = element("div", null, "photo");
+  const image = element("img");
+  image.alt = t("photo");
+  frame.append(image);
+  request(`/api/photos/${encodeURIComponent(key)}`)
+    .then((response) => response.blob())
+    .then((blob) => {
+      const url = URL.createObjectURL(blob);
+      image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+      image.src = url;
+    })
+    .catch(() => frame.classList.add("broken"));
+  return frame;
+}
+
 function card(data, status) {
-  const entry = element("article", null, "card flow");
-  if (status) entry.append(element("p", t(status) || status, "status"));
-  entry.append(element("h3", data.item));
-  if (data.original_text && data.original_text !== data.item) {
-    entry.append(element("p", data.original_text));
+  const entry = element("article", null, "card");
+  const cover = data.photo_keys?.[0];
+  const title = element("div", null, "card-title");
+  title.append(element("h3", data.item));
+  const metadata = [placeLabel(data.place_text), dateRange(data), data.has_photo && !cover ? t("withPhoto") : ""]
+    .filter(Boolean).join(" · ");
+  if (metadata) title.append(element("p", metadata, "chip"));
+  if (cover) {
+    const figure = photo(cover);
+    figure.classList.add("cover");
+    figure.append(title);
+    entry.append(figure);
+  } else {
+    entry.append(title);
   }
-  const metadata = [placeLabel(data.place_text), dateRange(data), data.has_photo ? t("withPhoto") : ""]
-    .filter(Boolean).join(" / ");
-  if (metadata) entry.append(element("p", metadata, "meta"));
+  if (status) entry.append(element("span", t(status) || status, `pill ${status}`));
+  if (data.original_text && data.original_text !== data.item) {
+    entry.append(element("p", data.original_text, "note"));
+  }
   return entry;
 }
 
@@ -274,24 +300,40 @@ function drawForm() {
   const dateFields = element("div");
   dateFields.append(dates, element("p", t("dateHint"), "hint"));
 
-  const [fileLabel, photos] = field("input", "choosePhoto", null, "file");
+  const photos = element("input", null, "sr-only");
+  photos.type = "file";
   photos.accept = "image/*";
   photos.multiple = true;
-  const photoList = element("p", "", "hint");
-  const clearPhotos = button("removePhoto", () => {
-    form.files = [];
-    photos.value = "";
-    updatePhotos();
-  }, "quiet");
+  const addPhoto = element("label", null, "photo add");
+  addPhoto.title = t("choosePhoto");
+  addPhoto.append(element("span", "+"), photos);
+  const strip = element("div", null, "photos picker");
+  const photoBlock = element("div");
+  photoBlock.append(element("p", t("photo"), "label"), strip, element("p", t("photoHint"), "hint"));
   function updatePhotos() {
-    photoList.textContent = form.files.map((file) => file.name).join(", ") || t("photoHint");
-    clearPhotos.hidden = !form.files.length;
+    strip.replaceChildren(...form.files.map((file, index) => {
+      const tile = element("div", null, "photo");
+      const image = element("img");
+      const url = URL.createObjectURL(file);
+      image.alt = file.name;
+      image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
+      image.src = url;
+      const remove = element("button", "×", "remove");
+      remove.type = "button";
+      remove.setAttribute("aria-label", t("removePhoto"));
+      remove.addEventListener("click", () => {
+        form.files.splice(index, 1);
+        updatePhotos();
+      });
+      tile.append(image, remove);
+      return tile;
+    }));
+    if (form.files.length < 3) strip.append(addPhoto);
   }
   photos.addEventListener("change", () => {
-    const selected = Array.from(photos.files);
-    if (!selected.length) return;
+    const selected = [...form.files, ...photos.files];
+    photos.value = "";
     if (selected.length > 3 || selected.some((file) => file.size > 8 * 1024 * 1024)) {
-      photos.value = "";
       notice(t("photoLimit"), true);
       return;
     }
@@ -304,13 +346,13 @@ function drawForm() {
   const publish = element("input");
   publish.type = "checkbox";
   publish.checked = form.publish;
+  publish.setAttribute("role", "switch");
   const publication = element("label", null, "check");
-  publication.append(publish, document.createTextNode(t("publication")));
+  publication.append(document.createTextNode(t("publication")), publish);
 
   const submit = button("preview", null, "primary");
   submit.type = "submit";
-  editor.append(description, places, suggestions, dateFields, fileLabel, photoList,
-    clearPhotos, publication, submit);
+  editor.append(photoBlock, description, places, suggestions, dateFields, publication, submit);
   screen.append(editor);
   setPrimary("preview", () => editor.requestSubmit());
 
@@ -354,29 +396,8 @@ function drawForm() {
 function addPhotos(container, keys) {
   if (!keys?.length) return;
   const gallery = element("div", null, "photos");
+  gallery.append(...keys.map(photo));
   container.append(gallery);
-  for (const key of keys) {
-    const tile = element("div", t("loading"), "meta");
-    gallery.append(tile);
-    request(`/api/photos/${encodeURIComponent(key)}`)
-      .then((response) => response.blob())
-      .then((blob) => {
-        if (!tile.isConnected) return;
-        const image = element("img");
-        const url = URL.createObjectURL(blob);
-        image.alt = t("photo");
-        image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
-        image.addEventListener("error", () => {
-          URL.revokeObjectURL(url);
-          tile.textContent = t("photoError");
-        }, { once: true });
-        tile.replaceChildren(image);
-        image.src = url;
-      })
-      .catch(() => {
-        tile.textContent = t("photoError");
-      });
-  }
 }
 
 function showConfirmation(reply) {
@@ -390,14 +411,16 @@ function showConfirmation(reply) {
       .filter(Boolean).join(", ")],
     ["original", draft.original_text],
   ];
-  const details = element("dl", null, "details");
-  for (const [key, value] of properties) {
-    details.append(element("dt", t(key)), element("dd", value || t("unknown")));
-  }
-  screen.append(details);
   addPhotos(screen, draft.photo_keys);
+  const facts = element("div", null, "facts");
+  for (const [key, value] of properties) {
+    const fact = element("div", null, `fact fact-${key}`);
+    fact.append(element("span", t(key)), element("b", value || t("unknown")));
+    facts.append(fact);
+  }
+  screen.append(facts);
   if (fields.conflicts?.length) {
-    const warning = element("section", null, "card conflicts");
+    const warning = element("section", null, "conflicts");
     const list = element("ul");
     list.append(...fields.conflicts.map((conflict) => element("li", conflict)));
     warning.append(element("h2", t("review")), list);
@@ -468,11 +491,21 @@ function ticketCard(ticket) {
   return entry;
 }
 
-function matchCard([match, other], incoming, currentID) {
-  const entry = card(other, match.state);
+// `own` is my side of the pair: its photo goes next to theirs so the owner can compare.
+function matchCard([match, other], incoming, currentID, own) {
+  const mine = own?.photo_keys?.[0];
+  const theirs = other.photo_keys?.[0];
+  const entry = card(mine && theirs ? { ...other, photo_keys: [], has_photo: false } : other, match.state);
+  entry.classList.add("match");
+  if (mine && theirs) {
+    const pair = element("div", null, "pair");
+    pair.append(photo(mine), photo(theirs));
+    entry.prepend(pair);
+  }
   const path = `/api/matches/${encodeURIComponent(match.id)}`;
   if (!incoming && other.claimable !== false && ["notified", "silent"].includes(match.state)) {
-    actionRow(entry, button("claim", ticketAction(`${path}/claim`, {}, currentID)));
+    entry.append(element("p", t("maybeYours"), "lede"));
+    actionRow(entry, button("claim", ticketAction(`${path}/claim`, {}, currentID), "primary claim"));
   }
   if (incoming && match.state === "claimed") {
     actionRow(entry,
@@ -497,20 +530,23 @@ async function showMine(matchID = "") {
     const { tickets, matches, incoming_claims: incoming } = await api("/api/tickets");
     if (id !== ticketRequest || !panel.isConnected) return;
     panel.replaceChildren();
+    const own = (id) => tickets.find((ticket) => sameID(ticket.id, id));
+    const outgoing = (pair, id = "") => matchCard(pair, false, id, own(pair[0].lost_id));
+    const claimed = (pair, id = "") => matchCard(pair, true, id, own(pair[0].found_id));
     if (matchID) {
       const pair = matches.find(([match]) => sameID(match.id, matchID));
       const claim = incoming.find(([match]) => sameID(match.id, matchID));
-      panel.append(pair ? matchCard(pair, false, matchID) : claim ? matchCard(claim, true, matchID)
+      panel.append(pair ? outgoing(pair, matchID) : claim ? claimed(claim, matchID)
         : element("p", t("matchMissing"), "empty"));
       return;
     }
     if (!tickets.length) panel.append(element("p", t("emptyMine"), "empty"));
     panel.append(...tickets.map(ticketCard));
     if (matches.length) {
-      panel.append(element("h2", t("matches")), ...matches.map((pair) => matchCard(pair, false)));
+      panel.append(element("h2", t("matches")), ...matches.map((pair) => outgoing(pair)));
     }
     if (incoming.length) {
-      panel.append(element("h2", t("incoming")), ...incoming.map((pair) => matchCard(pair, true)));
+      panel.append(element("h2", t("incoming")), ...incoming.map((pair) => claimed(pair)));
     }
   } catch (error) {
     if (id === ticketRequest && panel.isConnected) failure(panel, error, () => showMine(matchID));
@@ -714,8 +750,7 @@ async function start() {
   }
 }
 
-updateTheme();
-telegram?.onEvent("themeChanged", updateTheme);
+paintTelegram();
 telegram?.expand();
 nativeBack?.onClick(back);
 fallbackBack.addEventListener("click", back);
