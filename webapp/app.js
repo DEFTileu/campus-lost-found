@@ -52,8 +52,10 @@ function localizeShell() {
   fallbackBack.textContent = t("back");
 }
 
-// The app has one night palette of its own, so Telegram's chrome is painted to match it.
+// Follow Telegram's light or dark theme (the system one outside Telegram) and paint its chrome to match.
 function paintTelegram() {
+  const light = telegram?.colorScheme ? telegram.colorScheme === "light" : matchMedia("(prefers-color-scheme: light)").matches;
+  document.documentElement.dataset.theme = light ? "light" : "dark";
   const style = getComputedStyle(document.documentElement);
   const color = (name) => style.getPropertyValue(name).trim();
   if (telegram?.isVersionAtLeast?.("6.1")) {
@@ -751,6 +753,7 @@ async function start() {
 }
 
 paintTelegram();
+telegram?.onEvent?.("themeChanged", paintTelegram);
 telegram?.expand();
 nativeBack?.onClick(back);
 fallbackBack.addEventListener("click", back);

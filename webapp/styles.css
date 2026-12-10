@@ -1,4 +1,4 @@
-/* Night navy with a gold accent; item photos carry the screen. */
+/* Navy with a gold accent, night and day; item photos carry the screen. */
 :root {
   color-scheme: dark;
   --bg: #0b1324;
@@ -11,11 +11,35 @@
   --on-accent: #ffffff;
   --gold: #e9b949;
   --gold-soft: rgb(233 185 73 / 12%);
+  --on-gold: #1d1606;
+  --chip-bg: rgb(5 10 20 / 55%);
+  --chip-ink: #c7d0e0;
+  --nav-bg: rgb(11 19 36 / 88%);
   --danger: #ff8574;
   --ok: #3ecf8e;
   --info: #3cc8ea;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
   font-synthesis: none;
+}
+/* Telegram's light theme; app.js sets data-theme from Telegram or the system. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f4f9;
+  --surface: #ffffff;
+  --raised: #e8ecf4;
+  --line: rgb(20 40 80 / 12%);
+  --ink: #0f1a2e;
+  --muted: #5a6680;
+  --accent: #2f6bff;
+  --gold: #946a00;
+  --gold-soft: rgb(233 185 73 / 18%);
+  --on-gold: #ffffff;
+  --danger: #c4372b;
+  --ok: #0c8455;
+  --info: #0a7a9e;
+  --chip-bg: #e8ecf4;
+  --chip-ink: #3d4860;
+  --nav-bg: rgb(242 244 249 / 88%);
 }
 
 * { box-sizing: border-box; }
@@ -63,23 +87,24 @@ p { line-height: 1.45; overflow-wrap: anywhere; }
 
 /* Buttons */
 button {
-  min-height: 46px;
-  padding: 9px 14px;
-  border-radius: 12px;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 11px;
   border: 1px solid var(--line);
   background: var(--raised);
   color: var(--ink);
+  font-size: .94rem;
   font-weight: 600;
 }
 .primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
-.claim { background: var(--gold); color: #1d1606; }
+.claim { background: var(--gold); color: var(--on-gold); }
 .quiet { background: transparent; color: var(--gold); border-color: transparent; padding-inline: 4px; }
-#back { min-height: 34px; font-size: .92rem; }
+#back { min-height: 32px; font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions > button { flex: 1 1 max-content; }
 
 .report-options, .dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.report { min-height: 48px; border-color: rgb(233 185 73 / 45%); color: var(--gold); }
+.report { min-height: 44px; border-color: rgb(233 185 73 / 45%); color: var(--gold); }
 .report + .report { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 
 .tabs {
@@ -92,7 +117,7 @@ button {
   border: 1px solid var(--line);
   border-radius: 14px;
 }
-.tabs button { min-height: 38px; border: 0; background: transparent; color: var(--muted); font-size: .92rem; }
+.tabs button { min-height: 34px; border: 0; background: transparent; color: var(--muted); font-size: .92rem; }
 .tabs [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
 /* Cards: the photo is the card, the title sits on it. */
@@ -109,8 +134,8 @@ button {
   justify-self: start;
   padding: 3px 9px;
   border-radius: 8px;
-  background: rgb(5 10 20 / 55%);
-  color: #c7d0e0;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   font-size: .8rem;
   font-variant-numeric: tabular-nums;
 }
@@ -121,6 +146,7 @@ button {
   padding: 36px 14px 12px;
   background: linear-gradient(transparent, rgb(5 10 20 / 88%));
 }
+.cover .chip { background: rgb(5 10 20 / 55%); color: #c7d0e0; }
 .cover h3 { color: #fff; font-size: 1.05rem; text-shadow: 0 1px 2px rgb(0 0 0 / 50%); }
 .note { padding: 10px 15px 14px; color: var(--muted); font-size: .9rem; }
 .card .actions { padding: 0 15px 15px; }
@@ -135,13 +161,13 @@ button {
   border: 1px solid currentColor;
   border-radius: 999px;
   background: rgb(8 14 28 / 84%);
-  color: var(--info);
+  color: #3cc8ea;
   font-size: .74rem;
   font-weight: 700;
 }
-.pill.closed, .pill.accepted, .pill.connected { color: var(--ok); }
-.pill.claimed, .pill.stale_check { color: var(--gold); }
-.pill.declined, .pill.expired, .pill.void { color: var(--danger); }
+.pill.closed, .pill.accepted, .pill.connected { color: #3ecf8e; }
+.pill.claimed, .pill.stale_check { color: #e9b949; }
+.pill.declined, .pill.expired, .pill.void { color: #ff8574; }
 
 .match { border-color: rgb(233 185 73 / 70%); box-shadow: 0 0 0 1px rgb(233 185 73 / 25%), 0 10px 30px -18px var(--gold); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 12px 0; }
@@ -190,14 +216,13 @@ button {
   min-width: 0;
   max-width: 100%;
   margin-top: 6px;
-  min-height: 48px;
-  padding: 12px 14px;
+  min-height: 44px;
+  padding: 10px 13px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   font-size: 1rem;
-  color-scheme: dark;
 }
 textarea { resize: vertical; line-height: 1.45; }
 .hint { margin-top: 6px; color: var(--muted); font-size: .82rem; }
@@ -206,8 +231,8 @@ textarea { resize: vertical; line-height: 1.45; }
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  min-height: 54px;
-  padding: 10px 14px;
+  min-height: 48px;
+  padding: 8px 14px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -271,11 +296,11 @@ input[role="switch"]:checked::before { transform: translateX(18px); }
   gap: 4px;
   margin: 0 -16px;
   padding: 8px 12px calc(8px + var(--tg-content-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-  background: rgb(11 19 36 / 88%);
+  background: var(--nav-bg);
   border-top: 1px solid var(--line);
   backdrop-filter: blur(12px);
 }
-#navigation button { min-height: 40px; border: 0; background: transparent; color: var(--muted); font-size: .88rem; }
+#navigation button { min-height: 36px; border: 0; background: transparent; color: var(--muted); font-size: .88rem; }
 #navigation [aria-current="page"] { color: var(--ink); background: var(--raised); }
 .native-main .primary:not(.claim) { display: none; }
 
