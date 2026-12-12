@@ -75,7 +75,7 @@ export const strings = {
     expired: "Мерзімі өтті", void: "Сәйкестік жабылды",
   },
   en: {
-    title: "Lost & Found", lost: "I lost something", found: "I found something", home: "Feed",
+    title: "Lost & Found", lost: "I lost", found: "I found", home: "Feed",
     mine: "My tickets", lostTab: "Lost", foundTab: "Found",
     newLost: "Report a loss", newFound: "Report a find", back: "Back",
     loading: "Loading…", processing: "Preparing your report…", retry: "Try again",

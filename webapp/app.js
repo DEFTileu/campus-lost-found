@@ -142,6 +142,7 @@ function show(next, title) {
   if (next === "mine" || next === "match") mine.setAttribute("aria-current", "page");
   const heading = element("h1", title);
   heading.tabIndex = -1;
+  if (next === "feed" || next === "start") heading.className = "sr-only"; // Telegram's header already names the app
   screen.replaceChildren(heading);
   heading.focus({ preventScroll: true });
   notice();
@@ -740,7 +741,6 @@ async function start() {
     if (Object.hasOwn(strings, telegramLanguage)) language = telegramLanguage;
     else if (Object.hasOwn(strings, communityLanguage)) language = communityLanguage;
     localizeShell();
-    document.querySelector("#campus").textContent = me.community.name;
     adminNav.hidden = !me.is_admin;
     const startParam = telegram.initDataUnsafe?.start_param
       || new URLSearchParams(location.search).get("tgWebAppStartParam") || "";
