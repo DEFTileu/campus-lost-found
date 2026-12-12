@@ -25,6 +25,7 @@ class PhotoCheck(BaseModel):
 
 
 class Normalization(BaseModel):
+    needs_review: bool = Field(strict=True)
     normalized_description: str = Field(min_length=1)
 
 

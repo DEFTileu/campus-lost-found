@@ -43,7 +43,7 @@ class FakeLLM:
             return {"question": self.optional_question}
         if self.normalization_offline:
             raise ModelError("offline")
-        return {"normalized_description": "Blue hat near the library."}
+        return {"needs_review": False, "normalized_description": "Blue hat near the library."}
 
     async def vision_json(self, system, user, images, schema):
         if schema["title"] == "PhotoCheck":

@@ -23,9 +23,11 @@ log = logging.getLogger(__name__)
 
 def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool = False) -> str:
     header = f"{'📦' if ticket.kind == 'found' else '🔎'} {tr(lang, ticket.kind).upper()}"
-    id_card = ticket.item_category == "id_card"
-    title = tr(lang, "document") if id_card else redact(ticket.item)
-    place = redact(ticket.place_text)
+    id_card = ticket.item_category == "id_card" or ticket.moderation != "visible"
+    title = redact(ticket.item)
+    if id_card:
+        title = tr(lang, "document" if ticket.item_category == "id_card" else "masked")
+    place = "" if id_card else redact(ticket.place_text)
     dates = human_dates(lang, ticket.date_from, ticket.date_to)
     facts = "\n".join(filter(None, (
         f"📍 {community.place_label(place)}" if place else "", f"🗓 {dates}" if dates else "",
@@ -52,7 +54,7 @@ async def _publish(
     link = f"https://t.me/{username}?start={prefix}_{ticket.id.hex}"
     markup = keyboard([InlineKeyboardButton(text=tr(lang, "mine" if is_found else "i_found"), url=link)])
     text = _post_text(ticket, lang, community)
-    if ticket.photo_keys and ticket.item_category != "id_card":
+    if ticket.photo_keys and ticket.item_category != "id_card" and ticket.moderation == "visible":
         photo = BufferedInputFile(await photos.get(ticket.photo_keys[0]), filename="ticket.jpg")
         message = await bot.send_photo(chat_id=chat, photo=photo, caption=text[:1024], reply_markup=markup)
     else:
@@ -64,7 +66,7 @@ async def _publish(
 
 
 async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, community: Community) -> None:
-    text = _post_text(ticket, lang, community, returned=True)
+    text = _post_text(ticket, lang, community, returned=ticket.close_reason == "returned")
     try:
         try:
             await bot.edit_message_text(
@@ -103,11 +105,24 @@ async def run_channel_consumer(
                             (f"channel:{event['entity_id']}",),
                         )
                         ticket = await tickets.get_ticket(event["entity_id"])
-                        if ticket and ticket.source != "channel":
+                        if (ticket and ticket.source != "channel" and ticket.channel_message_id
+                                and (ticket.moderation in ("hidden", "pending") or (
+                                    ticket.moderation == "masked" and event["type"] == "ticket.updated"
+                                    and event["version"] == ticket.version
+                                ))):
+                            try:
+                                await bot.delete_message(chat_id=chat, message_id=ticket.channel_message_id)
+                            except TelegramBadRequest as error:
+                                if "message to delete not found" not in error.message.lower():
+                                    raise
+                            async with pool.connection() as write:
+                                await write.execute("UPDATE tickets SET channel_message_id=NULL WHERE id=%s", (ticket.id,))
+                            ticket.channel_message_id = None
+                        if ticket and ticket.source != "channel" and ticket.moderation in ("visible", "masked"):
                             if event["type"] == "ticket.closed" and ticket.channel_message_id:
                                 await _close_post(bot, chat, ticket, lang, community)
                             elif (
-                                event["type"] == "ticket.created" and ticket.status != "closed"
+                                event["type"] != "ticket.closed" and ticket.status != "closed"
                                 and ticket.publish_to_channel and ticket.channel_message_id is None
                             ):
                                 await _publish(bot, chat, tickets, photos, ticket, lang, community)

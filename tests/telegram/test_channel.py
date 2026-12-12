@@ -103,7 +103,8 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert mode == ("photo" if category == "clothing" else "text")
     assert data["chat_id"] == -10012345
     content = data.get("text", data.get("caption"))
-    assert "📍 Library" in content and "🗓 8 декабря" in content
+    assert ("📍 Library" in content) == (category != "id_card")
+    assert "🗓 8 декабря" in content
     assert "@private_user" not in content and "123 45 67" not in content
     if category == "clothing":
         assert "Blue hat." in content
@@ -113,6 +114,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert btn.web_app is None
 
     ticket.status = "closed"
+    ticket.close_reason = "returned"
     ticket.closed_at = datetime(2026, 12, 9, 20, 0, tzinfo=UTC)  # 01:00 on Dec 10 in Almaty
     ticket.photo_keys = []
     async with pool.connection() as conn:

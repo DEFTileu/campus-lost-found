@@ -68,9 +68,12 @@ class Draft(BaseModel):
     fields: DraftFields = Field(default_factory=DraftFields)
     user_corrections: dict[str, str] = Field(default_factory=dict)
     publish_to_channel: bool = True
+    needs_review: bool = False
 
 
 class Ticket(BaseModel):
+    moderation: Literal["visible", "pending", "hidden", "masked"] = "visible"
+    shelf: str | None = None
     id: UUID
     version: int
     owner_tg_id: int | None
@@ -119,6 +122,8 @@ class PublicCard(BaseModel):
 
 
 class Match(BaseModel):
+    handed_at: datetime | None = None
+    disputed_at: datetime | None = None
     id: UUID
     lost_id: UUID
     found_id: UUID

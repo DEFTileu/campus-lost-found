@@ -235,10 +235,15 @@ def make_dispatcher(services: Services) -> Dispatcher:
             if ticket.status == "closed":
                 line += f" ({tr(lang, 'closed')})"
             else:
-                rows.append([
-                    button(f"{tr(lang, 'returned')} · {item[:24]}", "t:r", ticket.id),
-                    button(tr(lang, "close"), "t:x", ticket.id),
-                ])
+                buttons = [button(tr(lang, "close"), "t:x", ticket.id)]
+                for match, _ in [*view.matches, *view.incoming_claims]:
+                    if match.state != "connected":
+                        continue
+                    if ticket.id == match.found_id and not match.handed_at and not ticket.shelf:
+                        buttons.insert(0, button(tr(lang, "handed"), "t:r", ticket.id))
+                    if ticket.id == match.lost_id and match.handed_at:
+                        buttons.insert(0, button(tr(lang, "received"), "t:r", ticket.id))
+                rows.append(buttons)
             lines.append(line)
         if row := _app_button(settings, lang, "app"):
             rows.append(row)
@@ -327,6 +332,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 reply = await intake.on_action(
                     actor, ident, "save" if action == "d:s" else "fix", version, token,
                 )
+            elif action == "m:n":
+                await tickets.dispute(actor, ident)
             elif action == "m:c":
                 await tickets.claim_match(actor, ident)
                 text = tr(lang, "claim_sent")
@@ -336,9 +343,9 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 text = tr(lang, "return_question")
                 markup = keyboard([button(tr(lang, "return_yes"), "t:R", ident)])
             elif action in {"t:R", "t:x"}:
-                await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")
+                closed = await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")
                 if action == "t:R":
-                    text = badge(services.community, lang, "returned") or text
+                    text = (badge(services.community, lang, "returned") or text) if closed else tr(lang, "waiting")
             elif action in {"t:y", "t:n"}:
                 await tickets.answer_still_looking(actor, ident, action == "t:y")
         except _STATE_ERRORS:

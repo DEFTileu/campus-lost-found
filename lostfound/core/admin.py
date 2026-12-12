@@ -1,4 +1,4 @@
-"""Read-only analytics and the action log for community admins."""
+"""Desk operations, analytics and the action log for community admins."""
 
 from psycopg_pool import AsyncConnectionPool
 
@@ -36,7 +36,7 @@ async def stats(pool: AsyncConnectionPool, days: int = 30) -> dict:
             SELECT count(*)::int AS n,
                    extract(epoch FROM percentile_cont(0.5) WITHIN GROUP (ORDER BY closed_at - created_at))
                        / 3600 AS median_hours
-            FROM tickets WHERE close_reason = 'returned'"""))[0]
+            FROM tickets WHERE kind='found' AND close_reason = 'returned'"""))[0]
         users = (await _all(conn, """
             SELECT count(*)::int AS total,
                    count(*) FILTER (WHERE NOT bot_reachable)::int AS unreachable,
@@ -80,3 +80,105 @@ async def logs(
     async with pool.connection() as conn:
         return await _all(conn, sql + " ORDER BY id DESC LIMIT %s", (*params, limit))
 
+
+
+async def workspace(pool, section, query, offset):
+    filters = {
+        "queue": "(moderation='pending' OR status='stale_check' OR attention IS NOT NULL)",
+        "records": "true",
+        "desk": "shelf IS NOT NULL",
+    }
+    async with pool.connection() as conn:
+        return await _all(conn, f"""
+            SELECT t.id, t.kind, t.item, t.item_category, m.handed, t.place_text, t.created_at, t.status, t.moderation,
+                   t.shelf, t.version, t.source, t.channel_message_id, m.attention, m.connected
+            FROM tickets t LEFT JOIN LATERAL (
+                SELECT count(*) FILTER (WHERE state='connected') AS connected,
+                       bool_or(state='connected' AND handed_at IS NOT NULL) AS handed,
+                       max(CASE WHEN disputed_at IS NOT NULL AND state='connected' THEN 'disputed'
+                                WHEN handed_at < now()-interval '48 hours' AND state='connected'
+                                 THEN 'receipt'
+                                WHEN state='claimed' AND claimed_at < now()-interval '48 hours'
+                                 THEN 'claimed' END) AS attention
+                FROM matches WHERE found_id=t.id
+            ) m ON true
+            WHERE status <> 'closed' AND {filters[section]}
+              AND strpos(lower(concat_ws(' ', t.item, t.place_text, t.shelf,
+                         left(t.id::text,8))), lower(%s)) > 0
+            ORDER BY (moderation='pending') DESC, t.created_at DESC, t.id
+            LIMIT 41 OFFSET %s""", (query.strip().lstrip("#"), offset))
+
+
+async def manage(pool, actor, ticket_id, command):
+    from . import outbox
+    from .service import Conflict, _as_actor, _get_ticket, _lock_lifecycle, record_handoff
+
+    async with pool.connection() as conn, conn.transaction():
+        await _lock_lifecycle(conn)
+        await _as_actor(conn, actor)
+        await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,0))",
+                           (f"channel:{ticket_id}",))
+        ticket = await _get_ticket(conn, ticket_id)
+        if ticket.version != command.version or ticket.status == "closed":
+            raise Conflict("Refresh this ticket.")
+        action = command.action
+        if action in ("receive", "release"):
+            if ticket.kind != "found" or ticket.shelf != command.previous_shelf:
+                raise Conflict("Refresh custody.")
+            pairs = await _all(conn, """SELECT id,lost_id,handed_at FROM matches
+                WHERE found_id=%s AND state='connected'""", (ticket_id,))
+            if any(p["handed_at"] for p in pairs):
+                raise Conflict("Already handed over.")
+            if action == "receive":
+                shelf = command.shelf.strip()
+                if ticket.shelf or not shelf:
+                    raise Conflict("Enter a storage location.")
+            else:
+                if not ticket.shelf or len(pairs) != 1:
+                    raise Conflict("A single connected owner is required.")
+                pair = pairs[0]
+                lost = await _get_ticket(conn, pair["lost_id"])
+                if lost.owner_tg_id == actor.tg_id:
+                    raise Conflict("Cannot issue to yourself.")
+                await record_handoff(conn, pair["id"], lost)
+                shelf = None
+            await conn.execute("""UPDATE tickets SET shelf=%s, status='open', stale_since=NULL,
+                last_confirmed_at=now(), updated_at=now() WHERE id=%s""", (shelf, ticket_id))
+        else:
+            if ticket.moderation == action or (action == "visible" and ticket.item_category == "id_card"):
+                raise Conflict("Invalid moderation action.")
+            await conn.execute("""UPDATE tickets SET moderation=%s, version=version+1,
+                updated_at=now() WHERE id=%s""", (action, ticket_id))
+            await outbox.emit(conn, "ticket.updated", ticket_id, ticket.version + 1)
+        await conn.execute("""INSERT INTO audit_log(actor_tg_id,action,entity_id,details)
+            VALUES(lf_actor(),%s,%s,jsonb_build_object('reason',%s::text))""",
+            ("admin." + action, ticket_id, command.shelf if action == "receive" else action))
+
+
+async def broadcast(pool, actor, command, channel):
+    from .service import Conflict, _as_actor
+
+    if not command.text.strip() or (command.target == "channel" and not channel):
+        raise Conflict("Missing destination or text.")
+    async with pool.connection() as conn, conn.transaction():
+        await _as_actor(conn, actor)
+        saved = await conn.execute("""INSERT INTO broadcasts (id,actor,target) VALUES(%s,%s,%s)
+            ON CONFLICT DO NOTHING""", (command.id, actor.tg_id, command.target))
+        if not saved.rowcount:
+            return {"queued": 0, "duplicate": True}
+        if command.target == "channel":
+            from .outbox import send_msg
+            destination = int(channel) if channel.lstrip("-").isdigit() else channel
+            await send_msg(conn, 0, "broadcast", {"text": command.text, "channel": destination},
+                           f"broadcast:{command.id}:channel")
+            total = 1
+        else:
+            sent = await conn.execute("""INSERT INTO outbox_messages
+                (dedupe_key,to_tg_id,template,payload)
+                SELECT %s || tg_id::text,tg_id,'broadcast',jsonb_build_object('text',%s::text)
+                FROM users WHERE bot_reachable AND tg_id>0""", (f"broadcast:{command.id}:", command.text))
+            total = sent.rowcount
+        await conn.execute("""INSERT INTO audit_log(actor_tg_id,action,entity_id,details)
+            VALUES(lf_actor(),'admin.broadcast',%s,jsonb_build_object('target',%s::text,'count',%s::int))""",
+            (command.id, command.target, total))
+        return {"queued": total}

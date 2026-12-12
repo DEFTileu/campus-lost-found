@@ -6,6 +6,11 @@ from lostfound.config import Community
 
 # Keep each key's three translations together.
 _TEXT = {
+    "dispute": ("Не получил", "Алмадым", "Not received"),
+    "handed": ("Я передал вещь", "Затты бердім", "I handed it over"),
+    "received": ("Я получил вещь", "Затты алдым", "I received it"),
+    "waiting": ("Ждём подтверждения владельца", "Иесінің растауын күтеміз", "Waiting for the owner"),
+    "confirm_receipt": ("Вы получили вещь?", "Затты алдыңыз ба?", "Did you receive your item?"),
     "help": (
         "Напишите, что потеряли или нашли, и пришлите фото, если оно есть. /my покажет ваши тикеты.",
         "Нені жоғалтқаныңызды не тапқаныңызды жазыңыз. Фото болса, жіберіңіз. /my өтінімдеріңізді көрсетеді.",
@@ -32,6 +37,7 @@ _TEXT = {
     "closed": ("Закрыт", "Жабылды", "Closed"),
     "returned": ("Вернулась", "Қайтарылды", "Returned"),
     "returned_owner": ("Вернулась владельцу", "Иесіне қайтарылды", "Returned to owner on"),
+    "masked": ("Личные данные скрыты", "Жеке деректер жасырылды", "Personal details hidden"),
     "document": ("Документ", "Құжат", "Document"),
     "return_question": ("Точно вернулась?", "Зат шынымен қайтарылды ма?", "Did you get it back?"),
     "return_yes": ("Да, точно", "Иә, қайтарылды", "Yes, I did"),

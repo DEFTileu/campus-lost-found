@@ -22,7 +22,7 @@ class FakeLLM:
                     "original_lang": "ru"}
         if title == "Question":
             return {"question": None}
-        return {"normalized_description": "Blue knitted hat near the library."}
+        return {"needs_review": False, "normalized_description": "Blue knitted hat near the library."}
 
     async def vision_json(self, system, user, images, schema):
         if "verdict" in schema.get("properties", {}):
@@ -87,6 +87,7 @@ async def test_lost_then_found_reaches_contacts_and_return(pool, community):
 
     await tickets.claim_match(loser, match["id"])
     await tickets.respond_claim(finder, match["id"], accept=True)
+    assert await tickets.close_ticket(finder, found.id, "returned") == []
     closed = await tickets.close_ticket(loser, lost.id, "returned")
     assert {t.id for t in closed} == {lost.id, found.id}
 

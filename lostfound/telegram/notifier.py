@@ -35,7 +35,14 @@ log = logging.getLogger(__name__)
 def render_notification(
     template: str, payload: dict, lang: str, community: Community,
 ) -> tuple[Text, InlineKeyboardMarkup | ReplyKeyboardMarkup | None]:
+    if template == "broadcast":
+        return Text(payload["text"]), None
     text = tr(lang, template)
+    if template == "confirm_receipt":
+        return Text(text, " ", payload["item"]), keyboard([
+            button(tr(lang, "received"), "t:R", UUID(str(payload["ticket_id"]))),
+            button(tr(lang, "dispute"), "m:n", UUID(str(payload["match_id"]))),
+        ])
     if template in {"match_card", "claim_card", "claim_reminder"}:
         card = PublicCard.model_validate(payload["card"])
         text = as_list(text, item_summary(
@@ -114,7 +121,7 @@ async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, ro
         try:
             body, entities = text.render()
             await bot.send_message(
-                row["to_tg_id"], body[:4096], entities=entities, reply_markup=markup,
+                row["payload"]["channel"] if row["template"] == "broadcast" and "channel" in row["payload"] else row["to_tg_id"], body[:4096], entities=entities, reply_markup=markup,
                 link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
         except TelegramForbiddenError:
@@ -141,7 +148,7 @@ async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, ro
                                  ELSE available_at END WHERE id=%s""",
             (status, status, delay, row["id"]),
         )
-        if status == "blocked":
+        if status == "blocked" and row["to_tg_id"] > 0:
             await conn.execute(
                 """INSERT INTO users (tg_id, bot_reachable) VALUES (%s, false)
                    ON CONFLICT (tg_id) DO UPDATE SET bot_reachable=false, updated_at=now()""",

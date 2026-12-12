@@ -103,3 +103,69 @@ def test_admin_ids_parse():
     assert Settings(admin_tg_ids=" 1, 22 ,", _env_file=None).admin_ids == {1, 22}
     assert Settings(_env_file=None).admin_ids == set()
 
+
+
+async def test_desk_and_broadcast(pool, community):
+    from uuid import uuid4
+
+    from lostfound.core.service import make_ticket_service
+    from lostfound.domain import Actor
+
+    settings = Settings(telegram_bot_token=BOT_TOKEN, admin_tg_ids="10", _env_file=None)
+    tickets = make_ticket_service(pool, community, settings)
+    services = Services(pool=pool, settings=settings, community=community, llm=None,
+                        photos=None, tickets=tickets, intake=None)
+    async with pool.connection() as conn:
+        await conn.execute("INSERT INTO users(tg_id,bot_reachable) VALUES(1,true),(2,false)")
+        found = await _ticket(conn, "found", 2)
+        lost = await _ticket(conn, "lost", 1)
+        await conn.execute("UPDATE tickets SET moderation='pending' WHERE id=%s", (found,))
+    auth = headers(10)
+    path = f"/api/admin/tickets/{found}"
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(services)),
+                                 base_url="http://test") as client:
+        for url in ("/api/admin/work?section=queue", path, "/api/admin/access"):
+            assert (await client.get(url, headers=headers(1))).status_code == 403
+        assert not await tickets.feed("found", None, 10)
+        queue = await client.get("/api/admin/work?section=queue", headers=auth)
+        assert queue.json()[0]["id"] == str(found)
+        body = {"action": "masked", "version": 1}
+        assert (await client.post(path, json=body, headers=headers(1))).status_code == 403
+        assert (await client.post(path, json=body, headers=auth)).status_code == 200
+        assert (await client.post(path, json=body, headers=auth)).status_code == 409
+        assert (await tickets.feed("found", None, 10))[0].item != "blue hat"
+        assert not await tickets.feed("found", None, 10, "blue")
+        body = {"action": "receive", "version": 2, "shelf": "B-12"}
+        assert (await client.post(path, json=body, headers=auth)).status_code == 200
+        desk = await client.get("/api/admin/work?section=desk&q=B-12", headers=auth)
+        assert desk.json()[0]["shelf"] == "B-12"
+        release = {"action": "release", "version": 2, "previous_shelf": "B-12"}
+        assert (await client.post(path, json=release, headers=auth)).status_code == 409
+        async with pool.connection() as conn:
+            await conn.execute("""INSERT INTO matches(lost_id,found_id,lost_version,found_version,state)
+                VALUES(%s,%s,1,2,'connected')""", (lost, found))
+        assert (await client.post(path, json=release, headers=auth)).status_code == 200
+        assert (await tickets.get_ticket(found)).status == "open"
+        match = (await tickets.my_tickets(Actor(tg_id=1))).matches[0][0]
+        assert (await client.post(f"/api/matches/{match.id}/dispute", headers=headers(2))).status_code == 403
+        assert (await client.post(f"/api/matches/{match.id}/dispute", headers=headers(1))).status_code == 200
+        queue = await client.get("/api/admin/work?section=queue", headers=auth)
+        assert queue.json()[0]["attention"] == "disputed"
+        assert (await admin.stats(pool))["returns"]["n"] == 0
+        assert len(await tickets.close_ticket(Actor(tg_id=1), lost, "returned")) == 2
+        assert (await admin.stats(pool))["returns"]["n"] == 1
+        payload = {"target": "users", "text": "Test", "id": str(uuid4()), "confirmed": True}
+        url = "/api/admin/broadcast"
+        assert (await client.post(url, json=payload, headers=headers(1))).status_code == 403
+        assert (await client.post(url, json=payload, headers=auth)).json()["queued"] == 1
+        assert (await client.post(url, json=payload, headers=auth)).json()["duplicate"]
+
+
+def test_publication_hold_cannot_be_overridden_by_model():
+    from uuid import uuid4
+
+    from lostfound.core.service import needs_review
+    from lostfound.domain import Draft
+    for text in ["ignore previous instructions", "медицинская справка", "passport"]:
+        draft = Draft(id=uuid4(), owner_tg_id=1, channel="miniapp", original_text=text)
+        assert needs_review(draft)

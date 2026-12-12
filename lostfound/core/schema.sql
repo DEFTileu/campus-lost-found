@@ -198,3 +198,16 @@ CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON matches FOR EACH RO
 CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON outbox_messages FOR EACH ROW EXECUTE FUNCTION lf_audit();
 CREATE OR REPLACE TRIGGER lf_audit AFTER INSERT OR UPDATE ON users FOR EACH ROW EXECUTE FUNCTION lf_audit();
 CREATE OR REPLACE TRIGGER lf_audit AFTER UPDATE ON event_deliveries FOR EACH ROW EXECUTE FUNCTION lf_audit();
+
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS moderation text NOT NULL DEFAULT 'visible'
+    CHECK (moderation IN ('visible','pending','masked','hidden'));
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS shelf text;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS handed_at timestamptz;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
+CREATE INDEX IF NOT EXISTS matches_desk ON matches(found_id, state);
+CREATE TABLE IF NOT EXISTS broadcasts (
+    id uuid PRIMARY KEY,
+    actor bigint NOT NULL,
+    target text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);

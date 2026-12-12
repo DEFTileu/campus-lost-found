@@ -156,6 +156,8 @@ async def test_channel_deduplication_and_public_cards(service, pool):
         )
     card = (await service.feed("found", None, 3))[0]
     assert card.place_text == "north gate" and "@" not in card.original_text and "701" not in card.original_text
+    assert await service.feed("found", None, 3, "lf_fixture") == []
+    assert await service.feed("found", None, 3, "NORTH") == [card]
     assert await service.feed("lost", None, 3) == []
     assert await service.feed(None, ticket.created_at, 3) == []
     lost = await create(service, owner)
@@ -171,12 +173,12 @@ async def test_channel_deduplication_and_public_cards(service, pool):
         )).fetchone()
     assert user["username"] == "lost" and not user["bot_reachable"]
     private = await create(service, Actor(tg_id=11), draft_for(
-        Actor(tg_id=11), kind="found", item="scarf", photo_keys=["b" * 32], publish_to_channel=False,
+        Actor(tg_id=11), kind="found", item="scarf", photo_keys=["b" * 32], photo_description="Scarf", publish_to_channel=False,
     ))
     card = next(c for c in await service.feed("found", None, 5) if c.ticket_id == private.id)
     assert card.has_photo and card.photo_keys == []  # the student kept it out of the channel
     archived = await service.ingest_channel_ticket(
-        draft_for(owner, kind="found", item="phone", photo_keys=["c" * 32]), "archive:7",
+        draft_for(owner, kind="found", item="phone", photo_keys=["c" * 32], photo_description="Phone"), "archive:7",
     )
     card = next(c for c in await service.feed("found", None, 5) if c.ticket_id == archived.id)
     assert card.channel_message_id is None and card.photo_keys == ["c" * 32]  # came from a public channel
@@ -219,7 +221,13 @@ async def test_claim_permissions_contacts_and_return_closes_both(service, pool, 
     ]
     assert rows[2]["payload"]["phone"] == "+77770000000"
     assert rows[3]["payload"]["username"] == "lost"
-    closed = await service.close_ticket(finder, lost.id, "returned")
+    with pytest.raises(Conflict):
+        await service.close_ticket(loser, lost.id, "returned")
+    assert await service.close_ticket(finder, lost.id, "returned") == []
+    assert await service.close_ticket(finder, found.id, "returned") == []
+    assert await match_state(pool, match) == "connected"
+    assert len([m for m in await messages(pool) if m["template"] == "confirm_receipt"]) == 1
+    closed = await service.close_ticket(loser, lost.id, "returned")
     assert {t.id for t in closed} == {lost.id, found.id}
     assert all(t.status == "closed" and t.close_reason == "returned" for t in closed)
     assert await match_state(pool, match) == "returned"
