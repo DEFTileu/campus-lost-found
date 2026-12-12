@@ -35,6 +35,8 @@ DATE_PHRASES = (
     (r"yesterday|вчера|вчерашн\w*|кеше|кешегі", 1),
     (r"today|сегодня\w*|бүгін\w*", 0),
 )
+# A clock time or part of the day with no date ("в 14:00", "утром") means today.
+TODAY_TIME = r"\d{1,2}:\d{2}|утром|днём|днем|вечером|this morning|this afternoon|this evening|таңертең|түсте|кешке"
 LAST_WEEK = r"last week|на прошлой неделе|прошлая неделя|прошлой неделе|өткен апта\w*"
 UNKNOWN_DATE = {
     "не помню", "не знаю", "не уверен", "не уверена", "есімде жоқ", "білмеймін",
@@ -143,5 +145,8 @@ def set_dates(fields: DraftFields, phrase: str | None, today: date) -> None:
             raise ValueError("Date range is reversed")
         if fields.date_status != "range" or fields.date_from != fields.date_to:
             fields.date_status = "exact" if fields.date_from == fields.date_to else "range"
+    elif _has(TODAY_TIME, phrase):
+        fields.date_from = fields.date_to = today
+        fields.date_status = "exact"
     else:
         fields.date_status = None

@@ -3,7 +3,7 @@ import hashlib
 import hmac
 import json
 import os
-from datetime import datetime
+from datetime import date, datetime
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -393,6 +393,27 @@ def test_relative_date_inside_phrase(phrase, days):
     fields = DraftFields(date_from=date(2026, 11, 30), date_to=date(2026, 12, 6), date_status="range")
     set_dates(fields, phrase, date(2026, 12, 9))
     assert fields.date_from == fields.date_to == date(2026, 12, 9) - timedelta(days=days)
+
+
+@pytest.mark.parametrize(("phrase", "expected"), [
+    ("кажись в сду лайфе потерял в 14:00", date(2026, 12, 9)),
+    ("вчера в 14:00", date(2026, 12, 8)),
+    ("lost it this morning", date(2026, 12, 9)),
+])
+def test_clock_time_without_a_date_means_today(phrase, expected):
+    from lostfound.intake.fields import set_dates
+
+    fields = DraftFields()
+    set_dates(fields, phrase, date(2026, 12, 9))
+    assert fields.date_from == fields.date_to == expected
+
+
+def test_clock_time_keeps_a_date_the_model_found():
+    from lostfound.intake.fields import set_dates
+
+    fields = DraftFields(date_from=date(2026, 12, 5), date_to=date(2026, 12, 5), date_status="exact")
+    set_dates(fields, "5 декабря в 14:00", date(2026, 12, 9))
+    assert fields.date_from == date(2026, 12, 5)
 
 
 async def test_photo_left_undescribed_is_described_on_next_message(build):
