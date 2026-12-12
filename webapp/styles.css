@@ -13,7 +13,7 @@
   --on-gold: #101114;
   --chip-bg: rgb(5 10 20 / 55%);
   --chip-ink: #c7d0e0;
-  --nav-bg: rgb(30 31 35 / 78%);
+  --nav-bg: rgb(30 31 35 / 70%);
   --radius: 19px;
   --well: var(--raised);
   --danger: #ff8574;
@@ -40,7 +40,7 @@
   --info: #0a7a9e;
   --chip-bg: #e8e9ef;
   --chip-ink: #3d4860;
-  --nav-bg: rgb(255 255 255 / 76%);
+  --nav-bg: rgb(255 255 255 / 68%);
 }
 
 * { box-sizing: border-box; }
@@ -411,7 +411,7 @@ button:active { transform:scale(.975); }
 .listings .listing:first-child > .photo:not(.broken) ~ * { color:white; }
 .listings .listing:first-child > .photo:not(.broken) ~ * span { color:white; }
 .listings .listing:first-child > .photo:not(.broken) ~ svg { width:36px; height:36px; padding:8px; border-radius:50%;
-  background:#17182055; border:1px solid #ffffff60;
+  background:#17182044; border:1px solid #ffffff60;
   -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
 .listings .listing:first-child:has(.photo:not(.broken)) + .listing { margin-top:14px; border-top:0; border-top-left-radius:19px; border-top-right-radius:19px; }
 #screen[data-view="detail"] > h1 { margin-top:7px; }
@@ -425,7 +425,7 @@ button:active { transform:scale(.975); }
 .expand-photo:focus-visible { outline-offset:-3px; }
 .expand-photo svg {
   position:absolute; right:10px; bottom:10px; width:38px; height:38px;
-  border:1px solid #ffffff66; border-radius:50%; background:#10131bb8; padding:9px;
+  border:1px solid #ffffff66; border-radius:50%; background:#10131ba6; padding:9px;
 }
 body:has(dialog[open]) { overflow:hidden; }
 .viewer {
@@ -435,7 +435,7 @@ body:has(dialog[open]) { overflow:hidden; }
 .viewer img { width:100%; height:100%; object-fit:contain; }
 .viewer button {
   position:absolute; top:max(16px,var(--tg-content-safe-area-inset-top,env(safe-area-inset-top)));
-  left:16px; border-radius:25px; background:#15161bd9; color:white; border:1px solid #ffffff55;
+  left:16px; border-radius:25px; background:#15161bc7; color:white; border:1px solid #ffffff55;
 }
 .gallery { display:flex; gap:10px; overflow:auto; scroll-snap-type:x mandatory; border-radius:var(--radius); }
 .gallery .photo { flex:0 0 100%; aspect-ratio:1.5; scroll-snap-align:center; border-radius:var(--radius); background:var(--well); }
