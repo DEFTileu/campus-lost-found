@@ -457,7 +457,50 @@ function card(data, status) {
 function reportChooser() {
   const sheet = element("dialog", null, "chooser");
   sheet.setAttribute("aria-label", t("newReport"));
-  sheet.append(element("h2", t("newReport")));
+  let startY;
+  const handle = button("dismiss", (event) => {
+    if (!event.detail || Math.abs(event.clientY - startY) < 8) dismiss();
+  }, "sheet-handle");
+  handle.setAttribute("aria-label", t("dismiss"));
+  handle.textContent = "";
+  sheet.append(handle, element("h2", t("newReport")));
+
+  function dismiss() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      sheet.close();
+      return;
+    }
+    const slide = sheet.animate(
+      [{ transform: getComputedStyle(sheet).transform }, { transform: "translateY(100%)" }],
+      { duration: 175, easing: "ease-in" },
+    );
+    slide.onfinish = () => sheet.close();
+    sheet.addEventListener("close", () => slide.cancel(), { once: true });
+  }
+
+  // Native dialogs receive backdrop clicks on the dialog itself, just like padding.
+  sheet.onclick = (event) => {
+    if (event.target !== sheet) return;
+    const bounds = sheet.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) dismiss();
+  };
+
+  handle.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    startY = event.clientY;
+  };
+  handle.onpointermove = (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    sheet.style.transform = `translateY(${Math.max(0, event.clientY - startY)}px)`;
+  };
+  handle.onpointerup = (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    if (event.clientY - startY >= 48) dismiss();
+    sheet.style.transform = "";
+  };
+  handle.onpointercancel = () => { sheet.style.transform = ""; };
   for (const kind of ["lost", "found"]) {
     const choice = button(kind, () => {
       sheet.close();
@@ -467,7 +510,6 @@ function reportChooser() {
     choice.append(icon("next"));
     sheet.append(choice);
   }
-  sheet.append(button("dismiss", () => sheet.close(), "quiet"));
   sheet.onclose = () => {
     if (view === "feed" && !sheet.open) nativeBack?.hide();
   };
