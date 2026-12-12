@@ -81,6 +81,7 @@ function button(key, action, className) {
 }
 
 const paths = {
+  expand: "M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6",
   plus: "M12 4v16M4 12h16",
   home: "M3 4h18v6H3z M3 14h8v6H3z M15 14h6v6h-6z",
   mine: "M8 5H5v16h14V5h-3 M8 3h8v4H8z M9 12h6 M9 16h4",
@@ -335,10 +336,33 @@ function summaryCard(data, pairs = null) {
     copy.append(element("span", t(state), "reason"));
   }
   copy.append(element("strong", name));
-  if (where) copy.append(element("span", where, "location"));
+  if (where) {
+    const location = element("span", where, "location");
+    location.prepend(icon("pin"));
+    copy.append(location);
+  }
   if (when) copy.append(element("span", when, "when"));
   open.append(art, copy, icon("next"));
   return open;
+}
+
+function enablePreview(frame) {
+  const image = frame.querySelector("img");
+  const expand = button("expandPhoto", () => {
+    const viewer = element("dialog", null, "viewer");
+    viewer.setAttribute("aria-label", image.alt);
+    const close = button("back", () => viewer.close());
+    viewer.append(image, close);
+    screen.append(viewer);
+    viewer.onclose = () => {
+      frame.prepend(image);
+      viewer.remove();
+    };
+    viewer.showModal();
+  }, "expand-photo");
+  expand.prepend(icon("expand"));
+  expand.setAttribute("aria-haspopup", "dialog");
+  image.addEventListener("load", () => frame.append(expand), { once: true });
 }
 
 function showDetail(data, pairs, waiting) {
@@ -359,6 +383,7 @@ function showDetail(data, pairs, waiting) {
     data.photo_keys.forEach((key, i) => {
       const frame = photo(key, name + " " + (i + 1));
       if (data.photo_keys.length > 1) frame.append(element("span", (i + 1) + " / " + data.photo_keys.length, "caption"));
+      enablePreview(frame);
       gallery.append(frame);
     });
     line.before(gallery);
@@ -462,6 +487,7 @@ function showFeed() {
   add.prepend(icon("plus"));
   header.append(screen.querySelector("h1"), add);
   const tabs = element("div", null, "tabs");
+  tabs.classList.add("feed-tabs");
   const list = element("section", null, "flow");
   list.setAttribute("aria-label", t("home"));
   list.setAttribute("aria-live", "polite");

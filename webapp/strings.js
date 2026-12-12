@@ -179,6 +179,7 @@ Object.assign(strings.en, {
 });
 
 const labels = {
+  expandPhoto: ["Увеличить фото","Фотосуретті үлкейту","Enlarge photo"],
   addReport: ["Заявка","Өтінім","Report"],
   newReport: ["Новая заявка","Жаңа өтінім","New report"],
   dismiss: ["Отмена","Бас тарту","Cancel"],

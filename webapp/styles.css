@@ -374,6 +374,13 @@ button:active { transform:scale(.975); }
 .tabs { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; border-bottom:1px solid var(--line); }
 .tabs button { min-height:44px; font-size:1rem; background:transparent; color:var(--muted); border:0; padding:6px 4px; border-radius:0; }
 .tabs [aria-pressed="true"] { box-shadow:0 2px var(--gold); color:var(--gold); }
+.feed-tabs { position:relative; }
+.feed-tabs [aria-pressed="true"] { box-shadow:none; }
+.feed-tabs::after {
+  content:""; position:absolute; bottom:-2px; left:0; width:50%; height:3px;
+  border-radius:3px; background:var(--gold);
+}
+.feed-tabs:has(button:last-child[aria-pressed="true"])::after { transform:translateX(100%); }
 .sections { grid-auto-columns:auto; }
 .sections button { font-size:.85rem; }
 #screen > .tabs { margin-top:8px; }
@@ -410,6 +417,26 @@ button:active { transform:scale(.975); }
 #screen[data-view="detail"] > h1 { margin-top:7px; }
 .ticket-line { display:flex; align-items:center; justify-content:space-between; font-size:.88rem; color:var(--muted); }
 .ticket-line b { color:var(--gold); }
+.location svg { width:15px; height:15px; margin-right:4px; vertical-align:-2px; }
+.expand-photo {
+  position:absolute; inset:0; width:100%; padding:0; border:0; background:transparent;
+  font-size:0; color:white; cursor:zoom-in;
+}
+.expand-photo:focus-visible { outline-offset:-3px; }
+.expand-photo svg {
+  position:absolute; right:10px; bottom:10px; width:38px; height:38px;
+  border:1px solid #ffffff66; border-radius:50%; background:#10131bb8; padding:9px;
+}
+body:has(dialog[open]) { overflow:hidden; }
+.viewer {
+  width:100%; height:100%; max-width:none; max-height:none; border:0;
+  padding:0; background:#08090b;
+}
+.viewer img { width:100%; height:100%; object-fit:contain; }
+.viewer button {
+  position:absolute; top:max(16px,var(--tg-content-safe-area-inset-top,env(safe-area-inset-top)));
+  left:16px; border-radius:25px; background:#15161bd9; color:white; border:1px solid #ffffff55;
+}
 .gallery { display:flex; gap:10px; overflow:auto; scroll-snap-type:x mandatory; border-radius:var(--radius); }
 .gallery .photo { flex:0 0 100%; aspect-ratio:1.5; scroll-snap-align:center; border-radius:var(--radius); background:var(--well); }
 .gallery .photo:has(+ .photo),.gallery .photo + .photo { flex-basis:91%; }
@@ -435,7 +462,16 @@ button:active { transform:scale(.975); }
 .item-mark { display:grid; place-items:center; border-radius:15px; color:var(--gold); background:var(--gold-soft); }
 .item-mark.stored,.item-mark.claimed,.item-mark.receipt { background:color-mix(in srgb,var(--info) 14%,transparent); color:var(--info); }
 @media (prefers-reduced-motion:no-preference) {
-  #screen > h1,.gallery { animation:reveal .22s ease-out; }
+  #screen > h1,.gallery,.ticket-facts,.narrative,.viewer[open] { animation:reveal .22s ease-out; }
+  .chooser[open] { animation:slide-up .28s cubic-bezier(.2,.8,.25,1); }
+  .chooser[open]::backdrop,.photo img { animation:fade-in .2s ease-out; }
+  .feed-tabs::after { transition:transform .24s cubic-bezier(.2,.8,.25,1); }
+  #navigation [aria-current="page"] svg { animation:select-tab .26s ease-out; }
+  .create svg { transition:transform .22s ease-out; }
+  .feed-header:has(~ .chooser[open]) .create svg { transform:rotate(45deg); }
+  @keyframes select-tab { 50% { transform:translateY(-2px) scale(1.1); } }
+  @keyframes slide-up { from { transform:translateY(100%); } }
+  @keyframes fade-in { from { opacity:0; } }
   @keyframes reveal { from { opacity:.55; transform:translateY(5px); } }
 }
 @media (prefers-reduced-motion:reduce) { button,input[role="switch"]::before { transition:none; } }
