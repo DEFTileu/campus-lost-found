@@ -19,6 +19,10 @@ class Question(BaseModel):
     question: str | None
 
 
+class PhotoPrivacy(BaseModel, extra="forbid"):
+    personal_data: bool = Field(strict=True)
+
+
 class PhotoCheck(BaseModel):
     same_item: bool
     conflict: str | None = None

@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from ..domain import (
     Actor,
@@ -266,7 +266,12 @@ async def admin_logs(
 
 class DeskCommand(BaseModel):
     version: int = Field(ge=1)
-    action: Literal["visible", "masked", "hidden", "receive", "release"]
+    action: Literal["visible", "masked", "hidden", "receive", "release", "resolve"]
+    resolution: Literal["returned", "undo"] | None = None
+    match_id: UUID | None = None
+    handed_at: AwareDatetime | None = None
+    disputed_at: AwareDatetime | None = None
+    reason: str = Field(default="", max_length=300)
     shelf: str = Field(default="", max_length=60)
     previous_shelf: str | None = None
 
@@ -274,16 +279,24 @@ class DeskCommand(BaseModel):
 class Announcement(BaseModel):
     id: UUID
     target: Literal["users", "channel"]
-    text: str = Field(min_length=1, max_length=3500)
+    text: str = Field(min_length=1, max_length=4000)
     confirmed: Literal[True]
+
+    @field_validator("text")
+    @classmethod
+    def telegram_length(cls, text: str) -> str:
+        if len(text.encode("utf-16-le")) > 8000:
+            raise ValueError("Broadcast exceeds 4000 UTF-16 units.")
+        return text
 
 
 @router.get("/admin/work")
 async def work(
     _: AdminDep, services: ServicesDep, section: Literal["queue", "records", "desk"],
+    include_closed: bool = False,
     q: Annotated[str, Query(max_length=120)] = "", offset: Annotated[int, Query(ge=0)] = 0,
 ):
-    return await admin.workspace(services.pool, section, q, offset)
+    return await admin.workspace(services.pool, section, q, offset, include_closed)
 
 
 @router.get("/admin/tickets/{ticket_id}")

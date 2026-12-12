@@ -1,11 +1,18 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from aiogram import Bot
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError, TelegramBadRequest
-from aiogram.types import BufferedInputFile, InlineKeyboardButton, LinkPreviewOptions
+from aiogram.types import (
+    BufferedInputFile,
+    InlineKeyboardButton,
+    InputMediaPhoto,
+    LinkPreviewOptions,
+)
+from PIL import Image
 from psycopg import Error as DatabaseError
 from psycopg_pool import AsyncConnectionPool
 
@@ -86,6 +93,50 @@ async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, comm
             raise
 
 
+async def _remove_post(pool: AsyncConnectionPool, bot: Bot, chat: int | str, ticket: Ticket, lang: str) -> None:
+    target = {"chat_id": chat, "message_id": ticket.channel_message_id}
+    try:
+        await bot.delete_message(**target)
+    except (TelegramAPIError, ClientDecodeError, OSError) as error:
+        if "message to delete not found" not in str(error).lower():
+            await _redact_post(pool, bot, target, ticket, tr(lang, "masked"))
+            return
+    # Commit before _publish writes the replacement ID through the ticket service.
+    async with pool.connection() as conn:
+        await conn.execute("UPDATE tickets SET channel_message_id=NULL WHERE id=%s", (ticket.id,))
+    ticket.channel_message_id = None
+
+
+async def _redact_post(pool: AsyncConnectionPool, bot: Bot, target: dict, ticket: Ticket, text: str) -> None:
+    try:
+        await bot.edit_message_text(**target, text=text, reply_markup=None)
+        return
+    except TelegramBadRequest as error:
+        if "message is not modified" in error.message.lower():
+            return
+    except (TelegramAPIError, ClientDecodeError, OSError):
+        pass
+
+    blank = BytesIO()
+    Image.new("RGB", (320, 320), "gray").save(blank, format="JPEG")
+    media = InputMediaPhoto(media=BufferedInputFile(blank.getvalue(), filename="hidden.jpg"), caption=text)
+    try:
+        await bot.edit_message_media(**target, media=media, reply_markup=None)
+        return
+    except (TelegramAPIError, ClientDecodeError, OSError):
+        pass
+
+    try:
+        await bot.edit_message_caption(**target, caption=text, reply_markup=None)
+        reason = "Original media may still be visible"
+    except (TelegramAPIError, ClientDecodeError, OSError):
+        reason = "Could not redact channel post"
+    async with pool.connection() as conn:
+        await conn.execute("""INSERT INTO audit_log(action,entity_id,details)
+            VALUES('system.channel_manual',%s,jsonb_build_object('reason',%s::text,'message_id',%s::bigint))""",
+            (ticket.id, reason, ticket.channel_message_id))
+
+
 async def run_channel_consumer(
     pool: AsyncConnectionPool, bot: Bot, tickets: TicketService, photos: PhotoStore,
     community: Community, settings: Settings, stop: asyncio.Event,
@@ -105,19 +156,12 @@ async def run_channel_consumer(
                             (f"channel:{event['entity_id']}",),
                         )
                         ticket = await tickets.get_ticket(event["entity_id"])
-                        if (ticket and ticket.source != "channel" and ticket.channel_message_id
-                                and (ticket.moderation in ("hidden", "pending") or (
-                                    ticket.moderation == "masked" and event["type"] == "ticket.updated"
-                                    and event["version"] == ticket.version
-                                ))):
-                            try:
-                                await bot.delete_message(chat_id=chat, message_id=ticket.channel_message_id)
-                            except TelegramBadRequest as error:
-                                if "message to delete not found" not in error.message.lower():
-                                    raise
-                            async with pool.connection() as write:
-                                await write.execute("UPDATE tickets SET channel_message_id=NULL WHERE id=%s", (ticket.id,))
-                            ticket.channel_message_id = None
+                        current_edit = ticket and event["type"] == "ticket.updated" and event["version"] == ticket.version
+                        if ticket and ticket.channel_message_id and (
+                            (ticket.moderation in ("hidden", "masked") and current_edit)
+                            or (ticket.moderation == "pending" and ticket.source != "channel")
+                        ):
+                            await _remove_post(pool, bot, chat, ticket, lang)
                         if ticket and ticket.source != "channel" and ticket.moderation in ("visible", "masked"):
                             if event["type"] == "ticket.closed" and ticket.channel_message_id:
                                 await _close_post(bot, chat, ticket, lang, community)

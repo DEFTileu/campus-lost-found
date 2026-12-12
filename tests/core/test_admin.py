@@ -194,13 +194,26 @@ async def connected(pool, community):
 async def test_receipt_timeout(pool, community):
     tickets, lost, found = await connected(pool, community)
     await tickets.close_ticket(Actor(tg_id=2), found, "returned")
-    now = datetime.now(UTC)
+    now = (await tickets.my_tickets(Actor(tg_id=1))).matches[0][0].handed_at
     await tickets.run_timeouts(now + timedelta(days=6))
     assert (await tickets.get_ticket(lost)).status == "open"
     for _ in range(2):
         await tickets.run_timeouts(now + timedelta(days=7))
     assert (await tickets.get_ticket(lost)).close_reason == "returned"
     assert (await admin.stats(pool))["returns"]["n"] == 1
+
+
+async def test_timeout_does_not_reopen_void_legacy_match(pool, community):
+    tickets, lost, found = await connected(pool, community)
+    async with pool.connection() as conn:
+        other = await _ticket(conn, "lost", 3)
+        await conn.execute("""INSERT INTO matches(lost_id,found_id,lost_version,found_version,state)
+            VALUES(%s,%s,1,1,'connected')""", (other, found))
+        await conn.execute("UPDATE matches SET handed_at=now()-interval '8 days'")
+    await tickets.run_timeouts(datetime.now(UTC))
+    states = [(await tickets.get_ticket(i)).status for i in (other, lost)]
+    assert sorted(states) == ["closed", "open"]
+    assert (await admin.stats(pool))["funnel"]["returned"] == 1
 
 
 async def test_resolve_dispute(pool, community):
@@ -237,7 +250,7 @@ async def test_walk_in_and_closed_moderation(pool):
     actor = Actor(tg_id=3)
     cmd = DeskCommand(version=1, action="release", previous_shelf="A", reason="Owner at desk")
     with pytest.raises(Conflict):
-        await admin.manage(pool, actor, found, cmd.model_copy(update={"reason":" "}))
+        await admin.manage(pool, actor, found, cmd.model_copy(update={"reason": " "}))
     await admin.manage(pool, actor, found, cmd)
     with pytest.raises(Conflict):
         await admin.manage(pool, actor, found, cmd)
@@ -254,9 +267,13 @@ async def test_upgrade_once_and_keep_connected_cards(pool, community):
     tickets, _lost, found = await connected(pool, community)
     async with pool.connection() as conn:
         await conn.execute("DROP TABLE IF EXISTS schema_migrations")
+        await conn.execute("""INSERT INTO tickets(source,kind,item,item_category,external_ref)
+            VALUES('channel','found','document','other','archive:1')""")
         await conn.execute("UPDATE tickets SET photo_keys=ARRAY['private']")
     await migrate(pool)
     assert (await tickets.get_ticket(found)).moderation == "pending"
+    archive, = await admin.workspace(pool, "queue", "document", 0)
+    assert archive["moderation"] == "pending"
     owner, finder = Actor(tg_id=1), Actor(tg_id=2)
     for match, card in [(await tickets.my_tickets(owner)).matches[0],
                         (await tickets.my_tickets(finder)).incoming_claims[0]]:
@@ -275,8 +292,8 @@ async def test_broadcast_priority_and_limits(pool):
 
     params = {"id": uuid4(), "target": "users", "confirmed": True}
     with pytest.raises(ValidationError):
-        Announcement(**params, text="😀"*2001)
-    cmd = Announcement(**params, text="a"*4000)
+        Announcement(**params, text="😀" * 2001)
+    cmd = Announcement(**params, text="a" * 4000)
     async with pool.connection() as conn:
         await conn.execute("INSERT INTO users(tg_id) SELECT generate_series(1,26)")
     await admin.broadcast(pool, Actor(tg_id=3), cmd, None)

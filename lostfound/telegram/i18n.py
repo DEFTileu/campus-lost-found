@@ -39,6 +39,7 @@ _TEXT = {
     "returned_owner": ("Вернулась владельцу", "Иесіне қайтарылды", "Returned to owner on"),
     "masked": ("Личные данные скрыты", "Жеке деректер жасырылды", "Personal details hidden"),
     "document": ("Документ", "Құжат", "Document"),
+    "handover_question": ("Передали вещь владельцу?", "Затты иесіне бердіңіз бе?", "Did you hand it over?"),
     "return_question": ("Точно вернулась?", "Зат шынымен қайтарылды ма?", "Did you get it back?"),
     "return_yes": ("Да, точно", "Иә, қайтарылды", "Yes, I did"),
     "close": ("Закрыть", "Жабу", "Close"),

@@ -794,7 +794,7 @@ function logRow(entry) {
   const who = entry.actor_tg_id ? `#${entry.actor_tg_id}` : t("system");
   const d = entry.details || {};
   const extra = [d.item, d.kind && t(d.kind === "lost" ? "lostTab" : "foundTab"), d.template, d.reason && (t(d.reason) || d.reason),
-    d.consumer, d.error].filter(Boolean).join(" · ");
+    d.consumer, d.error, d.message_id && entry.action === "system.channel_manual" && "#" + d.message_id].filter(Boolean).join(" · ");
   row.append(element("b", logLabel(entry.action)), element("span", `${when} · ${who}`, "meta"));
   if (extra) row.append(element("span", extra, "meta"));
   return row;
@@ -830,7 +830,7 @@ async function drawLogs(panel, filter = "", before = null, list = null) {
 function workRow(row, refresh) {
   const entry = element("details", null, "work");
   const summary = element("summary");
-  const reason = row.moderation === "pending" ? "pending" : row.attention ||
+  const reason = row.status === "closed" ? "closed" : row.moderation === "pending" ? "pending" : row.attention ||
     (row.status === "stale_check" ? "stale_check" : row.shelf ? "stored" : row.moderation);
   const mark = element("span", null, "item-mark " + reason);
   mark.append(icon(reason === "pending" ? "admin" : row.attention || reason === "stale_check" ? "clock" : "found"));
@@ -850,13 +850,16 @@ function workRow(row, refresh) {
   }), "quiet");
   body.append(element("p", [t(row.kind === "found" ? "foundTab" : "lostTab"),
     dateText(row.created_at.slice(0, 10)), t(row.moderation)].join(" · "), "meta"), inspect);
-  if (row.source === "channel") body.append(element("p", t("manualPost"), "hint"));
-  const command = (label, action, value = () => "") => button(label, () => {
-    const shelf = value().trim();
-    if (action === "receive" && !shelf) return input.reportValidity();
-    if (!window.confirm(t(label) + "?\n" + row.item + (shelf ? "\n" + shelf : ""))) return;
+  if (row.source === "channel" && !row.channel_message_id) body.append(element("p", t("manualPost"), "hint"));
+  const command = (label, action, resolution) => button(label, () => {
+    const walkIn = action === "release" && !row.connected;
+    const value = action === "receive" || walkIn ? input.value.trim() : "";
+    if ((action === "receive" || walkIn) && !value) return input.reportValidity();
+    if (!window.confirm(t(label) + "?\n" + row.item + (value ? "\n" + value : ""))) return;
     perform(async () => {
-      await api(path, {action, version: row.version, shelf, previous_shelf: row.shelf});
+      await api(path, {action, version: row.version, previous_shelf: row.shelf,
+        shelf: action === "receive" ? value : "", reason: walkIn ? value : "",
+        ...(resolution ? {...row.handover, resolution} : {})});
       await refresh();
       notice(t("updated"));
     });
@@ -870,16 +873,20 @@ function workRow(row, refresh) {
   if (row.moderation === "pending") body.append(element("p", t("maskHint"), "hint"));
   actionRow(body, ...options);
   const input = element("input", null, "filter");
-  if (row.kind === "found" && !row.shelf && !row.handed) {
-    input.placeholder = t("shelf");
-    input.setAttribute("aria-label", t("shelf"));
+  if (row.handover) {
+    body.append(element("p", t(row.handover.disputed_at ? "disputed" : "receipt"), "hint"));
+    actionRow(body, command("resolveReturn", "resolve", "returned"), command("undoHandover", "resolve", "undo"));
+  } else if (row.kind === "found" && row.status !== "closed" && (!row.shelf || !row.connected)) {
+    const action = row.shelf ? "release" : "receive";
+    input.placeholder = t(row.shelf ? "releaseReason" : "shelf");
+    input.setAttribute("aria-label", input.placeholder);
     input.required = true;
     input.pattern = ".*\\S.*";
-    input.maxLength = 60;
+    input.maxLength = row.shelf ? 300 : 60;
     const custody = element("details", null, "custody");
-    custody.append(element("summary", t("receive")), input, command("receive", "receive", () => input.value));
+    custody.append(element("summary", t(action)), input, command(action, action));
     body.append(custody);
-  } else if (row.shelf) {
+  } else if (row.shelf && row.status !== "closed") {
     body.append(row.connected === 1 ? command("release", "release") : element("p", t("needPair"), "hint"));
   }
   entry.append(summary, body);
@@ -902,7 +909,7 @@ function compose(panel, access) {
   target.append(new Option(t("audience") + " · " + access.audience, "users"));
   if (access.channel) target.append(new Option(t("channel") + " · " + access.channel, "channel"));
   const message = element("textarea");
-  message.maxLength = 3500;
+  message.maxLength = 4000;
   message.rows = 6;
   message.placeholder = t("message");
   message.setAttribute("aria-label", t("message"));
@@ -934,11 +941,12 @@ async function showAdmin(tab = "queue") {
   const panel = element("section", null, "flow");
   panel.setAttribute("aria-live", "polite");
   screen.append(tabs, panel);
-  let query = "", requestID = 0;
+  let query = "", requestID = 0, includeClosed = false;
   async function load(offset = 0) {
     const serial = ++requestID;
     try {
       const params = new URLSearchParams({section: tab, q: query, offset});
+      if (includeClosed) params.set("include_closed", "true");
       const rows = await api("/api/admin/work?" + params);
       if (serial !== requestID || !panel.isConnected) return;
       if (!offset) {
@@ -955,6 +963,16 @@ async function showAdmin(tab = "queue") {
   }
   try {
     if (names.includes(tab) && tab !== "tools") {
+      if (tab === "records") {
+        const toggle = button("includeClosed", () => {
+          includeClosed = !includeClosed;
+          toggle.setAttribute("aria-pressed", String(includeClosed));
+          toggle.textContent = (includeClosed ? "✓ " : "") + t("includeClosed");
+          load();
+        }, "quiet");
+        toggle.setAttribute("aria-pressed", "false");
+        panel.before(toggle);
+      }
       panel.before(searchBox("findRecord", value => { query = value; load(); }));
       panel.append(skeleton("logs"));
       await load();

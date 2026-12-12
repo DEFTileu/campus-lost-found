@@ -95,7 +95,7 @@ async def _claim_message(pool: AsyncConnectionPool) -> dict | None:
             SELECT o.id, o.to_tg_id, o.template, o.payload, o.attempts, u.language_code
             FROM outbox_messages o LEFT JOIN users u ON u.tg_id = o.to_tg_id
             WHERE o.status = 'pending' AND o.available_at <= now()
-            ORDER BY o.available_at, o.id
+            ORDER BY (o.template='broadcast'), o.id
             LIMIT 1 FOR UPDATE OF o SKIP LOCKED
             """
         )).fetchone()

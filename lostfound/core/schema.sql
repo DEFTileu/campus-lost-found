@@ -211,3 +211,14 @@ CREATE TABLE IF NOT EXISTS broadcasts (
     target text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY);
+DO $$
+BEGIN
+    INSERT INTO schema_migrations VALUES ('moderation_and_receipts') ON CONFLICT DO NOTHING;
+    IF FOUND THEN
+        UPDATE tickets SET moderation='pending'
+        WHERE status <> 'closed' AND moderation='visible' AND cardinality(photo_keys)>0;
+        UPDATE matches SET handed_at=updated_at WHERE state='connected' AND handed_at IS NULL;
+    END IF;
+END $$;

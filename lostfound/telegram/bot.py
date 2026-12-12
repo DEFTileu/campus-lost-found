@@ -340,7 +340,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
             elif action in {"m:a", "m:d"}:
                 await tickets.respond_claim(actor, ident, action == "m:a")
             elif action == "t:r":
-                text = tr(lang, "return_question")
+                ticket = await tickets.get_ticket(ident)
+                text = tr(lang, "handover_question" if ticket and ticket.kind == "found" else "return_question")
                 markup = keyboard([button(tr(lang, "return_yes"), "t:R", ident)])
             elif action in {"t:R", "t:x"}:
                 closed = await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")

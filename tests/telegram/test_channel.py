@@ -173,3 +173,42 @@ async def test_old_post_falls_back_to_masked_caption(pool, community, fails):
             "SELECT 1 FROM audit_log WHERE action='system.channel_manual' AND entity_id=%s",
             (ticket,))).fetchone()
     assert (await tickets.get_ticket(ticket)).channel_message_id == 91
+
+
+@pytest.mark.parametrize("deletable", [True, False])
+async def test_mask_photo_republishes_or_replaces_media(pool, community, deletable):
+    from lostfound.core.service import make_ticket_service
+    from lostfound.telegram.channel import run_channel_consumer
+
+    settings = Settings(telegram_channel_id="-10012345", _env_file=None)
+    tickets = make_ticket_service(pool, community, settings)
+    stop = Event()
+    async with pool.connection() as conn:
+        ticket = (await (await conn.execute("""INSERT INTO tickets(owner_tg_id,source,kind,item,
+            item_category,moderation,channel_message_id,publish_to_channel) VALUES
+            (1,'bot','found','secret','clothing','masked',91,true) RETURNING id""")).fetchone())["id"]
+        await emit(conn, "ticket.updated", ticket, 1)
+
+    class Bot:
+        async def delete_message(self, **kwargs):
+            if not deletable:
+                raise TelegramBadRequest(EditMessageText(text=""), "message can't be deleted")
+
+        async def me(self):
+            return SimpleNamespace(username="test")
+
+        async def send_message(self, **kwargs):
+            assert deletable and "secret" not in kwargs["text"]
+            stop.set()
+            return SimpleNamespace(message_id=92)
+
+        async def edit_message_text(self, **kwargs):
+            raise TelegramBadRequest(EditMessageText(text=""), "no text")
+
+        async def edit_message_media(self, **kwargs):
+            assert kwargs["reply_markup"] is None and "secret" not in kwargs["media"].caption
+            assert kwargs["media"].media.data.startswith(b"\xff\xd8")
+            stop.set()
+
+    await wait_for(run_channel_consumer(pool, Bot(), tickets, None, community, settings, stop), 2)
+    assert (await tickets.get_ticket(ticket)).channel_message_id == (92 if deletable else 91)

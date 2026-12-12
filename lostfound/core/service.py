@@ -64,11 +64,21 @@ def needs_review(draft: Draft) -> bool:
     # A model can add a hold, never override a deterministic hold.
     text = " ".join(filter(None, (draft.original_text, draft.fields.item,
                                   draft.fields.place_text, draft.photo_description)))
-    return bool(draft.needs_review or draft.fields.item_category == "id_card"
-                or draft.photo_keys and not draft.photo_description
-                or re.search(r"паспорт|удостоверен|справк|студенческ|медицин|жеке куәлік|"
-                             r"анықтама|passport|medical|student id|identity document|bank card|банк.*карт|"
-                             r"ignore previous|system prompt|игнорируй|(?:\d[ -]?){10}", text, re.IGNORECASE))
+    if draft.needs_review or draft.fields.item_category == "id_card":
+        return True
+    if draft.photo_keys and not draft.photo_description:
+        return True
+    if re.search(
+        r"\b(?:паспорт\w*|удостоверен\w*|студенческ\w*\s+билет\w*|студак\w*|"
+        r"медицинск\w*\s+(?:справк|карт|документ|бланк)\w*|справк\w*|рецепт\w*|"
+        r"банковск\w*\s+карт\w*|водительск\w*|куәлі[кг]\w*|анықтама\w*|"
+        r"kaspi|halyk|jusan|passport|medical|prescription|clinic\s+stamp|"
+        r"driver['’]?s\s+licen[cs]e|student\s+id|identity\s+document|(?:bank|payment|id)\s+card)\b",
+        text, re.IGNORECASE,
+    ):
+        return True
+    return any(len(re.sub(r"\D", "", span)) >= 10 for span in re.findall(r"[\d+(). -]+", text))
+
 
 
 def _ticket_fields(draft: Draft) -> dict:
@@ -179,14 +189,15 @@ async def record_handoff(conn: AsyncConnection, match_id: UUID, lost: Ticket) ->
         raise Conflict("No owner to confirm receipt.")
     changed = await conn.execute(
         """UPDATE matches SET handed_at=now(), updated_at=now()
-           WHERE id=%s AND state='connected' AND handed_at IS NULL""", (match_id,),
+           WHERE id=%s AND state='connected' AND handed_at IS NULL RETURNING handed_at""", (match_id,),
     )
-    if changed.rowcount:
+    if handover := await changed.fetchone():
         await conn.execute("""UPDATE tickets SET status='open',stale_since=NULL,last_confirmed_at=now()
             WHERE id IN (SELECT lost_id FROM matches WHERE id=%s UNION SELECT found_id FROM matches WHERE id=%s)
             AND status='stale_check'""", (match_id, match_id))
         await outbox.send_msg(conn, lost.owner_tg_id, "confirm_receipt",
-                              {"ticket_id": lost.id, "item": lost.item, "match_id": match_id}, f"receipt:{match_id}")
+                              {"ticket_id": lost.id, "item": lost.item, "match_id": match_id},
+                              f"receipt:{match_id}:{handover['handed_at'].isoformat()}")
         await conn.execute(
             "INSERT INTO audit_log(actor_tg_id,action,entity_id) VALUES(lf_actor(),'match.handed',%s)",
             (match_id,),
@@ -214,6 +225,16 @@ async def _close_tickets(
     for ticket in tickets.values():
         await outbox.emit(conn, "ticket.closed", ticket.id, ticket.version)
     return [tickets[ticket_id] for ticket_id in ids if ticket_id in tickets]
+
+
+async def confirm_return(conn: AsyncConnection, pair: dict, now: datetime) -> list[Ticket]:
+    changed = await conn.execute(
+        "UPDATE matches SET state='returned', updated_at=%s WHERE id=%s AND state='connected'",
+        (now, pair["id"]),
+    )
+    if not changed.rowcount:
+        return []
+    return await _close_tickets(conn, [pair["lost_id"], pair["found_id"]], "returned", now)
 
 
 async def _get_match(
@@ -446,7 +467,8 @@ class _TicketService:
                               to_jsonb(f) AS found_ticket
                    FROM matches m JOIN tickets l ON l.id=m.lost_id
                                   JOIN tickets f ON f.id=m.found_id
-                   WHERE l.moderation IN ('visible','masked') AND f.moderation IN ('visible','masked')
+                   WHERE (m.state='connected' OR (l.moderation IN ('visible','masked')
+                          AND f.moderation IN ('visible','masked')))
                      AND ((l.owner_tg_id=%s AND m.state NOT IN ('rejected_rule','judged_no','void'))
                       OR (f.owner_tg_id=%s AND m.state IN
                           ('claimed','accepted','connected','declined','returned','expired')))
@@ -508,11 +530,10 @@ class _TicketService:
             await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
             ticket = await _get_ticket(conn, ticket_id)
-            ids = [ticket_id]
             now = datetime.now(UTC)
             if actor is not None:
                 pairs = await (await conn.execute(
-                    """SELECT m.id, m.handed_at, m.lost_id, m.found_id, peer.id AS peer_id FROM matches m
+                    """SELECT m.id, m.handed_at, m.lost_id, m.found_id FROM matches m
                        JOIN tickets peer ON peer.id = CASE
                            WHEN m.lost_id=%s THEN m.found_id ELSE m.lost_id END
                        WHERE (m.lost_id=%s OR m.found_id=%s)
@@ -547,12 +568,8 @@ class _TicketService:
                         return []
                     if actor.tg_id != lost.owner_tg_id or not pair["handed_at"]:
                         raise Conflict("Wait for the finder to hand over the item.")
-                    await conn.execute(
-                        "UPDATE matches SET state='returned', updated_at=%s WHERE id=%s",
-                        (now, pair["id"]),
-                    )
-                    ids.append(pair["peer_id"])
-            return await _close_tickets(conn, ids, reason, now)
+                    return await confirm_return(conn, pair, now)
+            return await _close_tickets(conn, [ticket_id], reason, now)
 
     async def dispute(self, actor: Actor, match_id: UUID) -> None:
         async with self.pool.connection() as conn, conn.transaction():
@@ -692,6 +709,15 @@ class _TicketService:
     async def run_timeouts(self, now: datetime) -> int:
         async with self.pool.connection() as conn, conn.transaction():
             await _lock_lifecycle(conn)
+            due = await (await conn.execute(
+                """SELECT id,lost_id,found_id FROM matches WHERE state='connected'
+                   AND disputed_at IS NULL AND handed_at <= %s FOR UPDATE""",
+                (now - timedelta(days=self.limits.receipt_confirm_days),),
+            )).fetchall()
+            confirmed = 0
+            for pair in due:
+                if await confirm_return(conn, pair, now):
+                    confirmed += 1
             stale = await (await conn.execute(
                 """UPDATE tickets SET status='stale_check', stale_since=%s, updated_at=%s
                    WHERE status='open' AND shelf IS NULL AND NOT EXISTS (
@@ -708,11 +734,13 @@ class _TicketService:
                         f"still_looking:{ticket['id']}:{now.isoformat()}",
                     )
             expired = await (await conn.execute(
-                "SELECT id FROM tickets WHERE status='stale_check' AND stale_since <= %s",
+                """SELECT id FROM tickets WHERE status='stale_check' AND stale_since <= %s
+                   AND NOT EXISTS (SELECT 1 FROM matches WHERE state='connected'
+                       AND handed_at IS NOT NULL AND tickets.id IN (lost_id,found_id))""",
                 (now - timedelta(days=self.limits.stale_answer_days),),
             )).fetchall()
             closed = await _close_tickets(conn, [row["id"] for row in expired], "expired", now)
-            return len(stale) + len(closed) + await self._claim_timeouts(conn, now)
+            return confirmed + len(stale) + len(closed) + await self._claim_timeouts(conn, now)
 
     async def _claim_timeouts(self, conn: AsyncConnection, now: datetime) -> int:
         reminded = await (await conn.execute(
