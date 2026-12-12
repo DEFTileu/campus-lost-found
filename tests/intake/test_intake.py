@@ -3,7 +3,7 @@ import hashlib
 import hmac
 import json
 import os
-from datetime import datetime
+from datetime import date, datetime
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -393,6 +393,59 @@ def test_relative_date_inside_phrase(phrase, days):
     fields = DraftFields(date_from=date(2026, 11, 30), date_to=date(2026, 12, 6), date_status="range")
     set_dates(fields, phrase, date(2026, 12, 9))
     assert fields.date_from == fields.date_to == date(2026, 12, 9) - timedelta(days=days)
+
+
+@pytest.mark.parametrize(("phrase", "expected"), [
+    ("кажись в сду лайфе потерял в 14:00", date(2026, 12, 9)),
+    ("вчера в 14:00", date(2026, 12, 8)),
+    ("lost it this morning", date(2026, 12, 9)),
+])
+def test_clock_time_without_a_date_means_today(phrase, expected):
+    from lostfound.intake.fields import set_dates
+
+    fields = DraftFields()
+    set_dates(fields, phrase, date(2026, 12, 9))
+    assert fields.date_from == fields.date_to == expected
+
+
+def test_clock_time_keeps_a_date_the_model_found():
+    from lostfound.intake.fields import set_dates
+
+    fields = DraftFields(date_from=date(2026, 12, 5), date_to=date(2026, 12, 5), date_status="exact")
+    set_dates(fields, "5 декабря в 14:00", date(2026, 12, 9))
+    assert (fields.date_from, fields.date_to, fields.date_status) == (date(2026, 12, 5), date(2026, 12, 5), "exact")
+
+
+@pytest.mark.parametrize("phrase", [
+    "5 декабря в 14:00", "last Friday at 14:00", "өткен жұмада сағат 14:00-де", "12.11 в 14:00",
+    "99:99", "не помню когда, могу забрать в 14:00",
+])
+def test_clock_time_is_not_today_when_a_date_is_unread_or_unknown(phrase):
+    from lostfound.intake.fields import set_dates
+
+    fields = DraftFields()
+    set_dates(fields, phrase, date(2026, 12, 9))
+    assert fields.date_from is None and fields.date_status in {None, "unknown"}
+
+
+async def test_clock_time_message_skips_the_date_question(build, community):
+    make, llm, _, _ = build
+    text = "похоже я потерял свои наушники помоги найти их кажись в сду лайфе потерял в 14:00"
+    llm.steps = [{"kind": "lost", "item": "наушники", "item_category": "headphones",
+                  "original_lang": "ru", "place_text": "сду лайфе", "date_status": "unknown"}]
+    reply = await make().on_message(Actor(tg_id=61, language_code="en"), text, [])
+    today = datetime.now(ZoneInfo(community.timezone)).date()
+    assert reply.kind == "confirm" and not reply.draft.fields.date_asked
+    assert reply.draft.fields.date_from == reply.draft.fields.date_to == today
+
+
+async def test_explicit_date_the_model_missed_is_asked_not_guessed(build):
+    make, llm, _, _ = build
+    llm.steps = [{"kind": "lost", "item": "наушники", "item_category": "headphones",
+                  "original_lang": "ru", "place_text": "библиотека"}]
+    reply = await make().on_message(Actor(tg_id=62, language_code="ru"),
+                                    "Потерял наушники 5 декабря в 14:00 в библиотеке", [])
+    assert reply.kind == "question" and "Когда" in reply.text
 
 
 async def test_photo_left_undescribed_is_described_on_next_message(build):
