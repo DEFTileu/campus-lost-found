@@ -179,6 +179,9 @@ Object.assign(strings.en, {
 });
 
 const labels = {
+  addReport: ["Заявка","Өтінім","Report"],
+  newReport: ["Новая заявка","Жаңа өтінім","New report"],
+  dismiss: ["Отмена","Бас тарту","Cancel"],
   placeLabel: ["Место","Орын","Place"],
   createdLabel: ["Создана","Құрылған күні","Created"],
   categoryLabel: ["Категория","Санат","Category"],

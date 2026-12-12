@@ -81,6 +81,7 @@ function button(key, action, className) {
 }
 
 const paths = {
+  plus: "M12 4v16M4 12h16",
   home: "M3 4h18v6H3z M3 14h8v6H3z M15 14h6v6h-6z",
   mine: "M8 5H5v16h14V5h-3 M8 3h8v4H8z M9 12h6 M9 16h4",
   admin: "M12 2 3 6v6q1 6 9 10 8-4 9-10V6z M8 12l3 3 5-6",
@@ -236,7 +237,6 @@ function show(next, title) {
   const heading = element("h1", title);
   heading.tabIndex = -1;
   if (next === "start") heading.className = "sr-only";
-  if (next === "feed") heading.append(element("span", "SDU", "stamp"));
   screen.replaceChildren(heading);
   heading.focus({ preventScroll: true });
   notice();
@@ -361,7 +361,7 @@ function showDetail(data, pairs, waiting) {
       if (data.photo_keys.length > 1) frame.append(element("span", (i + 1) + " / " + data.photo_keys.length, "caption"));
       gallery.append(frame);
     });
-    screen.append(gallery);
+    line.before(gallery);
   }
   const facts = element("dl", null, "ticket-facts glass");
   function fact(symbol, label, value) {
@@ -429,15 +429,38 @@ function card(data, status) {
   return entry;
 }
 
+function reportChooser() {
+  const sheet = element("dialog", null, "chooser");
+  sheet.setAttribute("aria-label", t("newReport"));
+  sheet.append(element("h2", t("newReport")));
+  for (const kind of ["lost", "found"]) {
+    const choice = button(kind, () => {
+      sheet.close();
+      startForm(kind);
+    }, "report");
+    choice.prepend(icon(kind === "lost" ? "search" : "found"));
+    choice.append(icon("next"));
+    sheet.append(choice);
+  }
+  sheet.append(button("dismiss", () => sheet.close(), "quiet"));
+  sheet.onclose = () => {
+    if (view === "feed" && !sheet.open) nativeBack?.hide();
+  };
+  return sheet;
+}
+
 function showFeed() {
   show("feed", t("title"));
-  const reports = element("div", null, "report-options");
-  reports.append(
-    button("lost", () => startForm("lost"), "report"),
-    button("found", () => startForm("found"), "report"),
-  );
-  reports.firstChild.prepend(icon("search"));
-  reports.lastChild.prepend(icon("found"));
+  const header = element("header", null, "feed-header");
+  const sheet = reportChooser();
+  const add = button("addReport", () => {
+    sheet.showModal();
+    nativeBack?.show();
+  }, "create");
+  add.setAttribute("aria-haspopup", "dialog");
+  add.setAttribute("aria-label", t("newReport"));
+  add.prepend(icon("plus"));
+  header.append(screen.querySelector("h1"), add);
   const tabs = element("div", null, "tabs");
   const list = element("section", null, "flow");
   list.setAttribute("aria-label", t("home"));
@@ -450,7 +473,7 @@ function showFeed() {
   let query = "";
   const search = searchBox("search", (value) => { query = value; load(feedKind); });
   list.classList.add("listings");
-  screen.append(search, reports, tabs, list);
+  screen.append(header, search, tabs, list, sheet);
 
   async function load(kind, offset = 0) {
     feedKind = kind;
@@ -1126,6 +1149,8 @@ async function showAdmin(tab = "queue") {
 }
 
 function back() {
+  const sheet = screen.querySelector("dialog[open]");
+  if (sheet) return sheet.close();
   if (busy) return;
   if (view === "confirm") drawForm();
   else if (view === "match") showMine();
