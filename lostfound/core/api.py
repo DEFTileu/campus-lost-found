@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, field_validator
 
 from ..domain import (
     Actor,
@@ -122,8 +122,9 @@ async def me(actor: ActorDep, services: ServicesDep) -> dict:
 async def feed(
     _actor: ActorDep, services: ServicesDep, kind: Kind | None = None,
     before: AwareDatetime | None = None, limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    q: Annotated[str, Query(max_length=120)] = "", offset: Annotated[int, Query(ge=0)] = 0,
 ) -> list[PublicCard]:
-    return await _call(services.tickets.feed(kind, before, limit))
+    return await _call(services.tickets.feed(kind, before, limit, q.strip(), offset))
 
 
 @router.get("/tickets")
@@ -209,6 +210,12 @@ async def respond_claim(
     return {}
 
 
+@router.post("/matches/{match_id}/dispute")
+async def dispute(match_id: UUID, actor: ActorDep, services: ServicesDep):
+    await _call(services.tickets.dispute(actor, match_id))
+    return {}
+
+
 @router.get("/photos/{key}")
 async def photo(key: str, actor: ActorDep, services: ServicesDep) -> Response:
     if not valid_photo_key(key):
@@ -217,13 +224,15 @@ async def photo(key: str, actor: ActorDep, services: ServicesDep) -> Response:
         row = await (await conn.execute(
             """SELECT bool_or(allowed) AS allowed FROM (
                    SELECT COALESCE(owner_tg_id=%s, false)
-                          OR (status='open' AND item_category <> 'id_card') AS allowed
+                          OR %s
+                          OR (status='open' AND moderation='visible' AND item_category <> 'id_card'
+                              AND (source='channel' OR channel_message_id IS NOT NULL)) AS allowed
                    FROM tickets WHERE %s = ANY(photo_keys)
                    UNION ALL
                    SELECT COALESCE(owner_tg_id=%s, false) AS allowed FROM drafts
                    WHERE expires_at > now() AND (body->'photo_keys') ? %s
                ) refs""",
-            (actor.tg_id, key, actor.tg_id, key),
+            (actor.tg_id, actor.tg_id in services.settings.admin_ids, key, actor.tg_id, key),
         )).fetchone()
     if row["allowed"] is None:
         raise HTTPException(404, "Photo not found.")
@@ -253,3 +262,67 @@ async def admin_logs(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[dict]:
     return await admin.logs(services.pool, before=before, limit=limit, action=action, actor_tg_id=actor)
+
+
+class DeskCommand(BaseModel):
+    version: int = Field(ge=1)
+    action: Literal["visible", "masked", "hidden", "receive", "release", "resolve"]
+    resolution: Literal["returned", "undo"] | None = None
+    match_id: UUID | None = None
+    handed_at: AwareDatetime | None = None
+    disputed_at: AwareDatetime | None = None
+    reason: str = Field(default="", max_length=300)
+    shelf: str = Field(default="", max_length=60)
+    previous_shelf: str | None = None
+
+
+class Announcement(BaseModel):
+    id: UUID
+    target: Literal["users", "channel"]
+    text: str = Field(min_length=1, max_length=4000)
+    confirmed: Literal[True]
+
+    @field_validator("text")
+    @classmethod
+    def telegram_length(cls, text: str) -> str:
+        if len(text.encode("utf-16-le")) > 8000:
+            raise ValueError("Broadcast exceeds 4000 UTF-16 units.")
+        return text
+
+
+@router.get("/admin/work")
+async def work(
+    _: AdminDep, services: ServicesDep, section: Literal["queue", "records", "desk"],
+    include_closed: bool = False,
+    q: Annotated[str, Query(max_length=120)] = "", offset: Annotated[int, Query(ge=0)] = 0,
+):
+    return await admin.workspace(services.pool, section, q, offset, include_closed)
+
+
+@router.get("/admin/tickets/{ticket_id}")
+async def inspect_ticket(ticket_id: UUID, _: AdminDep, services: ServicesDep):
+    ticket = await services.tickets.get_ticket(ticket_id)
+    if ticket is None:
+        raise HTTPException(404)
+    return ticket.model_dump(include={"original_text", "photo_keys", "item_category", "version"})
+
+
+@router.post("/admin/tickets/{ticket_id}")
+async def manage_ticket(ticket_id: UUID, body: DeskCommand, actor: AdminDep, services: ServicesDep):
+    await _call(admin.manage(services.pool, actor, ticket_id, body))
+    return {}
+
+
+@router.get("/admin/access")
+async def access(_: AdminDep, services: ServicesDep):
+    async with services.pool.connection() as conn:
+        row = await (await conn.execute(
+            "SELECT count(*) AS audience FROM users WHERE bot_reachable AND tg_id>0"
+        )).fetchone()
+    return {**row, "admins": sorted(services.settings.admin_ids),
+            "channel": services.settings.telegram_channel_id}
+
+
+@router.post("/admin/broadcast")
+async def broadcast(body: Announcement, actor: AdminDep, services: ServicesDep):
+    return await _call(admin.broadcast(services.pool, actor, body, services.settings.telegram_channel_id))

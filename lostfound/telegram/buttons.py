@@ -4,7 +4,7 @@ from uuid import UUID
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 _VERSIONED = {"d:s", "d:f", "p:0", "p:1"}
-_UNVERSIONED = {"m:c", "m:a", "m:d", "t:r", "t:R", "t:y", "t:n", "t:x"}
+_UNVERSIONED = {"m:n", "m:c", "m:a", "m:d", "t:r", "t:R", "t:y", "t:n", "t:x"}
 _HEX = re.compile(r"[0-9a-fA-F]{32}")
 
 

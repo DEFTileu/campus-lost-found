@@ -44,7 +44,7 @@ class FakeTickets:
     async def my_tickets(self, actor):
         return MyTickets(tickets=[], matches=[], incoming_claims=[])
 
-    async def feed(self, kind, before, limit):
+    async def feed(self, kind, before, limit, q="", offset=0):
         self.feed_args = kind, before, limit
         return []
 
@@ -180,7 +180,7 @@ async def test_photo_access_for_owner_open_ticket_and_document(pool, community, 
     public_ticket = None
     for key, category in [(public, "clothing"), (document, "id_card"), (pending, "clothing")]:
         saved, token = await tickets.save_draft(Draft(
-            id=uuid4(), owner_tg_id=actor.tg_id, channel="miniapp", photo_keys=[key],
+            id=uuid4(), owner_tg_id=actor.tg_id, channel="miniapp", photo_keys=[key], photo_description="A hat",
             fields=DraftFields(kind="found", item="item", item_category=category),
         ))
         if key != pending:
@@ -198,6 +198,8 @@ async def test_photo_access_for_owner_open_ticket_and_document(pool, community, 
             assert result.content.startswith(b"\xff\xd8")
 
         guest = headers(20)
+        assert (await client.get(f"/api/photos/{public}", headers=guest)).status_code == 403
+        await tickets.set_channel_message(public_ticket.id, 123)
         assert (await client.get(f"/api/photos/{public}", headers=guest)).status_code == 200
         assert (await client.get(f"/api/photos/{document}", headers=guest)).status_code == 403
         assert (await client.get(f"/api/photos/{pending}", headers=guest)).status_code == 403

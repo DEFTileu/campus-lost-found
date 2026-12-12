@@ -24,7 +24,8 @@ const placeLabel = (place) => {
 };
 let view;
 let form;
-let feedKind = "lost";
+let feedKind = "found";
+const drafts = new Map();
 let feedRequest = 0;
 let busy = false;
 let primary;
@@ -37,6 +38,41 @@ function element(tag, text, className) {
   return node;
 }
 
+function skeleton(kind) {
+  const root = element("div");
+  root.setAttribute("aria-busy", "true");
+  const shapes = element("div", null, "skeleton flow");
+  shapes.setAttribute("aria-hidden", "true");
+  root.append(element("span", t("loading"), "sr-only"), shapes);
+
+  function group(className, ...parts) {
+    const box = element("div", null, className);
+    for (const part of parts) box.append(element("div", null, `placeholder ${part}`));
+    return box;
+  }
+
+  if (kind === "stats") {
+    const tiles = element("div", null, "tiles");
+    for (let i = 0; i < 6; i++) tiles.append(group("tile flow", "number", "short"));
+    const bars = group("card flow", "heading");
+    for (let i = 0; i < 4; i++) bars.append(group("bar-row", "short", "track", "value"));
+    shapes.append(tiles, bars);
+  } else if (kind === "logs") {
+    for (let i = 0; i < 5; i++) shapes.append(group("log-row", "heading", "short"));
+  } else {
+    if (kind === "start") {
+      shapes.append(group("report-options", "action", "action"), group("tabs", "tab", "tab"));
+    }
+    for (let i = 0; i < 3; i++) {
+      const card = element("div", null, "card");
+      if (i === 0) card.append(element("div", null, "placeholder cover"));
+      card.append(group("flow", "heading", "tag", "line", "short"));
+      shapes.append(card);
+    }
+  }
+  return root;
+}
+
 function button(key, action, className) {
   const node = element("button", t(key), className);
   node.type = "button";
@@ -44,16 +80,64 @@ function button(key, action, className) {
   return node;
 }
 
+const paths = {
+  home: "M3 4h18v6H3z M3 14h8v6H3z M15 14h6v6h-6z",
+  mine: "M8 5H5v16h14V5h-3 M8 3h8v4H8z M9 12h6 M9 16h4",
+  admin: "M12 2 3 6v6q1 6 9 10 8-4 9-10V6z M8 12l3 3 5-6",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6",
+  found: "M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10 M8 4.5l9 5",
+  pin: "M20 10q0 5-8 12-8-7-8-12a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  next: "M9 6l6 6-6 6",
+  broadcast: "M3 10h5l12-6v16L8 14H3z M6 14l2 6h3l-2-6",
+  analytics: "M4 20V9 M12 20V3 M20 20V13",
+  headphones: "M3 15V11a9 9 0 0 1 18 0v4 M3 13h5v8H5q-2 0-2-3z M21 13h-5v8h3q2 0 2-3z",
+  bag: "M9 6V3h6v3 M4 11q0-5 5-5h6q5 0 5 5v10H4z M8 21v-7h8v7 M8 10h8",
+  keys: "M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3z M16 7h.1",
+  id_card: "M2 5h20v14H2z M6 10h3v4H6z M13 10h5 M13 14h3",
+  phone: "M6 2h12v20H6z M11 18h2",
+  bottle: "M9 3h6v5l3 4v9H6v-9l3-4z M9 6h6 M7 14h10",
+  clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2",
+};
+
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", Object.hasOwn(paths, name) ? paths[name] : paths.found);
+  svg.append(path);
+  return svg;
+}
+
+function searchBox(key, update) {
+  const box = element("label", null, "search");
+  const input = element("input");
+  input.type = "search";
+  input.maxLength = 120;
+  input.placeholder = t(key);
+  input.setAttribute("aria-label", t(key));
+  let timer;
+  input.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (box.isConnected) update(input.value.trim()); }, 230);
+  };
+  box.append(icon("search"), input);
+  return box;
+}
+
 function localizeShell() {
   document.documentElement.lang = language;
   home.textContent = t("home");
   mine.textContent = t("mine");
   adminNav.textContent = t("admin");
+  for (const nav of [home, mine, adminNav]) nav.prepend(icon(nav.id));
   fallbackBack.textContent = t("back");
 }
 
-// The app has one night palette of its own, so Telegram's chrome is painted to match it.
+// Follow Telegram's light or dark theme (the system one outside Telegram) and paint its chrome to match.
 function paintTelegram() {
+  const light = telegram?.colorScheme ? telegram.colorScheme === "light" : matchMedia("(prefers-color-scheme: light)").matches;
+  document.documentElement.dataset.theme = light ? "light" : "dark";
   const style = getComputedStyle(document.documentElement);
   const color = (name) => style.getPropertyValue(name).trim();
   if (telegram?.isVersionAtLeast?.("6.1")) {
@@ -138,8 +222,11 @@ function show(next, title) {
   if (next === "admin") adminNav.setAttribute("aria-current", "page");
   if (next === "feed") home.setAttribute("aria-current", "page");
   if (next === "mine" || next === "match") mine.setAttribute("aria-current", "page");
+  screen.dataset.view = next;
   const heading = element("h1", title);
   heading.tabIndex = -1;
+  if (next === "start") heading.className = "sr-only";
+  if (next === "feed") heading.prepend(element("span", "SDU", "stamp"));
   screen.replaceChildren(heading);
   heading.focus({ preventScroll: true });
   notice();
@@ -176,10 +263,10 @@ function dateRange(data) {
 }
 
 // Photos need the Mini App credentials, so they load as blobs instead of a plain <img src>.
-function photo(key) {
+function photo(key, label = t("photo")) {
   const frame = element("div", null, "photo");
   const image = element("img");
-  image.alt = t("photo");
+  image.alt = label;
   frame.append(image);
   request(`/api/photos/${encodeURIComponent(key)}`)
     .then((response) => response.blob())
@@ -196,17 +283,24 @@ function card(data, status) {
   const entry = element("article", null, "card");
   const cover = data.photo_keys?.[0];
   const title = element("div", null, "card-title");
-  title.append(element("h3", data.item));
+  const name = data.item === "🔒" ? t("safeTitle") : data.item;
+  title.append(element("h3", name));
   const metadata = [placeLabel(data.place_text), dateRange(data), data.has_photo && !cover ? t("withPhoto") : ""]
     .filter(Boolean).join(" · ");
   if (metadata) title.append(element("p", metadata, "chip"));
   if (cover) {
-    const figure = photo(cover);
+    const figure = photo(cover, name);
     figure.classList.add("cover");
     figure.append(title);
     entry.append(figure);
   } else {
     entry.append(title);
+    if (!status) {
+      entry.classList.add("plain");
+      const mark = element("div", null, "item-mark");
+      mark.append(icon(data.item_category));
+      entry.prepend(mark);
+    }
   }
   if (status) entry.append(element("span", t(status) || status, `pill ${status}`));
   if (data.original_text && data.original_text !== data.item) {
@@ -222,6 +316,8 @@ function showFeed() {
     button("lost", () => startForm("lost"), "report"),
     button("found", () => startForm("found"), "report"),
   );
+  reports.firstChild.prepend(icon("search"));
+  reports.lastChild.prepend(icon("found"));
   const tabs = element("div", null, "tabs");
   const list = element("section", null, "flow");
   list.setAttribute("aria-label", t("home"));
@@ -230,23 +326,33 @@ function showFeed() {
     lost: button("lostTab", () => load("lost")),
     found: button("foundTab", () => load("found")),
   };
-  tabs.append(choices.lost, choices.found);
-  screen.append(reports, tabs, list);
+  tabs.append(choices.found, choices.lost);
+  let query = "";
+  const search = searchBox("search", (value) => { query = value; load(feedKind); });
+  screen.append(reports, search, tabs, list);
 
-  async function load(kind) {
+  async function load(kind, offset = 0) {
     feedKind = kind;
     for (const [key, choice] of Object.entries(choices)) {
       choice.setAttribute("aria-pressed", String(key === kind));
     }
     const id = ++feedRequest;
-    list.replaceChildren(element("p", t("loading"), "empty"));
+    if (!offset) list.replaceChildren(skeleton("cards"));
     try {
-      const cards = await api(`/api/feed?kind=${kind}&limit=20`);
+      const params = new URLSearchParams({kind, q: query, offset, limit: 21});
+      const cards = await api(`/api/feed?${params}`);
       if (id !== feedRequest || !list.isConnected) return;
-      const message = t(kind === "lost" ? "emptyLost" : "emptyFound");
-      list.replaceChildren(...(cards.length ? cards.map((entry) => card(entry)) : [
-        element("p", message, "empty"),
-      ]));
+      if (!offset) list.replaceChildren();
+      list.querySelector(".more")?.remove();
+      for (const item of cards.slice(0, 20)) list.append(card(item));
+      if (cards.length > 20) list.append(button("more", () => load(kind, offset + 20), "quiet more"));
+      if (!list.children.length) {
+        list.append(element("p", t(query ? "noResults" : kind === "lost" ? "emptyLost" : "emptyFound"), "empty"));
+        if (query) list.append(button("clearSearch", () => {
+          search.querySelector("input").value = query = "";
+          load(kind);
+        }, "quiet"));
+      }
     } catch (error) {
       if (id === feedRequest && list.isConnected) failure(list, error, () => load(kind));
     }
@@ -256,7 +362,8 @@ function showFeed() {
 }
 
 function startForm(kind) {
-  form = { kind, files: [], publish: me.community.channel?.publish_by_default ?? true };
+  form = drafts.get(kind) || { kind, files: [], publish: me.community.channel?.publish_by_default ?? true };
+  drafts.set(kind, form);
   drawForm();
 }
 
@@ -320,7 +427,7 @@ function drawForm() {
       image.src = url;
       const remove = element("button", "×", "remove");
       remove.type = "button";
-      remove.setAttribute("aria-label", t("removePhoto"));
+      remove.setAttribute("aria-label", t("removePhoto") + " " + (index + 1));
       remove.addEventListener("click", () => {
         form.files.splice(index, 1);
         updatePhotos();
@@ -353,6 +460,12 @@ function drawForm() {
   const submit = button("preview", null, "primary");
   submit.type = "submit";
   editor.append(photoBlock, description, places, suggestions, dateFields, publication, submit);
+  photoBlock.append(element("p", t("privacy"), "hint"));
+  place.enterKeyHint = "done";
+  editor.addEventListener("input", () => {
+    Object.assign(form, {text: text.value, place: place.value, from: from.value, to: to.value, publish: publish.checked});
+    to.setCustomValidity("");
+  });
   screen.append(editor);
   setPrimary("preview", () => editor.requestSubmit());
 
@@ -365,7 +478,8 @@ function drawForm() {
       return;
     }
     if (from.value && to.value && from.value > to.value) {
-      notice(t("dateOrder"), true);
+      to.setCustomValidity(t("dateOrder"));
+      to.reportValidity();
       to.focus();
       return;
     }
@@ -396,7 +510,7 @@ function drawForm() {
 function addPhotos(container, keys) {
   if (!keys?.length) return;
   const gallery = element("div", null, "photos");
-  gallery.append(...keys.map(photo));
+  gallery.append(...keys.map((key, index) => photo(key, t("photo") + " " + (index + 1))));
   container.append(gallery);
 }
 
@@ -418,7 +532,7 @@ function showConfirmation(reply) {
     fact.append(element("span", t(key)), element("b", value || t("unknown")));
     facts.append(fact);
   }
-  screen.append(facts);
+  screen.append(facts, element("p", t(draft.publish_to_channel ? "both" : "feedOnly"), "hint"));
   if (fields.conflicts?.length) {
     const warning = element("section", null, "conflicts");
     const list = element("ul");
@@ -432,6 +546,7 @@ function showConfirmation(reply) {
       version: draft.version, confirm_token: reply.confirm_token,
     });
     if (result.kind !== "saved") throw new Error(result.text || t("error"));
+    drafts.delete(form.kind);
     form = undefined;
     await showMine();
     notice(t("saved"));
@@ -473,20 +588,26 @@ function actionRow(container, ...buttons) {
   container.append(row);
 }
 
-function ticketCard(ticket) {
+function ticketCard(ticket, waiting) {
   const entry = card(ticket, ticket.status);
   const path = `/api/tickets/${encodeURIComponent(ticket.id)}`;
   if (ticket.status !== "closed") {
-    const actions = [button("returned", () => confirmReturn(
-      ticketAction(`${path}/close`, { reason: "returned", confirmed: true }),
-    ))];
+    const actions = [];
+    if (ticket.moderation && ticket.moderation !== "visible") {
+      entry.append(element("p", t(ticket.moderation), "note"));
+    }
+    if (ticket.shelf) entry.append(element("p", t("stored"), "note"));
+    else if (waiting) entry.append(element("p", t("receipt"), "note"));
+    else if (ticket.status === "open") actions.push(button("ownClose", () => {
+      if (window.confirm(t("ownClose") + "?")) ticketAction(`${path}/close`, {reason:"owner_closed",confirmed:true})();
+    }, "quiet"));
     if (ticket.status === "stale_check") {
       actions.push(
         button("keepLooking", ticketAction(`${path}/still-looking`, { yes: true })),
         button("stopLooking", ticketAction(`${path}/still-looking`, { yes: false })),
       );
     }
-    actionRow(entry, ...actions);
+    if (actions.length) actionRow(entry, ...actions);
   }
   return entry;
 }
@@ -499,7 +620,11 @@ function matchCard([match, other], incoming, currentID, own) {
   entry.classList.add("match");
   if (mine && theirs) {
     const pair = element("div", null, "pair");
-    pair.append(photo(mine), photo(theirs));
+    for (const [key, label] of [[mine, "yours"], [theirs, "other"]]) {
+      const figure = photo(key, t(label));
+      figure.append(element("span", t(label), "caption"));
+      pair.append(figure);
+    }
     entry.prepend(pair);
   }
   const path = `/api/matches/${encodeURIComponent(match.id)}`;
@@ -513,7 +638,21 @@ function matchCard([match, other], incoming, currentID, own) {
       button("decline", ticketAction(`${path}/respond`, { accept: false }, currentID)),
     );
   }
-  if (["accepted", "connected"].includes(match.state)) {
+  if (match.state === "connected" && own) {
+    if (match.disputed_at) entry.append(element("p", t("disputed"), "note"));
+    const canAct = incoming ? !match.handed_at && !own.shelf : Boolean(match.handed_at);
+    if (canAct) {
+      actionRow(entry, button(incoming ? "handed" : "received", () => confirmReturn(
+        ticketAction(`/api/tickets/${own.id}/close`, { reason:"returned", confirmed:true }, currentID),
+      ), "claim"));
+      if (!incoming && !match.disputed_at) {
+        actionRow(entry, button("dispute", ticketAction(`${path}/dispute`, {}, currentID, "disputed"), "quiet"));
+      }
+    } else {
+      entry.append(element("p", t(own.shelf ? "stored" : incoming ? "receipt" : "waitFinder"), "note"));
+    }
+  }
+  if (match.state === "accepted") {
     entry.append(element("p", t("contactBot"), "hint"));
   }
   return entry;
@@ -524,7 +663,7 @@ async function showMine(matchID = "") {
   show(matchID ? "match" : "mine", t(matchID ? "match" : "mine"));
   const panel = element("section", null, "flow");
   panel.setAttribute("aria-live", "polite");
-  panel.append(element("p", t("loading"), "empty"));
+  panel.append(skeleton("cards"));
   screen.append(panel);
   try {
     const { tickets, matches, incoming_claims: incoming } = await api("/api/tickets");
@@ -541,13 +680,13 @@ async function showMine(matchID = "") {
       return;
     }
     if (!tickets.length) panel.append(element("p", t("emptyMine"), "empty"));
-    panel.append(...tickets.map(ticketCard));
-    if (matches.length) {
-      panel.append(element("h2", t("matches")), ...matches.map((pair) => outgoing(pair)));
-    }
-    if (incoming.length) {
-      panel.append(element("h2", t("incoming")), ...incoming.map((pair) => claimed(pair)));
-    }
+    const active = incoming.filter(([m]) => ["claimed","connected","accepted"].includes(m.state));
+    if (active.length) panel.append(element("h2", t("incoming") + " · " + active.length), ...active.map(pair => claimed(pair)));
+    if (matches.length) panel.append(element("h2", t("matches")), ...matches.map(pair => outgoing(pair)));
+    if (tickets.length) panel.append(element("h2", t("records")), ...tickets.map(ticket => ticketCard(ticket, [...incoming, ...matches].some(([m]) =>
+      m.state === "connected" && m.handed_at && [m.lost_id, m.found_id].includes(ticket.id)))));
+    const history = incoming.filter(pair => !active.includes(pair));
+    if (history.length) panel.append(element("h2", t("journal")), ...history.map(pair => claimed(pair)));
   } catch (error) {
     if (id === ticketRequest && panel.isConnected) failure(panel, error, () => showMine(matchID));
   }
@@ -655,7 +794,7 @@ function logRow(entry) {
   const who = entry.actor_tg_id ? `#${entry.actor_tg_id}` : t("system");
   const d = entry.details || {};
   const extra = [d.item, d.kind && t(d.kind === "lost" ? "lostTab" : "foundTab"), d.template, d.reason && (t(d.reason) || d.reason),
-    d.consumer, d.error].filter(Boolean).join(" · ");
+    d.consumer, d.error, d.message_id && entry.action === "system.channel_manual" && "#" + d.message_id].filter(Boolean).join(" · ");
   row.append(element("b", logLabel(entry.action)), element("span", `${when} · ${who}`, "meta"));
   if (extra) row.append(element("span", extra, "meta"));
   return row;
@@ -669,7 +808,7 @@ async function drawLogs(panel, filter = "", before = null, list = null) {
   if (!list) {
     const select = element("select", null, "filter");
     select.setAttribute("aria-label", t("logFilter"));
-    for (const value of ["", "ticket", "match", "message", "user", "system"]) {
+    for (const value of ["", "admin", "ticket", "match", "message", "user", "system"]) {
       const option = element("option", t(value ? `log_${value}` : "logAll"));
       option.value = value;
       option.selected = value === filter;
@@ -688,25 +827,173 @@ async function drawLogs(panel, filter = "", before = null, list = null) {
   }
 }
 
-async function showAdmin(tab = "stats") {
+function workRow(row, refresh) {
+  const entry = element("details", null, "work");
+  const summary = element("summary");
+  const reason = row.status === "closed" ? "closed" : row.moderation === "pending" ? "pending" : row.attention ||
+    (row.status === "stale_check" ? "stale_check" : row.shelf ? "stored" : row.moderation);
+  const mark = element("span", null, "item-mark " + reason);
+  mark.append(icon(reason === "pending" ? "admin" : row.attention || reason === "stale_check" ? "clock" : "found"));
+  const info = element("div");
+  info.append(element("span", t(reason), "reason"), element("h3", row.item),
+    element("span", [row.shelf || placeLabel(row.place_text), "#" + row.id.slice(0, 8)].filter(Boolean).join(" · "), "meta"));
+  summary.append(mark, info, icon("next"));
+  const body = element("div", null, "flow work-body");
+  const path = "/api/admin/tickets/" + row.id;
+  const inspect = button("showOriginal", () => perform(async () => {
+    const detail = await api(path);
+    if (detail.version !== row.version) throw new Error(t("stale"));
+    const original = element("div", null, "flow");
+    original.append(element("p", detail.original_text || row.item));
+    addPhotos(original, detail.photo_keys);
+    inspect.replaceWith(original);
+  }), "quiet");
+  body.append(element("p", [t(row.kind === "found" ? "foundTab" : "lostTab"),
+    dateText(row.created_at.slice(0, 10)), t(row.moderation)].join(" · "), "meta"), inspect);
+  if (row.source === "channel" && !row.channel_message_id) body.append(element("p", t("manualPost"), "hint"));
+  const command = (label, action, resolution) => button(label, () => {
+    const walkIn = action === "release" && !row.connected;
+    const value = action === "receive" || walkIn ? input.value.trim() : "";
+    if ((action === "receive" || walkIn) && !value) return input.reportValidity();
+    if (!window.confirm(t(label) + "?\n" + row.item + (value ? "\n" + value : ""))) return;
+    perform(async () => {
+      await api(path, {action, version: row.version, previous_shelf: row.shelf,
+        shelf: action === "receive" ? value : "", reason: walkIn ? value : "",
+        ...(resolution ? {...row.handover, resolution} : {})});
+      await refresh();
+      notice(t("updated"));
+    });
+  }, "task");
+  const options = [];
+  if (row.moderation !== "masked") options.push(command("mask", "masked"));
+  if (row.moderation !== "hidden") options.push(command("hideReport", "hidden"));
+  if (row.moderation !== "visible" && row.item_category !== "id_card") {
+    options.push(command("allow", "visible"));
+  }
+  if (row.moderation === "pending") body.append(element("p", t("maskHint"), "hint"));
+  actionRow(body, ...options);
+  const input = element("input", null, "filter");
+  if (row.handover) {
+    body.append(element("p", t(row.handover.disputed_at ? "disputed" : "receipt"), "hint"));
+    actionRow(body, command("resolveReturn", "resolve", "returned"), command("undoHandover", "resolve", "undo"));
+  } else if (row.kind === "found" && row.status !== "closed" && (!row.shelf || !row.connected)) {
+    const action = row.shelf ? "release" : "receive";
+    input.placeholder = t(row.shelf ? "releaseReason" : "shelf");
+    input.setAttribute("aria-label", input.placeholder);
+    input.required = true;
+    input.pattern = ".*\\S.*";
+    input.maxLength = row.shelf ? 300 : 60;
+    const custody = element("details", null, "custody");
+    custody.append(element("summary", t(action)), input, command(action, action));
+    body.append(custody);
+  } else if (row.shelf && row.status !== "closed") {
+    body.append(row.connected === 1 ? command("release", "release") : element("p", t("needPair"), "hint"));
+  }
+  entry.append(summary, body);
+  return entry;
+}
+
+function drawTools(panel) {
+  for (const [key, next, symbol] of [["broadcast","broadcast","broadcast"],["analytics","stats","analytics"],
+    ["journal","logs","mine"],["admins","admins","admin"]]) {
+    const control = button(key, () => showAdmin(next), "tool");
+    control.prepend(icon(symbol));
+    control.append(icon("next"));
+    panel.append(control);
+  }
+}
+
+function compose(panel, access) {
+  const target = element("select", null, "filter");
+  target.setAttribute("aria-label", t("broadcast"));
+  target.append(new Option(t("audience") + " · " + access.audience, "users"));
+  if (access.channel) target.append(new Option(t("channel") + " · " + access.channel, "channel"));
+  const message = element("textarea");
+  message.maxLength = 4000;
+  message.rows = 6;
+  message.placeholder = t("message");
+  message.setAttribute("aria-label", t("message"));
+  const preview = button("previewSend", () => {
+    if (!message.value.trim()) return message.focus();
+    const payload = {id: crypto.randomUUID(), target: target.value, text: message.value.trim(), confirmed: true};
+    const send = button("send", () => perform(async () => {
+      const result = await api("/api/admin/broadcast", payload);
+      panel.replaceChildren(element("p", t("queued") + (result.duplicate ? "" : " · " + result.queued), "empty"));
+    }), "task");
+    panel.replaceChildren(element("h2", target.selectedOptions[0].textContent),
+      element("p", payload.text, "announcement"));
+    actionRow(panel, button("fix", edit), send);
+  }, "task");
+  function edit() { panel.replaceChildren(target, message, preview); }
+  edit();
+}
+
+async function showAdmin(tab = "queue") {
   const id = ++adminRequest.id;
-  show("admin", t("admin"));
-  const tabs = element("div", null, "tabs");
-  for (const [key, name] of [["stats", "analytics"], ["logs", "journal"]]) {
-    const choice = button(name, () => showAdmin(key));
-    choice.setAttribute("aria-pressed", String(key === tab));
+  show("admin", t("adminTitle"));
+  const tabs = element("div", null, "tabs sections");
+  const names = ["queue", "records", "desk", "tools"];
+  for (const key of names) {
+    const choice = button(key, () => showAdmin(key));
+    choice.setAttribute("aria-pressed", String(key === (names.includes(tab) ? tab : "tools")));
     tabs.append(choice);
   }
   const panel = element("section", null, "flow");
   panel.setAttribute("aria-live", "polite");
-  panel.append(element("p", t("loading"), "empty"));
   screen.append(tabs, panel);
+  let query = "", requestID = 0, includeClosed = false;
+  async function load(offset = 0) {
+    const serial = ++requestID;
+    try {
+      const params = new URLSearchParams({section: tab, q: query, offset});
+      if (includeClosed) params.set("include_closed", "true");
+      const rows = await api("/api/admin/work?" + params);
+      if (serial !== requestID || !panel.isConnected) return;
+      if (!offset) {
+        panel.replaceChildren(element("h2", t(({queue:"attention",desk:"stored",records:"records"})[tab])));
+      }
+      panel.querySelector(".more")?.remove();
+      for (const row of rows.slice(0,40)) panel.append(workRow(row, load));
+      if (rows.length > 40) panel.append(button("more", () => load(offset + 40), "quiet more"));
+      if (!rows.length && !offset) panel.append(element("p", t(query ? "noResults" : tab === "queue" ? "noWork" : "noData"), "empty"));
+      if (tab === "desk" && !offset) panel.append(button("receive", () => showAdmin("records"), "task"));
+    } catch (error) {
+      if (serial === requestID) failure(panel, error, () => load());
+    }
+  }
   try {
-    if (tab === "stats") {
-      const data = await api("/api/admin/stats?days=14");
-      if (id === adminRequest.id && panel.isConnected) drawStats(panel, data);
+    if (names.includes(tab) && tab !== "tools") {
+      if (tab === "records") {
+        const toggle = button("includeClosed", () => {
+          includeClosed = !includeClosed;
+          toggle.setAttribute("aria-pressed", String(includeClosed));
+          toggle.textContent = (includeClosed ? "✓ " : "") + t("includeClosed");
+          load();
+        }, "quiet");
+        toggle.setAttribute("aria-pressed", "false");
+        panel.before(toggle);
+      }
+      panel.before(searchBox("findRecord", value => { query = value; load(); }));
+      panel.append(skeleton("logs"));
+      await load();
+    } else if (tab === "tools") {
+      drawTools(panel);
     } else {
-      await drawLogs(panel);
+      const header = button("back", () => showAdmin("tools"), "quiet");
+      header.textContent = "‹ " + t("tools");
+      panel.before(header);
+      panel.append(skeleton(tab));
+      if (tab === "stats") {
+        const data = await api("/api/admin/stats?days=14");
+        if (id === adminRequest.id && panel.isConnected) drawStats(panel, data);
+      } else if (tab === "logs") {
+        await drawLogs(panel);
+      } else {
+        const access = await api("/api/admin/access");
+        panel.replaceChildren();
+        if (tab === "admins") panel.append(element("h2", t("admins")), ...access.admins.map(n => element("p", "#" + n)));
+        else compose(panel, access);
+      }
     }
   } catch (error) {
     if (id === adminRequest.id && panel.isConnected) failure(panel, error, () => showAdmin(tab));
@@ -730,7 +1017,7 @@ async function start() {
     panel.append(element("p", t("telegramOnly"), "empty"));
     return;
   }
-  panel.append(element("p", t("loading"), "empty"));
+  panel.append(skeleton("start"));
   try {
     me = await api("/api/me");
     const telegramLanguage = languageOf(telegram.initDataUnsafe?.user?.language_code);
@@ -738,7 +1025,6 @@ async function start() {
     if (Object.hasOwn(strings, telegramLanguage)) language = telegramLanguage;
     else if (Object.hasOwn(strings, communityLanguage)) language = communityLanguage;
     localizeShell();
-    document.querySelector("#campus").textContent = me.community.name;
     adminNav.hidden = !me.is_admin;
     const startParam = telegram.initDataUnsafe?.start_param
       || new URLSearchParams(location.search).get("tgWebAppStartParam") || "";
@@ -751,6 +1037,7 @@ async function start() {
 }
 
 paintTelegram();
+telegram?.onEvent?.("themeChanged", paintTelegram);
 telegram?.expand();
 nativeBack?.onClick(back);
 fallbackBack.addEventListener("click", back);

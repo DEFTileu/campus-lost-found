@@ -16,7 +16,8 @@ from psycopg_pool import AsyncConnectionPool
 from lostfound.config import Community, Settings
 from lostfound.contracts import Judge, LLMClient, PhotoStore
 from lostfound.core import outbox
-from lostfound.domain import MatchState, PublicCard, Ticket
+from lostfound.core.service import _public_card
+from lostfound.domain import MatchState, Ticket
 from lostfound.intake import describe_photo
 
 from .judge import VisionJudge
@@ -80,7 +81,7 @@ async def _load(state: _State, runtime: Runtime[_Context]) -> _State:
         return {}
 
     cur = await runtime.context.conn.execute(
-        "SELECT * FROM tickets WHERE id=%s AND status <> 'closed' FOR NO KEY UPDATE",
+        "SELECT * FROM tickets WHERE id=%s AND moderation IN ('visible','masked') AND status <> 'closed' FOR NO KEY UPDATE",
         (event["entity_id"],),
     )
     row = await cur.fetchone()
@@ -116,7 +117,7 @@ async def _search(state: _State, runtime: Runtime[_Context]) -> _State:
     cur = await context.conn.execute(
         """SELECT t.* FROM tickets t
            JOIN ticket_vectors v ON v.ticket_id=t.id AND v.version=t.version
-           WHERE t.kind <> %s AND t.status IN ('open', 'stale_check')
+           WHERE t.kind <> %s AND t.moderation IN ('visible','masked') AND t.status IN ('open', 'stale_check')
              AND (t.owner_tg_id IS NULL OR %s::bigint IS NULL OR t.owner_tg_id <> %s)
              AND v.model=%s
            ORDER BY v.embedding <=> %s::vector, t.id LIMIT %s""",
@@ -185,7 +186,7 @@ async def _notify(state: _State, runtime: Runtime[_Context]) -> _State:
         # A candidate may have changed while the judge was working.
         current = await conn.execute(
             """SELECT channel_message_id FROM tickets
-               WHERE id=%s AND version=%s AND status IN ('open', 'stale_check')
+               WHERE id=%s AND version=%s AND moderation IN ('visible','masked') AND status IN ('open', 'stale_check')
                FOR NO KEY UPDATE""",
             (other.id, other.version),
         )
@@ -219,17 +220,10 @@ async def _notify(state: _State, runtime: Runtime[_Context]) -> _State:
                 continue
             if other.id == found.id:
                 found = found.model_copy(update={"channel_message_id": row["channel_message_id"]})
-            card = PublicCard(
-                ticket_id=found.id, kind=found.kind, item=found.item, item_category=found.item_category,
-                original_text=found.original_text, place_text=found.place_text,
-                date_from=found.date_from, date_to=found.date_to,
-                has_photo=bool(found.photo_keys) and found.item_category != "id_card",
-                channel_message_id=found.channel_message_id,
-                claimable=found.owner_tg_id is not None,
-            )
+            card = _public_card(found)
             payload = {"match_id": str(pair["id"]), "card": card.model_dump(mode="json")}
             channel = context.settings.telegram_channel_id
-            if found.owner_tg_id is None and (url := post_url(channel, found.channel_message_id)):
+            if found.owner_tg_id is None and (url := post_url(channel, card.channel_message_id)):
                 payload["post_url"] = url
             await outbox.send_msg(conn, lost.owner_tg_id, "match_card", payload, dedupe_key)
         await conn.execute("UPDATE matches SET state='notified' WHERE id=%s", (pair["id"],))

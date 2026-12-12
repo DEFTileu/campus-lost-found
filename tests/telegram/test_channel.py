@@ -103,7 +103,8 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert mode == ("photo" if category == "clothing" else "text")
     assert data["chat_id"] == -10012345
     content = data.get("text", data.get("caption"))
-    assert "📍 Library" in content and "🗓 8 декабря" in content
+    assert ("📍 Library" in content) == (category != "id_card")
+    assert "🗓 8 декабря" in content
     assert "@private_user" not in content and "123 45 67" not in content
     if category == "clothing":
         assert "Blue hat." in content
@@ -113,6 +114,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert btn.web_app is None
 
     ticket.status = "closed"
+    ticket.close_reason = "returned"
     ticket.closed_at = datetime(2026, 12, 9, 20, 0, tzinfo=UTC)  # 01:00 on Dec 10 in Almaty
     ticket.photo_keys = []
     async with pool.connection() as conn:
@@ -131,3 +133,82 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
         )).fetchall()
     assert [r["status"] for r in rows] == ["done", "done"]
 
+
+
+@pytest.mark.parametrize("fails", [True, False])
+async def test_old_post_falls_back_to_masked_caption(pool, community, fails):
+    from lostfound.core.service import make_ticket_service
+    from lostfound.telegram.channel import run_channel_consumer
+
+    settings = Settings(telegram_channel_id="-10012345", _env_file=None)
+    tickets = make_ticket_service(pool, community, settings)
+    stop = Event()
+    async with pool.connection() as conn:
+        ticket = (await (await conn.execute("""INSERT INTO tickets(owner_tg_id,source,kind,item,
+            item_category,moderation,channel_message_id,status) VALUES
+            (1,'bot','found','secret','clothing','hidden',91,'closed') RETURNING id""")).fetchone())["id"]
+        await emit(conn, "ticket.updated", ticket, 1)
+
+    class Bot:
+        async def delete_message(self, **kwargs):
+            raise TelegramBadRequest(EditMessageText(text=""), "message can't be deleted")
+
+        async def edit_message_text(self, **kwargs):
+            raise TelegramBadRequest(EditMessageText(text=""), "no text")
+
+        async def edit_message_media(self, **kwargs):
+            raise TelegramBadRequest(EditMessageText(text=""), "cannot replace")
+
+        async def edit_message_caption(self, **kwargs):
+            stop.set()
+            assert "secret" not in kwargs["caption"] and kwargs["reply_markup"] is None
+            if fails:
+                raise TelegramBadRequest(EditMessageText(text=""), "cannot edit")
+
+    await wait_for(run_channel_consumer(pool, Bot(), tickets, None, community, settings, stop), 2)
+    async with pool.connection() as conn:
+        assert (await (await conn.execute(
+            "SELECT status FROM event_deliveries WHERE consumer='channel'")).fetchone())["status"] == "done"
+        assert await (await conn.execute(
+            "SELECT 1 FROM audit_log WHERE action='system.channel_manual' AND entity_id=%s",
+            (ticket,))).fetchone()
+    assert (await tickets.get_ticket(ticket)).channel_message_id == 91
+
+
+@pytest.mark.parametrize("deletable", [True, False])
+async def test_mask_photo_republishes_or_replaces_media(pool, community, deletable):
+    from lostfound.core.service import make_ticket_service
+    from lostfound.telegram.channel import run_channel_consumer
+
+    settings = Settings(telegram_channel_id="-10012345", _env_file=None)
+    tickets = make_ticket_service(pool, community, settings)
+    stop = Event()
+    async with pool.connection() as conn:
+        ticket = (await (await conn.execute("""INSERT INTO tickets(owner_tg_id,source,kind,item,
+            item_category,moderation,channel_message_id,publish_to_channel) VALUES
+            (1,'bot','found','secret','clothing','masked',91,true) RETURNING id""")).fetchone())["id"]
+        await emit(conn, "ticket.updated", ticket, 1)
+
+    class Bot:
+        async def delete_message(self, **kwargs):
+            if not deletable:
+                raise TelegramBadRequest(EditMessageText(text=""), "message can't be deleted")
+
+        async def me(self):
+            return SimpleNamespace(username="test")
+
+        async def send_message(self, **kwargs):
+            assert deletable and "secret" not in kwargs["text"]
+            stop.set()
+            return SimpleNamespace(message_id=92)
+
+        async def edit_message_text(self, **kwargs):
+            raise TelegramBadRequest(EditMessageText(text=""), "no text")
+
+        async def edit_message_media(self, **kwargs):
+            assert kwargs["reply_markup"] is None and "secret" not in kwargs["media"].caption
+            assert kwargs["media"].media.data.startswith(b"\xff\xd8")
+            stop.set()
+
+    await wait_for(run_channel_consumer(pool, Bot(), tickets, None, community, settings, stop), 2)
+    assert (await tickets.get_ticket(ticket)).channel_message_id == (92 if deletable else 91)

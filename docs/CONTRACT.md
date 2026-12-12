@@ -48,7 +48,7 @@
 | `d:s:<draft>:<v>` / `d:f:<draft>:<v>` | «Сохранить» / «Исправить» |
 | `m:c:<match>` | «Это моя» |
 | `m:a:<match>` / `m:d:<match>` | «Поделиться контактом» / «Отклонить» |
-| `t:r:<ticket>` → `t:R:<ticket>` | «Вернулась» → «Да, точно» |
+| `t:r:<ticket>` → `t:R:<ticket>` | Нашедший отмечает передачу, владелец отдельно подтверждает получение |
 | `t:y:<ticket>` / `t:n:<ticket>` | «Ещё ищу» / «Больше не ищу» |
 | `t:x:<ticket>` | «Закрыть» |
 | `p:<0/1>:<draft>:<v>` | галочка «Опубликовать в канале» |
@@ -77,7 +77,7 @@ Deep links из канала: `start=c_<ticket>` («Это моя» под на�
 | Метод | Путь | Тело → ответ |
 |---|---|---|
 | GET | `/api/me` | → `{tg_id, username, language, community: {name, languages, categories, places}}` |
-| GET | `/api/feed?kind=&before=&limit=` | → `[PublicCard]` |
+| GET | `/api/feed?kind=&before=&limit=&q=&offset=` | → `[PublicCard]` |
 | GET | `/api/tickets` | → `MyTickets` |
 | POST | `/api/drafts` | `{kind, text, place_text?, date_from?, date_to?, date_status?, publish_to_channel, photos: [base64]}` → `IntakeReply` (через `IntakeService.prepare_form`) |
 | POST | `/api/drafts/{id}/save` | `{version, confirm_token}` → `IntakeReply` |
@@ -86,9 +86,19 @@ Deep links из канала: `start=c_<ticket>` («Это моя» под на�
 | POST | `/api/tickets/{id}/still-looking` | `{yes}` → `Ticket` |
 | POST | `/api/matches/{id}/claim` | → `{}` |
 | POST | `/api/matches/{id}/respond` | `{accept}` → `{}` |
-| GET | `/api/photos/{key}` | JPEG; только своё фото или фото открытого чужого тикета, кроме `id_card` |
+| GET | `/api/photos/{key}` | Оригинал доступен автору и администратору. Остальным доступно только опубликованное в канале фото открытой заявки со статусом `visible`, кроме `id_card` |
+| POST | `/api/matches/{id}/dispute` | Владелец сообщает, что вещь не получена. Пара остаётся открытой |
+| GET | `/api/admin/work?section=&q=&offset=` | Очередь `queue`, активные заявки `records`, хранение `desk`. До 40 строк и одна строка для проверки продолжения |
+| GET | `/api/admin/tickets/{id}` | Оригинал и версия для проверки |
+| POST | `/api/admin/tickets/{id}` | `{version, action, shelf?, previous_shelf?}`. Действия `visible`, `masked`, `hidden`, `receive`, `release` |
+| GET | `/api/admin/access` | Назначенные администраторы, размер аудитории, канал |
+| POST | `/api/admin/broadcast` | `{id, target, text, confirmed:true}`. UUID защищает от повторной отправки, получатели определяются сервером |
 | GET | `/api/admin/stats?days=` | только `ADMIN_TG_IDS`, иначе 403 → тикеты, категории, по дням, воронка совпадений, возвраты, пользователи, очередь, сообщения, ошибки, `claim_rate` |
 | GET | `/api/admin/logs?before=&action=&actor=&limit=` | только админ → записи `audit_log` по убыванию `id`; `action` — префикс (`ticket`, `match.claimed`) |
+
+Все маршруты `/api/admin/` требуют Telegram ID из `ADMIN_TG_IDS`. Только конфигурация сервера меняет этот список.
+
+Для `reason=returned` нужна одна связанная пара в состоянии `connected`. Отметка нашедшего или выдача из бюро записывает `handed_at` и ставит в очередь запрос владельцу. Только его подтверждение закрывает пару и обе заявки. Оспаривание записывает `disputed_at` и выводит запись в очередь. Кнопка бота для спора использует `m:n:<match>`.
 
 `POST /telegram/webhook` — `telegram.webhook.router`, проверяет `X-Telegram-Bot-Api-Secret-Token`.
 
