@@ -122,6 +122,7 @@ class PublicCard(BaseModel):
 
 
 class Match(BaseModel):
+    contact: str | None = None  # Only in the connected participant's MyTickets response.
     handed_at: datetime | None = None
     disputed_at: datetime | None = None
     id: UUID

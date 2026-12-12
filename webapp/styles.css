@@ -526,3 +526,16 @@ body:has(dialog[open]) { overflow:hidden; }
 
 .match .hint { padding:0 15px 15px; }
 .work:has(.disputed) .reason { color:var(--danger); }
+
+.my-ticket { background:var(--surface); border-radius:var(--radius); }
+.my-ticket .listing > :first-child { width:76px; }
+.my-ticket .reason { display:flex; align-items:center; gap:6px; }
+.my-ticket .reason::before { content:""; flex:none; width:7px; height:7px; background:currentColor; border-radius:50%; }
+.my-ticket :is([data-stage="noMatch"],[data-stage="noClaim"],[data-stage="closed"],[data-stage="expired"]) .reason { color:var(--muted); }
+.my-ticket :is([data-stage="connected"],[data-stage="returned"]) .reason { color:var(--ok); }
+.my-ticket :is([data-stage="disputed"],[data-stage="hidden"]) .reason { color:var(--danger); }
+.contact-row {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  column-gap:8px; margin:0 15px; border-top:1px solid var(--line); font-size:.91rem; color:var(--muted);
+}
+.contact-row a { display:flex; align-items:center; min-height:46px; color:var(--gold); font-weight:650; overflow-wrap:anywhere; }

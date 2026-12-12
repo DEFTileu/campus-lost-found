@@ -311,6 +311,35 @@ function itemName(data) {
   return data.item === "🔒" ? t("safeTitle") : data.item;
 }
 
+function ticketStage(ticket, pairs) {
+  if (ticket.status === "closed") {
+    return ticket.close_reason === "returned" ? "returned" : ticket.close_reason === "expired" ? "expired" : "closed";
+  }
+  const connected = pairs.find(([m]) => m.state === "connected")?.[0];
+  if (connected?.disputed_at) return "disputed";
+  if (connected?.handed_at) return ticket.kind === "lost" ? "confirmReceipt" : "receipt";
+  if (connected) return "connected";
+  if (["pending", "hidden"].includes(ticket.moderation)) return ticket.moderation;
+  if (pairs.some(([m]) => m.state === "accepted")) return "accepted";
+  if (pairs.some(([m]) => m.state === "claimed")) return ticket.kind === "found" ? "claimReview" : "claimed";
+  if (ticket.status === "stale_check") return "stale_check";
+  if (pairs.some(([m]) => ["notified", "silent"].includes(m.state))) return "notified";
+  if (ticket.shelf) return "stored";
+  const latest = pairs[0]?.[0].state;
+  if (latest === "declined") return "claimDeclined";
+  if (latest === "expired") return "claimExpired";
+  return ticket.kind === "found" ? "noClaim" : "noMatch";
+}
+
+function contactRow(contact, incoming) {
+  const row = element("div", null, "contact-row");
+  const link = element("a", contact);
+  if (/^@[A-Za-z0-9_]+$/.test(contact)) link.href = "https://t.me/" + contact.slice(1);
+  else if (/^\+?\d+$/.test(contact)) link.href = "tel:" + contact;
+  row.append(element("span", t(incoming ? "ownerContact" : "finderContact")), link);
+  return row;
+}
+
 function summaryCard(data, pairs = null) {
   const waiting = pairs?.some(([m]) => m.state === "connected" && m.handed_at);
   const name = itemName(data);
@@ -327,13 +356,9 @@ function summaryCard(data, pairs = null) {
   const where = placeLabel(data.place_text);
   const when = dateRange(data);
   if (pairs) {
-    let state = data.status;
-    if (state !== "closed") {
-      if (data.shelf) state = "stored";
-      else if (waiting) state = "receipt";
-      else if (data.moderation && data.moderation !== "visible") state = data.moderation;
-    }
-    copy.append(element("span", t(state), "reason"));
+    const stage = ticketStage(data, pairs);
+    open.dataset.stage = stage;
+    copy.append(element("span", t(stage), "reason"));
   }
   copy.append(element("strong", name));
   if (where) {
@@ -341,7 +366,8 @@ function summaryCard(data, pairs = null) {
     location.prepend(icon("pin"));
     copy.append(location);
   }
-  if (when) copy.append(element("span", when, "when"));
+  const kind = pairs ? t(data.kind === "found" ? "foundItem" : "lostItem") : "";
+  if (kind || when) copy.append(element("span", [kind, when].filter(Boolean).join(" · "), "when"));
   open.append(art, copy, icon("next"));
   return open;
 }
@@ -404,7 +430,7 @@ function showDetail(data, pairs, waiting) {
   fact("clock", "date", dateRange(data));
   if (own) {
     if (data.created_at) fact("mine", "createdLabel", new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(data.created_at)));
-    fact("mine", "statusLabel", t(data.status));
+    fact("mine", "statusLabel", t(ticketStage(data, pairs)));
     if (data.shelf) fact("found", "desk", t("stored"));
     if (data.moderation && data.moderation !== "visible") fact("admin", "publicationLabel", t(data.moderation));
   }
@@ -849,6 +875,7 @@ function matchCard([match, other], incoming, currentID, own) {
     );
   }
   if (match.state === "connected" && own) {
+    if (match.contact) entry.append(contactRow(match.contact, incoming));
     if (match.disputed_at) entry.append(element("p", t("disputed"), "note"));
     const canAct = incoming ? !match.handed_at && !own.shelf : Boolean(match.handed_at);
     if (canAct) {
@@ -890,19 +917,17 @@ async function showMine(matchID = "") {
       return;
     }
     if (!tickets.length) panel.append(element("p", t("emptyMine"), "empty"));
-    const active = incoming.filter(([m]) => ["claimed","connected","accepted"].includes(m.state));
-    if (active.length) panel.append(element("h2", t("incoming") + " · " + active.length), ...active.map(pair => claimed(pair)));
-    if (matches.length) panel.append(element("h2", t("matches")), ...matches.map(pair => outgoing(pair)));
-    if (tickets.length) {
-      panel.append(element("h2", t("records")));
-      for (const ticket of tickets) {
-        const pairs = ticket.kind === "found" ? incoming : matches;
-        panel.append(summaryCard(ticket, pairs.filter(([m]) =>
-          m.lost_id === ticket.id || m.found_id === ticket.id)));
+    for (const ticket of tickets) {
+      const found = ticket.kind === "found";
+      const pairs = (found ? incoming : matches).filter(([m]) =>
+        (found ? m.found_id : m.lost_id) === ticket.id);
+      const entry = element("article", null, "my-ticket");
+      entry.append(summaryCard(ticket, pairs));
+      for (const [match] of pairs) {
+        if (match.state === "connected" && match.contact) entry.append(contactRow(match.contact, found));
       }
+      panel.append(entry);
     }
-    const history = incoming.filter(pair => !active.includes(pair));
-    if (history.length) panel.append(element("h2", t("journal")), ...history.map(pair => claimed(pair)));
   } catch (error) {
     if (id === ticketRequest && panel.isConnected) failure(panel, error, () => showMine(matchID));
   }

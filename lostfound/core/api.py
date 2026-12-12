@@ -128,7 +128,8 @@ async def feed(
 
 
 @router.get("/tickets")
-async def tickets(actor: ActorDep, services: ServicesDep) -> MyTickets:
+async def tickets(actor: ActorDep, services: ServicesDep, response: Response) -> MyTickets:
+    response.headers["Cache-Control"] = "private, no-store"
     return await _call(services.tickets.my_tickets(actor))
 
 

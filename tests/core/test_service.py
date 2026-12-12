@@ -211,6 +211,8 @@ async def test_claim_permissions_contacts_and_return_closes_both(service, pool, 
         await service.share_contact(finder, match, "+77770000000", loser.tg_id)
     with pytest.raises(Forbidden):
         await service.share_contact(stranger, match, "+77770000000", stranger.tg_id)
+    assert (await service.my_tickets(loser)).matches[0][0].contact is None
+    assert (await service.my_tickets(finder)).incoming_claims[0][0].contact is None
     # Telegram contact updates have no match id.
     await service.share_contact(finder, None, "+77770000000", finder.tg_id)
     assert await match_state(pool, match) == "connected"
@@ -221,6 +223,9 @@ async def test_claim_permissions_contacts_and_return_closes_both(service, pool, 
     ]
     assert rows[2]["payload"]["phone"] == "+77770000000"
     assert rows[3]["payload"]["username"] == "lost"
+    assert (await service.my_tickets(loser)).matches[0][0].contact == "+77770000000"
+    assert (await service.my_tickets(finder)).incoming_claims[0][0].contact == "@lost"
+    assert all(not m.contact for m, _ in (await service.my_tickets(stranger)).matches)
     assert await service.close_ticket(finder, lost.id, "returned") == []
     assert await service.close_ticket(finder, found.id, "returned") == []
     assert await match_state(pool, match) == "connected"
@@ -230,6 +235,7 @@ async def test_claim_permissions_contacts_and_return_closes_both(service, pool, 
     assert all(t.status == "closed" and t.close_reason == "returned" for t in closed)
     assert await match_state(pool, match) == "returned"
     assert await service.close_ticket(finder, lost.id, "returned") == []
+    assert (await service.my_tickets(loser)).matches[0][0].contact is None
     assert await match_state(pool, competing) == "void"
     assert (await service.get_ticket(unrelated.id)).status == "open"
     for ticket in closed:

@@ -179,6 +179,14 @@ Object.assign(strings.en, {
 });
 
 const labels = {
+  claimDeclined: ["Отклик отклонён","Өтініш қабылданбады","Claim declined"],
+  claimExpired: ["Срок отклика истёк","Өтініш мерзімі өтті","Claim expired"],
+  noMatch: ["Пока нет совпадений","Әзірге сәйкестік жоқ","No matches yet"],
+  noClaim: ["Ищем владельца","Иесін іздеп жатырмыз","Looking for the owner"],
+  claimReview: ["Проверьте отклик","Өтінішті тексеріңіз","Review a claim"],
+  confirmReceipt: ["Подтвердите получение","Алғаныңызды растаңыз","Confirm receipt"],
+  ownerContact: ["Владелец","Иесі","Owner"],
+  finderContact: ["Кто нашёл","Тапқан адам","Finder"],
   expandPhoto: ["Увеличить фото","Фотосуретті үлкейту","Enlarge photo"],
   addReport: ["Заявка","Өтінім","Report"],
   newReport: ["Новая заявка","Жаңа өтінім","New report"],
