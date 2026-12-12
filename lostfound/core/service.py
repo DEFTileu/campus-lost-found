@@ -72,12 +72,14 @@ def needs_review(draft: Draft) -> bool:
         r"\b(?:паспорт\w*|удостоверен\w*|студенческ\w*\s+билет\w*|студак\w*|"
         r"медицинск\w*\s+(?:справк|карт|документ|бланк)\w*|справк\w*|рецепт\w*|"
         r"банковск\w*\s+карт\w*|водительск\w*|куәлі[кг]\w*|анықтама\w*|"
-        r"kaspi|halyk|jusan|passport|medical|prescription|clinic\s+stamp|"
+        r"(?:kaspi|halyk|jusan)\s*(?:gold|red|card|карт\w*)|passport|prescription|clinic\s+stamp|"
+        r"medical\s+(?:certificate|record|document|form|card)|"
         r"driver['’]?s\s+licen[cs]e|student\s+id|identity\s+document|(?:bank|payment|id)\s+card)\b",
         text, re.IGNORECASE,
     ):
         return True
-    return any(len(re.sub(r"\D", "", span)) >= 10 for span in re.findall(r"[\d+(). -]+", text))
+    undated = re.sub(r"\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b", " ", text)  # "12.12.2026 14:30" is not a phone
+    return any(len(re.sub(r"\D", "", span)) >= 10 for span in re.findall(r"[\d+(). -]+", undated))
 
 
 
@@ -566,7 +568,7 @@ class _TicketService:
                     if actor.tg_id == found.owner_tg_id:
                         await record_handoff(conn, pair["id"], lost)
                         return []
-                    if actor.tg_id != lost.owner_tg_id or not pair["handed_at"]:
+                    if actor.tg_id != lost.owner_tg_id:  # the owner saying "I got it" is the confirmation
                         raise Conflict("Wait for the finder to hand over the item.")
                     return await confirm_return(conn, pair, now)
             return await _close_tickets(conn, [ticket_id], reason, now)

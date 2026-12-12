@@ -221,8 +221,6 @@ async def test_claim_permissions_contacts_and_return_closes_both(service, pool, 
     ]
     assert rows[2]["payload"]["phone"] == "+77770000000"
     assert rows[3]["payload"]["username"] == "lost"
-    with pytest.raises(Conflict):
-        await service.close_ticket(loser, lost.id, "returned")
     assert await service.close_ticket(finder, lost.id, "returned") == []
     assert await service.close_ticket(finder, found.id, "returned") == []
     assert await match_state(pool, match) == "connected"

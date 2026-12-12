@@ -274,10 +274,15 @@ async def test_upgrade_once_and_keep_connected_cards(pool, community):
     assert (await tickets.get_ticket(found)).moderation == "pending"
     archive, = await admin.workspace(pool, "queue", "document", 0)
     assert archive["moderation"] == "pending"
+    async with pool.connection() as conn:  # held posts are taken down from the channel
+        taken_down = (await (await conn.execute("""SELECT count(*) AS n FROM events e
+            JOIN event_deliveries d ON d.event_id=e.id AND d.consumer='channel'
+            WHERE e.type='ticket.updated' AND e.entity_id=%s""", (found,))).fetchone())["n"]
+    assert taken_down == 1
     owner, finder = Actor(tg_id=1), Actor(tg_id=2)
     for match, card in [(await tickets.my_tickets(owner)).matches[0],
                         (await tickets.my_tickets(finder)).incoming_claims[0]]:
-        assert match.handed_at == match.updated_at
+        assert match.handed_at is None  # no fake handover: the 7-day auto-return must not fire
         assert card.item == "🔒" and not card.photo_keys
     async with pool.connection() as conn:
         await conn.execute("UPDATE tickets SET moderation='visible'")
@@ -285,6 +290,8 @@ async def test_upgrade_once_and_keep_connected_cards(pool, community):
     await migrate(pool)
     assert (await tickets.get_ticket(found)).moderation == "visible"
     assert not (await tickets.my_tickets(owner)).matches[0][0].handed_at
+    # A match connected before the upgrade: the owner's own "returned" closes both.
+    assert len(await tickets.close_ticket(owner, _lost, "returned")) == 2
 
 
 async def test_broadcast_priority_and_limits(pool):

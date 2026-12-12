@@ -97,8 +97,8 @@ async def _remove_post(pool: AsyncConnectionPool, bot: Bot, chat: int | str, tic
     target = {"chat_id": chat, "message_id": ticket.channel_message_id}
     try:
         await bot.delete_message(**target)
-    except (TelegramAPIError, ClientDecodeError, OSError) as error:
-        if "message to delete not found" not in str(error).lower():
+    except TelegramBadRequest as error:  # transient errors propagate so the outbox retries
+        if "message to delete not found" not in error.message.lower():
             await _redact_post(pool, bot, target, ticket, tr(lang, "masked"))
             return
     # Commit before _publish writes the replacement ID through the ticket service.
@@ -114,8 +114,6 @@ async def _redact_post(pool: AsyncConnectionPool, bot: Bot, target: dict, ticket
     except TelegramBadRequest as error:
         if "message is not modified" in error.message.lower():
             return
-    except (TelegramAPIError, ClientDecodeError, OSError):
-        pass
 
     blank = BytesIO()
     Image.new("RGB", (320, 320), "gray").save(blank, format="JPEG")
@@ -123,13 +121,13 @@ async def _redact_post(pool: AsyncConnectionPool, bot: Bot, target: dict, ticket
     try:
         await bot.edit_message_media(**target, media=media, reply_markup=None)
         return
-    except (TelegramAPIError, ClientDecodeError, OSError):
+    except TelegramBadRequest:
         pass
 
     try:
         await bot.edit_message_caption(**target, caption=text, reply_markup=None)
         reason = "Original media may still be visible"
-    except (TelegramAPIError, ClientDecodeError, OSError):
+    except TelegramBadRequest:
         reason = "Could not redact channel post"
     async with pool.connection() as conn:
         await conn.execute("""INSERT INTO audit_log(action,entity_id,details)

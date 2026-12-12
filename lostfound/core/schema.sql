@@ -217,8 +217,16 @@ DO $$
 BEGIN
     INSERT INTO schema_migrations VALUES ('moderation_and_receipts') ON CONFLICT DO NOTHING;
     IF FOUND THEN
-        UPDATE tickets SET moderation='pending'
-        WHERE status <> 'closed' AND moderation='visible' AND cardinality(photo_keys)>0;
-        UPDATE matches SET handed_at=updated_at WHERE state='connected' AND handed_at IS NULL;
+        -- Bump the version and emit ticket.updated so the channel consumer takes existing posts down.
+        WITH held AS (
+            UPDATE tickets SET moderation='pending', version=version+1, updated_at=now()
+            WHERE status <> 'closed' AND moderation='visible' AND cardinality(photo_keys)>0
+            RETURNING id, version
+        ), ev AS (
+            INSERT INTO events (type, entity_id, version) SELECT 'ticket.updated', id, version FROM held
+            ON CONFLICT DO NOTHING RETURNING id
+        )
+        INSERT INTO event_deliveries (event_id, consumer)
+        SELECT ev.id, c FROM ev, unnest(ARRAY['matcher','channel']) AS c;
     END IF;
 END $$;
