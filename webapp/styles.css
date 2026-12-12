@@ -276,6 +276,34 @@ input[role="switch"]:checked::before { transform: translateX(18px); }
 .feedback[data-error="true"] { color: var(--danger); }
 .meta { color: var(--muted); font-size: .86rem; }
 
+/* Loading placeholders */
+.skeleton .card > .flow { padding: 14px 15px; }
+.skeleton .report-options, .skeleton .tabs { margin: 0 0 16px; }
+.skeleton .tabs + .card { margin-top: 0; }
+.skeleton .log-row { gap: 8px; }
+.placeholder {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(105deg, transparent 35%, var(--line), transparent 65%) var(--raised);
+  background-size: 250% 100%;
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+.placeholder.cover { height: auto; border-radius: 0; }
+.placeholder.action { height: 44px; border-radius: 12px; }
+.placeholder.tab { height: 34px; border-radius: 10px; }
+.placeholder.heading { width: 72%; height: 20px; }
+.placeholder.tag { width: 26%; height: 18px; border-radius: 12px; }
+.placeholder.short { width: 60%; }
+.placeholder.number { width: 35%; height: 26px; }
+.placeholder.track { height: 8px; }
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .placeholder { animation: none; background: var(--raised); }
+}
+
 /* Bottom tab bar */
 #navigation {
   position: sticky;

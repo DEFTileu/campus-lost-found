@@ -37,6 +37,41 @@ function element(tag, text, className) {
   return node;
 }
 
+function skeleton(kind) {
+  const root = element("div");
+  root.setAttribute("aria-busy", "true");
+  const shapes = element("div", null, "skeleton flow");
+  shapes.setAttribute("aria-hidden", "true");
+  root.append(element("span", t("loading"), "sr-only"), shapes);
+
+  function group(className, ...parts) {
+    const box = element("div", null, className);
+    for (const part of parts) box.append(element("div", null, `placeholder ${part}`));
+    return box;
+  }
+
+  if (kind === "stats") {
+    const tiles = element("div", null, "tiles");
+    for (let i = 0; i < 6; i++) tiles.append(group("tile flow", "number", "short"));
+    const bars = group("card flow", "heading");
+    for (let i = 0; i < 4; i++) bars.append(group("bar-row", "short", "track", "value"));
+    shapes.append(tiles, bars);
+  } else if (kind === "logs") {
+    for (let i = 0; i < 5; i++) shapes.append(group("log-row", "heading", "short"));
+  } else {
+    if (kind === "start") {
+      shapes.append(group("report-options", "action", "action"), group("tabs", "tab", "tab"));
+    }
+    for (let i = 0; i < 3; i++) {
+      const card = element("div", null, "card");
+      if (i === 0) card.append(element("div", null, "placeholder cover"));
+      card.append(group("flow", "heading", "tag", "line", "short"));
+      shapes.append(card);
+    }
+  }
+  return root;
+}
+
 function button(key, action, className) {
   const node = element("button", t(key), className);
   node.type = "button";
@@ -242,7 +277,7 @@ function showFeed() {
       choice.setAttribute("aria-pressed", String(key === kind));
     }
     const id = ++feedRequest;
-    list.replaceChildren(element("p", t("loading"), "empty"));
+    list.replaceChildren(skeleton("cards"));
     try {
       const cards = await api(`/api/feed?kind=${kind}&limit=20`);
       if (id !== feedRequest || !list.isConnected) return;
@@ -527,7 +562,7 @@ async function showMine(matchID = "") {
   show(matchID ? "match" : "mine", t(matchID ? "match" : "mine"));
   const panel = element("section", null, "flow");
   panel.setAttribute("aria-live", "polite");
-  panel.append(element("p", t("loading"), "empty"));
+  panel.append(skeleton("cards"));
   screen.append(panel);
   try {
     const { tickets, matches, incoming_claims: incoming } = await api("/api/tickets");
@@ -702,7 +737,7 @@ async function showAdmin(tab = "stats") {
   }
   const panel = element("section", null, "flow");
   panel.setAttribute("aria-live", "polite");
-  panel.append(element("p", t("loading"), "empty"));
+  panel.append(skeleton(tab));
   screen.append(tabs, panel);
   try {
     if (tab === "stats") {
@@ -733,7 +768,7 @@ async function start() {
     panel.append(element("p", t("telegramOnly"), "empty"));
     return;
   }
-  panel.append(element("p", t("loading"), "empty"));
+  panel.append(skeleton("start"));
   try {
     me = await api("/api/me");
     const telegramLanguage = languageOf(telegram.initDataUnsafe?.user?.language_code);
