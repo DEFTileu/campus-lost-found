@@ -111,20 +111,86 @@ async def _index(state: _State, runtime: Runtime[_Context]) -> _State:
     return {"vector": Vector(embedding).to_text()}
 
 
+# ---------------------------------------------------------------------------
+# Hybrid search: the V3 recipe from the RAG experiment on the SDU channel.
+# Two rankings of the same candidates (by meaning and by words) merged with RRF.
+# ---------------------------------------------------------------------------
+
+_RRF_K = 60  # standard RRF constant; the experiment used the same value
+
+# Who can be a candidate: the opposite kind, visible, open, another owner, indexed by the current model.
+_CANDIDATES = """
+    FROM tickets t
+    JOIN ticket_vectors v ON v.ticket_id=t.id AND v.version=t.version
+    WHERE t.kind <> %(kind)s AND t.moderation IN ('visible','masked') AND t.status IN ('open', 'stale_check')
+      AND (t.owner_tg_id IS NULL OR %(owner)s::bigint IS NULL OR t.owner_tg_id <> %(owner)s)
+      AND v.model=%(model)s
+"""
+
+# The same text as embedding_text(): normalized English description plus the photo description.
+_WORDS = "to_tsvector('english', coalesce(nullif(t.normalized_description, ''), t.item) || ' ' || coalesce(t.photo_description, ''))"
+
+
+async def _ids_by_meaning(conn: AsyncConnection, params: dict) -> list[UUID]:
+    """Ranking 1: nearest embeddings first (pgvector cosine distance)."""
+    cur = await conn.execute(
+        f"SELECT t.id {_CANDIDATES} ORDER BY v.embedding <=> %(vector)s::vector, t.id LIMIT %(limit)s",
+        params,
+    )
+    return [row["id"] for row in await cur.fetchall()]
+
+
+async def _ids_by_words(conn: AsyncConnection, params: dict) -> list[UUID]:
+    """Ranking 2: Postgres full-text search, tickets sharing more words with ours first."""
+    if not params["words"]:
+        return []
+    # shortcut: the text vector is computed per query; add a GIN index on it when a community has 10k+ open tickets.
+    cur = await conn.execute(
+        f"""SELECT t.id {_CANDIDATES}
+              AND {_WORDS} @@ to_tsquery('english', %(words)s)
+            ORDER BY ts_rank({_WORDS}, to_tsquery('english', %(words)s)) DESC, t.id
+            LIMIT %(limit)s""",
+        params,
+    )
+    return [row["id"] for row in await cur.fetchall()]
+
+
+def reciprocal_rank_fusion(rankings: list[list[UUID]], limit: int) -> list[UUID]:
+    """Merge rankings: score = sum of 1 / (60 + place). A ticket found by both methods rises to the top."""
+    scores: dict[UUID, float] = {}
+    for ranking in rankings:
+        for place, ticket_id in enumerate(ranking, start=1):
+            scores[ticket_id] = scores.get(ticket_id, 0.0) + 1 / (_RRF_K + place)
+    return sorted(scores, key=lambda ticket_id: (-scores[ticket_id], ticket_id))[:limit]
+
+
 async def _search(state: _State, runtime: Runtime[_Context]) -> _State:
     context = runtime.context
     ticket = state["ticket"]
-    cur = await context.conn.execute(
-        """SELECT t.* FROM tickets t
-           JOIN ticket_vectors v ON v.ticket_id=t.id AND v.version=t.version
-           WHERE t.kind <> %s AND t.moderation IN ('visible','masked') AND t.status IN ('open', 'stale_check')
-             AND (t.owner_tg_id IS NULL OR %s::bigint IS NULL OR t.owner_tg_id <> %s)
-             AND v.model=%s
-           ORDER BY v.embedding <=> %s::vector, t.id LIMIT %s""",
-        (ticket.kind, ticket.owner_tg_id, ticket.owner_tg_id, context.llm.embed_model,
-         state["vector"], context.community.limits.search_top_k),
-    )
-    return {"candidates": [Ticket.model_validate(row) for row in await cur.fetchall()]}
+    top_k = context.community.limits.search_top_k
+
+    # Block 1: what we search with.
+    params = {
+        "kind": ticket.kind,
+        "owner": ticket.owner_tg_id,
+        "model": context.llm.embed_model,
+        "vector": state["vector"],
+        "words": " | ".join(re.findall(r"\w+", embedding_text(ticket))),  # any word may match
+        # Each list looks deeper than the final cut, so a ticket found by both methods can climb into it.
+        "limit": 2 * top_k,
+    }
+
+    # Block 2: two rankings of the same candidates.
+    by_meaning = await _ids_by_meaning(context.conn, params)
+    by_words = await _ids_by_words(context.conn, params)
+
+    # Block 3: merge them and keep the best top_k.
+    ids = reciprocal_rank_fusion([by_meaning, by_words], top_k)
+
+    # Block 4: load the tickets in the merged order.
+    cur = await context.conn.execute("SELECT * FROM tickets WHERE id = ANY(%s)", (ids,))
+    tickets = {row["id"]: Ticket.model_validate(row) for row in await cur.fetchall()}
+    return {"candidates": [tickets[ticket_id] for ticket_id in ids]}
 
 
 def _orient(state: _State) -> _State:
