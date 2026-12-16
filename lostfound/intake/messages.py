@@ -5,6 +5,8 @@ _MESSAGES = {
     "ru": {
         "slow": "Сейчас медленно думаю, попробуйте через минуту.",
         "stale": "Эта карточка больше не действительна.",
+        "own_post": "Это ваша собственная заявка. Кнопку в канале нажимает тот, кто потерял или нашёл эту вещь.",
+        "post_closed": "Эта заявка уже закрыта: вещь вернули владельцу или заявку сняли.",
         "form_invalid": "Проверьте поля формы и даты.",
         "fix": "Что поменять?",
         "kind": "Вы потеряли или нашли вещь?",
@@ -32,6 +34,8 @@ _MESSAGES = {
     "kk": {
         "slow": "Қазір баяу жауап беріп тұрмын, бір минуттан кейін қайталап көріңіз.",
         "stale": "Бұл карточка енді жарамсыз.",
+        "own_post": "Бұл сіздің өз өтінішіңіз. Арнадағы түймені осы затты жоғалтқан немесе тапқан адам басады.",
+        "post_closed": "Бұл өтініш жабылған: зат иесіне қайтарылды немесе өтініш алынып тасталды.",
         "form_invalid": "Пішіндегі өрістер мен күндерді тексеріңіз.",
         "fix": "Нені өзгерту керек?",
         "kind": "Затты жоғалттыңыз ба, әлде тауып алдыңыз ба?",
@@ -59,6 +63,8 @@ _MESSAGES = {
     "en": {
         "slow": "I'm thinking slowly right now. Please try again in a minute.",
         "stale": "This confirmation card is no longer valid.",
+        "own_post": "This is your own request. The channel button is for the person who lost or found this item.",
+        "post_closed": "This request is already closed: the item was returned or the request was withdrawn.",
         "form_invalid": "Check the form fields and dates.",
         "fix": "What should I change?",
         "kind": "Did you lose or find the item?",

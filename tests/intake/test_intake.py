@@ -302,6 +302,11 @@ async def test_counter_ticket_preserves_opposite_kind(build):
     reply = await make().on_message(actor, "A hat yesterday in the library", [])
     assert reply.kind == "confirm"
     assert reply.draft.fields.kind == "lost"
+    own = await make().start_counter_ticket(Actor(tg_id=21, language_code="en"), other.id)
+    assert own.kind == "error" and own.text.startswith("This is your own request")
+    tickets.others[other.id] = other.model_copy(update={"status": "closed"})
+    closed = await make().start_counter_ticket(actor, other.id)
+    assert closed.kind == "error" and "already closed" in closed.text
 
 
 async def test_edit_after_form_confirmation(build):
