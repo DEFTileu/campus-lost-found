@@ -1068,8 +1068,26 @@ async function drawLogs(panel, filter = "", before = null, list = null) {
   }
 }
 
-function workRow(row, refresh) {
-  const entry = element("details", null, "work");
+function reviewSummary(row) {
+  const summary = element("summary");
+  const heading = element("div", null, "review-heading");
+  const art = row.cover_key ? photo(row.cover_key) : element("span", null, "item-mark");
+  if (!row.cover_key) art.append(icon(row.item_category));
+  const info = element("div", null, "review-info");
+  const type = element("span", t("review_" + row.kind), "review-kind " + row.kind);
+  const reference = element("span", "#" + row.id.slice(0, 8), "meta");
+  const when = new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" })
+    .format(new Date(row.created_at));
+  info.append(type, reference, element("h3", row.item),
+    element("span", t(row.source) + " · " + when, "meta"));
+  heading.append(art, info, icon("next"));
+  const reason = element("p", null, "review-reason");
+  reason.append(icon("admin"), t("review_" + (row.review_reason ?? "legacy")) || t("review_unknown"));
+  summary.append(heading, reason);
+  return summary;
+}
+
+function workSummary(row) {
   const summary = element("summary");
   const reason = row.status === "closed" ? "closed" : row.moderation === "pending" ? "pending" : row.attention ||
     (row.status === "stale_check" ? "stale_check" : row.shelf ? "stored" : row.moderation);
@@ -1079,6 +1097,13 @@ function workRow(row, refresh) {
   info.append(element("span", t(reason), "reason"), element("h3", row.item),
     element("span", [row.shelf || placeLabel(row.place_text), "#" + row.id.slice(0, 8)].filter(Boolean).join(" · "), "meta"));
   summary.append(mark, info, icon("next"));
+  return summary;
+}
+
+function workRow(row, refresh, tab) {
+  const review = tab === "queue" && row.moderation === "pending";
+  const entry = element("details", null, review ? "" : "work");
+  const summary = review ? reviewSummary(row) : workSummary(row);
   const body = element("div", null, "flow work-body");
   const path = "/api/admin/tickets/" + row.id;
   const inspect = button("showOriginal", () => perform(async () => {
@@ -1089,8 +1114,10 @@ function workRow(row, refresh) {
     addPhotos(original, detail.photo_keys);
     inspect.replaceWith(original);
   }), "quiet");
-  body.append(element("p", [t(row.kind === "found" ? "foundTab" : "lostTab"),
-    dateText(row.created_at.slice(0, 10)), t(row.moderation)].join(" · "), "meta"), inspect);
+  const context = review ? [row.shelf, placeLabel(row.place_text)] :
+    [t(row.kind === "found" ? "foundTab" : "lostTab"), dateText(row.created_at.slice(0, 10)), t(row.moderation)];
+  if (context.some(Boolean)) body.append(element("p", context.filter(Boolean).join(" · "), "meta"));
+  body.append(inspect);
   if (row.source === "channel" && !row.channel_message_id) body.append(element("p", t("manualPost"), "hint"));
   const command = (label, action, resolution) => button(label, () => {
     const walkIn = action === "release" && !row.connected;
@@ -1105,14 +1132,17 @@ function workRow(row, refresh) {
       notice(t("updated"));
     });
   }, "task");
-  const options = [];
-  if (row.moderation !== "masked") options.push(command("mask", "masked"));
-  if (row.moderation !== "hidden") options.push(command("hideReport", "hidden"));
-  if (row.moderation !== "visible" && row.item_category !== "id_card") {
-    options.push(command("allow", "visible"));
+  const canPublish = row.item_category !== "id_card";
+  if (row.moderation === "pending" && (!review || canPublish)) body.append(element("p", t("maskHint"), "hint"));
+  if (review) {
+    if (canPublish) actionRow(body, command("mask", "masked"));
+  } else {
+    const options = [];
+    if (row.moderation !== "masked") options.push(command("mask", "masked"));
+    if (row.moderation !== "hidden") options.push(command("hideReport", "hidden"));
+    if (row.moderation !== "visible" && canPublish) options.push(command("allow", "visible"));
+    actionRow(body, ...options);
   }
-  if (row.moderation === "pending") body.append(element("p", t("maskHint"), "hint"));
-  actionRow(body, ...options);
   const input = element("input", null, "filter");
   if (row.handover) {
     body.append(element("p", t(row.handover.disputed_at ? "disputed" : "receipt"), "hint"));
@@ -1131,7 +1161,12 @@ function workRow(row, refresh) {
     body.append(row.connected === 1 ? command("release", "release") : element("p", t("needPair"), "hint"));
   }
   entry.append(summary, body);
-  return entry;
+  if (!review) return entry;
+  const card = element("article", null, "work review");
+  card.append(entry);
+  const publish = canPublish ? command("publish", "visible") : command("mask", "masked");
+  actionRow(card, publish, command("hide", "hidden"));
+  return card;
 }
 
 function drawTools(panel) {
@@ -1194,7 +1229,7 @@ async function showAdmin(tab = "queue") {
         panel.replaceChildren(element("h2", t(({queue:"attention",desk:"stored",records:"records"})[tab])));
       }
       panel.querySelector(".more")?.remove();
-      for (const row of rows.slice(0,40)) panel.append(workRow(row, load));
+      for (const row of rows.slice(0,40)) panel.append(workRow(row, load, tab));
       if (rows.length > 40) panel.append(button("more", () => load(offset + 40), "quiet more"));
       if (!rows.length && !offset) panel.append(element("p", t(query ? "noResults" : tab === "queue" ? "noWork" : "noData"), "empty"));
       if (tab === "desk" && !offset) panel.append(button("receive", () => showAdmin("records"), "task"));
