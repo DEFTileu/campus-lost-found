@@ -28,8 +28,11 @@ class PhotoCheck(BaseModel):
     conflict: str | None = None
 
 
+class TextPrivacy(BaseModel, extra="forbid"):
+    personal_data: bool = Field(strict=True)
+
+
 class Normalization(BaseModel):
-    needs_review: bool = Field(strict=True)
     normalized_description: str = Field(min_length=1)
 
 

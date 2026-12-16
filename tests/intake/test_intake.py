@@ -30,6 +30,8 @@ class FakeLLM:
         self.photo_check = None
 
     async def chat_json(self, system, user, schema):
+        if schema["title"] == "TextPrivacy":
+            return {"personal_data": getattr(self, "text_private", False)}
         data = json.loads(user)
         title = schema["title"]
         if self.offline and title == "Extraction":
@@ -542,3 +544,23 @@ def test_kind_verb_is_not_an_item(item, verb):
     from lostfound.intake.fields import is_kind_verb
 
     assert is_kind_verb(item) is verb
+
+
+@pytest.mark.parametrize(("private", "reason"), [(False, None), (True, "text_private")])
+async def test_text_check_holds_only_private_text(build, private, reason):
+    make, llm, _, _ = build
+    llm.text_private = private
+    reply = await make().prepare_form(
+        Actor(tg_id=26, language_code="en"), {"kind": "lost", "text": "Blue hat"}, [],
+    )
+    assert reply.draft.needs_review is private
+    assert reply.draft.review_reason == reason
+
+
+async def test_photo_hold_records_its_reason(build):
+    make, llm, _, _ = build
+    llm.privacy = {"personal_data": True}
+    reply = await make().prepare_form(
+        Actor(tg_id=34, language_code="en"), {"kind": "lost", "text": "Blue hat"}, [b"face"],
+    )
+    assert reply.draft.review_reason == "photo_private"
