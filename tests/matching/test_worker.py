@@ -1,6 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager
 from datetime import date
+from uuid import UUID
 
 import pytest
 from psycopg import sql
@@ -9,7 +10,7 @@ from psycopg.types.json import Jsonb
 from lostfound.config import Settings
 from lostfound.core import outbox
 from lostfound.matching.reindex import reindex
-from lostfound.matching.worker import run_matcher
+from lostfound.matching.worker import reciprocal_rank_fusion, run_matcher
 
 
 async def ticket(conn, kind, owner=1, **fields):
@@ -284,6 +285,34 @@ async def test_search_uses_cosine_and_top_k(pool, llm, photos, community, monkey
     await work(pool, llm, photos, community)
     async with pool.connection() as conn:
         assert await rows(conn, "SELECT found_id FROM matches") == [{"found_id": nearest}]
+
+
+async def test_search_merges_meaning_and_words(pool, llm, photos, community, monkeypatch):
+    async def embed(texts):
+        vectors = {
+            "black wallet\n": [1.0, 0.0],
+            "blue hat\n": [1.0, 0.0],  # nearest by meaning, no shared words
+            "black leather wallet\n": [0.5, 0.5],  # further by meaning, shares two words
+        }
+        return [vectors[text] for text in texts]
+
+    monkeypatch.setattr(llm, "embed", embed)
+    community.limits.search_top_k = 1
+    async with pool.connection() as conn:
+        lost = await ticket(conn, "lost", normalized_description="black wallet")
+        await ticket(conn, "found", 2, normalized_description="blue hat")
+        wallet = await ticket(conn, "found", 3, normalized_description="black leather wallet")
+        await outbox.emit(conn, "ticket.created", lost, 1)
+    await reindex(pool, llm)
+    await work(pool, llm, photos, community)
+    async with pool.connection() as conn:
+        assert await rows(conn, "SELECT found_id FROM matches") == [{"found_id": wallet}]
+
+
+def test_reciprocal_rank_fusion_prefers_tickets_in_both_lists():
+    a, b, c = (UUID(int=n) for n in (1, 2, 3))
+    assert reciprocal_rank_fusion([[a, b], [c, b]], 2) == [b, a]
+    assert reciprocal_rank_fusion([[], []], 5) == []
 
 
 async def test_two_matchers_find_both_new_tickets(pool, llm, photos, community, monkeypatch):
