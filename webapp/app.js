@@ -81,6 +81,8 @@ function button(key, action, className) {
 }
 
 const paths = {
+  expand: "M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6",
+  plus: "M12 4v16M4 12h16",
   home: "M3 4h18v6H3z M3 14h8v6H3z M15 14h6v6h-6z",
   mine: "M8 5H5v16h14V5h-3 M8 3h8v4H8z M9 12h6 M9 16h4",
   admin: "M12 2 3 6v6q1 6 9 10 8-4 9-10V6z M8 12l3 3 5-6",
@@ -96,6 +98,12 @@ const paths = {
   id_card: "M2 5h20v14H2z M6 10h3v4H6z M13 10h5 M13 14h3",
   phone: "M6 2h12v20H6z M11 18h2",
   bottle: "M9 3h6v5l3 4v9H6v-9l3-4z M9 6h6 M7 14h10",
+  clothing: "M8 3 2 7l3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0Z",
+  jewelry: "M7 3h10l5 6-10 12L2 9z M2 9h20 M12 3 8 9l4 12 4-12z",
+  laptop: "M4 16V4h16v12H4z M4 16l-2 4h20l-2-4",
+  wallet: "M21 9V7H5a2 2 0 0 1 0-4h13v4 M3 5v14q0 2 2 2h16v-5 M22 11h-5a2 2 0 0 0 0 5h5z",
+  charger: "M8 3v5 M16 3v5 M5 8h14v2a7 7 0 0 1-14 0z M12 17v5",
+  stationery: "M3 16 17 2l5 5L8 21l-6 1z M14 5l5 5 M3 16l5 5",
   clock: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 6v6l4 2",
 };
 
@@ -119,7 +127,9 @@ function searchBox(key, update) {
   let timer;
   input.oninput = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => { if (box.isConnected) update(input.value.trim()); }, 230);
+    timer = setTimeout(() => {
+      if (box.isConnected || trail.some(s => s.nodes.includes(box))) update(input.value.trim());
+    }, 230);
   };
   box.append(icon("search"), input);
   return box;
@@ -132,6 +142,7 @@ function localizeShell() {
   adminNav.textContent = t("admin");
   for (const nav of [home, mine, adminNav]) nav.prepend(icon(nav.id));
   fallbackBack.textContent = t("back");
+  fallbackBack.prepend(icon("next"));
 }
 
 // Follow Telegram's light or dark theme (the system one outside Telegram) and paint its chrome to match.
@@ -208,14 +219,15 @@ async function perform(action, message) {
 }
 
 function show(next, title) {
+  if (["feed", "mine", "admin", "match"].includes(next)) trail.length = 0;
   view = next;
   primary = undefined;
   mainButton?.hide();
-  const needsBack = next === "form" || next === "confirm" || next === "match";
+  const needsBack = ["form", "confirm", "match", "detail"].includes(next);
   if (needsBack) nativeBack?.show();
   else nativeBack?.hide();
   fallbackBack.hidden = !needsBack || Boolean(nativeBack);
-  navigation.hidden = !me || next === "form" || next === "confirm";
+  navigation.hidden = !me || ["form", "confirm", "detail"].includes(next);
   home.removeAttribute("aria-current");
   mine.removeAttribute("aria-current");
   adminNav.removeAttribute("aria-current");
@@ -226,7 +238,6 @@ function show(next, title) {
   const heading = element("h1", title);
   heading.tabIndex = -1;
   if (next === "start") heading.className = "sr-only";
-  if (next === "feed") heading.prepend(element("span", "SDU", "stamp"));
   screen.replaceChildren(heading);
   heading.focus({ preventScroll: true });
   notice();
@@ -264,7 +275,7 @@ function dateRange(data) {
 
 // Photos need the Mini App credentials, so they load as blobs instead of a plain <img src>.
 function photo(key, label = t("photo")) {
-  const frame = element("div", null, "photo");
+  const frame = element("span", null, "photo");
   const image = element("img");
   image.alt = label;
   frame.append(image);
@@ -275,15 +286,181 @@ function photo(key, label = t("photo")) {
       image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
       image.src = url;
     })
-    .catch(() => frame.classList.add("broken"));
+    .catch(() => {
+      frame.classList.add("broken");
+      image.replaceWith(element("span", t("photoError"), "unavailable"));
+    });
   return frame;
+}
+
+// Keep the actual list, including its query, loaded pages and keyboard focus.
+const trail = [];
+function rememberScreen() {
+  trail.push({ view, nodes: [...screen.children], y: window.scrollY, focus: document.activeElement });
+}
+
+function restoreScreen() {
+  const previous = trail.pop();
+  show(previous.view, "");
+  screen.replaceChildren(...previous.nodes);
+  previous.focus?.focus({ preventScroll: true });
+  window.scrollTo(0, previous.y);
+}
+
+function itemName(data) {
+  return data.item === "🔒" ? t("safeTitle") : data.item;
+}
+
+function ticketStage(ticket, pairs) {
+  if (ticket.status === "closed") {
+    return ticket.close_reason === "returned" ? "returned" : ticket.close_reason === "expired" ? "expired" : "closed";
+  }
+  const connected = pairs.find(([m]) => m.state === "connected")?.[0];
+  if (connected?.disputed_at) return "disputed";
+  if (connected?.handed_at) return ticket.kind === "lost" ? "confirmReceipt" : "receipt";
+  if (connected) return "connected";
+  if (["pending", "hidden"].includes(ticket.moderation)) return ticket.moderation;
+  if (pairs.some(([m]) => m.state === "accepted")) return "accepted";
+  if (pairs.some(([m]) => m.state === "claimed")) return ticket.kind === "found" ? "claimReview" : "claimed";
+  if (ticket.status === "stale_check") return "stale_check";
+  if (pairs.some(([m]) => ["notified", "silent"].includes(m.state))) return "notified";
+  if (ticket.shelf) return "stored";
+  const latest = pairs[0]?.[0].state;
+  if (latest === "declined") return "claimDeclined";
+  if (latest === "expired") return "claimExpired";
+  return ticket.kind === "found" ? "noClaim" : "noMatch";
+}
+
+function contactRow(contact, incoming) {
+  const row = element("div", null, "contact-row");
+  const link = element("a", contact);
+  if (/^@[A-Za-z0-9_]+$/.test(contact)) link.href = "https://t.me/" + contact.slice(1);
+  else if (/^\+?\d+$/.test(contact)) link.href = "tel:" + contact;
+  row.append(element("span", t(incoming ? "ownerContact" : "finderContact")), link);
+  return row;
+}
+
+function summaryCard(data, pairs = null) {
+  const waiting = pairs?.some(([m]) => m.state === "connected" && m.handed_at);
+  const name = itemName(data);
+  const open = element("button", null, "listing");
+  open.type = "button";
+  open.onclick = () => showDetail(data, pairs, waiting);
+  const cover = data.photo_keys?.[0];
+  const art = cover ? photo(cover, "") : element("span", null, "illustration");
+  if (!cover) {
+    art.dataset.category = data.item_category;
+    art.append(icon(data.item_category));
+  }
+  const copy = element("span", null, "listing-copy");
+  const where = placeLabel(data.place_text);
+  const when = dateRange(data);
+  if (pairs) {
+    const stage = ticketStage(data, pairs);
+    open.dataset.stage = stage;
+    copy.append(element("span", t(stage), "reason"));
+  }
+  copy.append(element("strong", name));
+  if (where) {
+    const location = element("span", where, "location");
+    location.prepend(icon("pin"));
+    copy.append(location);
+  }
+  const kind = pairs ? t(data.kind === "found" ? "foundItem" : "lostItem") : "";
+  if (kind || when) copy.append(element("span", [kind, when].filter(Boolean).join(" · "), "when"));
+  open.append(art, copy, icon("next"));
+  return open;
+}
+
+function enablePreview(frame) {
+  const image = frame.querySelector("img");
+  const expand = button("expandPhoto", () => {
+    const viewer = element("dialog", null, "viewer");
+    viewer.setAttribute("aria-label", image.alt);
+    const close = button("back", () => viewer.close());
+    viewer.append(image, close);
+    screen.append(viewer);
+    viewer.onclose = () => {
+      frame.prepend(image);
+      viewer.remove();
+    };
+    viewer.showModal();
+  }, "expand-photo");
+  expand.prepend(icon("expand"));
+  expand.setAttribute("aria-haspopup", "dialog");
+  image.addEventListener("load", () => frame.append(expand), { once: true });
+}
+
+function showDetail(data, pairs, waiting) {
+  const own = pairs !== null;
+  rememberScreen();
+  const name = itemName(data);
+  const number = (own ? data.id : data.ticket_id)?.slice(0, 8);
+  show("detail", name);
+  const title = screen.querySelector("h1");
+  const kind = t(data.kind === "found" ? "foundItem" : "lostItem");
+  const line = element("div", null, "ticket-line");
+  line.append(element("b", kind), element("span", number ? "#" + number : ""));
+  title.before(line);
+  if (data.photo_keys?.length) {
+    const gallery = element("div", null, "gallery");
+    gallery.tabIndex = 0;
+    gallery.setAttribute("aria-label", t("photo"));
+    data.photo_keys.forEach((key, i) => {
+      const frame = photo(key, name + " " + (i + 1));
+      if (data.photo_keys.length > 1) frame.append(element("span", (i + 1) + " / " + data.photo_keys.length, "caption"));
+      enablePreview(frame);
+      gallery.append(frame);
+    });
+    line.before(gallery);
+  }
+  const facts = element("dl", null, "ticket-facts glass");
+  function fact(symbol, label, value) {
+    const row = element("div");
+    const term = element("dt", t(label));
+    term.prepend(icon(symbol));
+    row.append(term, element("dd", value || t("unknown")));
+    facts.append(row);
+  }
+  const category = t("category_" + data.item_category);
+  if (category && category.toLowerCase() !== name.toLowerCase()) {
+    fact(data.item_category, "categoryLabel", category);
+  }
+  if (data.item !== "🔒") fact("pin", "placeLabel", placeLabel(data.place_text));
+  fact("clock", "date", dateRange(data));
+  if (own) {
+    if (data.created_at) fact("mine", "createdLabel", new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(new Date(data.created_at)));
+    fact("mine", "statusLabel", t(ticketStage(data, pairs)));
+    if (data.shelf) fact("found", "desk", t("stored"));
+    if (data.moderation && data.moderation !== "visible") fact("admin", "publicationLabel", t(data.moderation));
+  }
+  screen.append(facts);
+  const attrs = own && data.attributes;
+  const marks = attrs && [attrs.brand, attrs.model, ...(attrs.colors || []), ...(attrs.marks || [])].filter(Boolean).join(", ");
+  for (const [label, value] of [["description", data.original_text], ["details", marks]]) {
+    if (!value || value === name) continue;
+    const section = element("section", null, "glass narrative");
+    section.append(element("h2", t(label)), element("p", value));
+    screen.append(section);
+  }
+  if (own) {
+    if (pairs.length) {
+      screen.append(element("h2", t("matches")), ...pairs.map(pair =>
+        matchCard(pair, data.kind === "found", "", data)));
+    }
+    ticketActions(data, waiting, screen);
+  } else {
+    const opposite = data.kind === "found" ? "lost" : "found";
+    const action = button(opposite === "lost" ? "newLost" : "newFound", () => startForm(opposite), "task");
+    screen.append(element("p", t("matchingHint"), "hint"), action);
+  }
 }
 
 function card(data, status) {
   const entry = element("article", null, "card");
   const cover = data.photo_keys?.[0];
   const title = element("div", null, "card-title");
-  const name = data.item === "🔒" ? t("safeTitle") : data.item;
+  const name = itemName(data);
   title.append(element("h3", name));
   const metadata = [placeLabel(data.place_text), dateRange(data), data.has_photo && !cover ? t("withPhoto") : ""]
     .filter(Boolean).join(" · ");
@@ -295,12 +472,6 @@ function card(data, status) {
     entry.append(figure);
   } else {
     entry.append(title);
-    if (!status) {
-      entry.classList.add("plain");
-      const mark = element("div", null, "item-mark");
-      mark.append(icon(data.item_category));
-      entry.prepend(mark);
-    }
   }
   if (status) entry.append(element("span", t(status) || status, `pill ${status}`));
   if (data.original_text && data.original_text !== data.item) {
@@ -309,16 +480,82 @@ function card(data, status) {
   return entry;
 }
 
+function reportChooser() {
+  const sheet = element("dialog", null, "chooser");
+  sheet.setAttribute("aria-label", t("newReport"));
+  let startY;
+  const handle = button("dismiss", (event) => {
+    if (!event.detail || Math.abs(event.clientY - startY) < 8) dismiss();
+  }, "sheet-handle");
+  handle.setAttribute("aria-label", t("dismiss"));
+  handle.textContent = "";
+  sheet.append(handle, element("h2", t("newReport")));
+
+  function dismiss() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      sheet.close();
+      return;
+    }
+    const slide = sheet.animate(
+      [{ transform: getComputedStyle(sheet).transform }, { transform: "translateY(100%)" }],
+      { duration: 175, easing: "ease-in" },
+    );
+    slide.onfinish = () => sheet.close();
+    sheet.addEventListener("close", () => slide.cancel(), { once: true });
+  }
+
+  // Native dialogs receive backdrop clicks on the dialog itself, just like padding.
+  sheet.onclick = (event) => {
+    if (event.target !== sheet) return;
+    const bounds = sheet.getBoundingClientRect();
+    const { clientX: x, clientY: y } = event;
+    if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) dismiss();
+  };
+
+  handle.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    startY = event.clientY;
+  };
+  handle.onpointermove = (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    sheet.style.transform = `translateY(${Math.max(0, event.clientY - startY)}px)`;
+  };
+  handle.onpointerup = (event) => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    if (event.clientY - startY >= 48) dismiss();
+    sheet.style.transform = "";
+  };
+  handle.onpointercancel = () => { sheet.style.transform = ""; };
+  for (const kind of ["lost", "found"]) {
+    const choice = button(kind, () => {
+      sheet.close();
+      startForm(kind);
+    }, "report");
+    choice.prepend(icon(kind === "lost" ? "search" : "found"));
+    choice.append(icon("next"));
+    sheet.append(choice);
+  }
+  sheet.onclose = () => {
+    if (view === "feed" && !sheet.open) nativeBack?.hide();
+  };
+  return sheet;
+}
+
 function showFeed() {
   show("feed", t("title"));
-  const reports = element("div", null, "report-options");
-  reports.append(
-    button("lost", () => startForm("lost"), "report"),
-    button("found", () => startForm("found"), "report"),
-  );
-  reports.firstChild.prepend(icon("search"));
-  reports.lastChild.prepend(icon("found"));
+  const header = element("header", null, "feed-header");
+  const sheet = reportChooser();
+  const add = button("addReport", () => {
+    sheet.showModal();
+    nativeBack?.show();
+  }, "create");
+  add.setAttribute("aria-haspopup", "dialog");
+  add.setAttribute("aria-label", t("newReport"));
+  add.prepend(icon("plus"));
+  header.append(screen.querySelector("h1"), add);
   const tabs = element("div", null, "tabs");
+  tabs.classList.add("feed-tabs");
   const list = element("section", null, "flow");
   list.setAttribute("aria-label", t("home"));
   list.setAttribute("aria-live", "polite");
@@ -329,7 +566,8 @@ function showFeed() {
   tabs.append(choices.found, choices.lost);
   let query = "";
   const search = searchBox("search", (value) => { query = value; load(feedKind); });
-  screen.append(reports, search, tabs, list);
+  list.classList.add("listings");
+  screen.append(header, search, tabs, list, sheet);
 
   async function load(kind, offset = 0) {
     feedKind = kind;
@@ -341,10 +579,10 @@ function showFeed() {
     try {
       const params = new URLSearchParams({kind, q: query, offset, limit: 21});
       const cards = await api(`/api/feed?${params}`);
-      if (id !== feedRequest || !list.isConnected) return;
+      if (id !== feedRequest) return;
       if (!offset) list.replaceChildren();
       list.querySelector(".more")?.remove();
-      for (const item of cards.slice(0, 20)) list.append(card(item));
+      for (const item of cards.slice(0, 20)) list.append(summaryCard(item));
       if (cards.length > 20) list.append(button("more", () => load(kind, offset + 20), "quiet more"));
       if (!list.children.length) {
         list.append(element("p", t(query ? "noResults" : kind === "lost" ? "emptyLost" : "emptyFound"), "empty"));
@@ -354,7 +592,7 @@ function showFeed() {
         }, "quiet"));
       }
     } catch (error) {
-      if (id === feedRequest && list.isConnected) failure(list, error, () => load(kind));
+      if (id === feedRequest) failure(list, error, () => load(kind));
     }
   }
 
@@ -362,6 +600,7 @@ function showFeed() {
 }
 
 function startForm(kind) {
+  rememberScreen();
   form = drafts.get(kind) || { kind, files: [], publish: me.community.channel?.publish_by_default ?? true };
   drafts.set(kind, form);
   drawForm();
@@ -413,7 +652,7 @@ function drawForm() {
   photos.multiple = true;
   const addPhoto = element("label", null, "photo add");
   addPhoto.title = t("choosePhoto");
-  addPhoto.append(element("span", "+"), photos);
+  addPhoto.append(element("span", "+"), element("span", t("choosePhoto")), photos);
   const strip = element("div", null, "photos picker");
   const photoBlock = element("div");
   photoBlock.append(element("p", t("photo"), "label"), strip, element("p", t("photoHint"), "hint"));
@@ -459,7 +698,11 @@ function drawForm() {
 
   const submit = button("preview", null, "primary");
   submit.type = "submit";
-  editor.append(photoBlock, description, places, suggestions, dateFields, publication, submit);
+  const itemBlock = element("section", null, "glass fields");
+  itemBlock.append(description, photoBlock);
+  const locationBlock = element("section", null, "glass fields");
+  locationBlock.append(places, suggestions, dateFields);
+  editor.append(itemBlock, locationBlock, publication, submit);
   photoBlock.append(element("p", t("privacy"), "hint"));
   place.enterKeyHint = "done";
   editor.addEventListener("input", () => {
@@ -588,17 +831,11 @@ function actionRow(container, ...buttons) {
   container.append(row);
 }
 
-function ticketCard(ticket, waiting) {
-  const entry = card(ticket, ticket.status);
+function ticketActions(ticket, waiting, entry) {
   const path = `/api/tickets/${encodeURIComponent(ticket.id)}`;
   if (ticket.status !== "closed") {
     const actions = [];
-    if (ticket.moderation && ticket.moderation !== "visible") {
-      entry.append(element("p", t(ticket.moderation), "note"));
-    }
-    if (ticket.shelf) entry.append(element("p", t("stored"), "note"));
-    else if (waiting) entry.append(element("p", t("receipt"), "note"));
-    else if (ticket.status === "open") actions.push(button("ownClose", () => {
+    if (!waiting && !ticket.shelf && ticket.status === "open") actions.push(button("ownClose", () => {
       if (window.confirm(t("ownClose") + "?")) ticketAction(`${path}/close`, {reason:"owner_closed",confirmed:true})();
     }, "quiet"));
     if (ticket.status === "stale_check") {
@@ -609,7 +846,6 @@ function ticketCard(ticket, waiting) {
     }
     if (actions.length) actionRow(entry, ...actions);
   }
-  return entry;
 }
 
 // `own` is my side of the pair: its photo goes next to theirs so the owner can compare.
@@ -639,6 +875,7 @@ function matchCard([match, other], incoming, currentID, own) {
     );
   }
   if (match.state === "connected" && own) {
+    if (match.contact) entry.append(contactRow(match.contact, incoming));
     if (match.disputed_at) entry.append(element("p", t("disputed"), "note"));
     const canAct = incoming ? !match.handed_at && !own.shelf : Boolean(match.handed_at);
     if (canAct) {
@@ -680,13 +917,17 @@ async function showMine(matchID = "") {
       return;
     }
     if (!tickets.length) panel.append(element("p", t("emptyMine"), "empty"));
-    const active = incoming.filter(([m]) => ["claimed","connected","accepted"].includes(m.state));
-    if (active.length) panel.append(element("h2", t("incoming") + " · " + active.length), ...active.map(pair => claimed(pair)));
-    if (matches.length) panel.append(element("h2", t("matches")), ...matches.map(pair => outgoing(pair)));
-    if (tickets.length) panel.append(element("h2", t("records")), ...tickets.map(ticket => ticketCard(ticket, [...incoming, ...matches].some(([m]) =>
-      m.state === "connected" && m.handed_at && [m.lost_id, m.found_id].includes(ticket.id)))));
-    const history = incoming.filter(pair => !active.includes(pair));
-    if (history.length) panel.append(element("h2", t("journal")), ...history.map(pair => claimed(pair)));
+    for (const ticket of tickets) {
+      const found = ticket.kind === "found";
+      const pairs = (found ? incoming : matches).filter(([m]) =>
+        (found ? m.found_id : m.lost_id) === ticket.id);
+      const entry = element("article", null, "my-ticket");
+      entry.append(summaryCard(ticket, pairs));
+      for (const [match] of pairs) {
+        if (match.state === "connected" && match.contact) entry.append(contactRow(match.contact, found));
+      }
+      panel.append(entry);
+    }
   } catch (error) {
     if (id === ticketRequest && panel.isConnected) failure(panel, error, () => showMine(matchID));
   }
@@ -1001,10 +1242,12 @@ async function showAdmin(tab = "queue") {
 }
 
 function back() {
+  const sheet = screen.querySelector("dialog[open]");
+  if (sheet) return sheet.close();
   if (busy) return;
   if (view === "confirm") drawForm();
   else if (view === "match") showMine();
-  else if (view === "form") showFeed();
+  else if (trail.length) restoreScreen();
 }
 
 async function start() {

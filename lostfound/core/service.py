@@ -257,13 +257,17 @@ def _require_active_match(lost: Ticket, found: Ticket) -> None:
         raise Conflict("This match is no longer available for claims.")
 
 
+def _message_key(match: dict, to: int, template: str) -> str:
+    # A claim opened again after an edit needs its own notifications.
+    claimed_at = match["claimed_at"] or match["created_at"]
+    return f"{template}:{match['id']}:{claimed_at.isoformat()}:{to}"
+
+
 async def _match_message(
     conn: AsyncConnection, match: dict, to: int | None, template: str, **payload,
 ) -> None:
     if to is not None:
-        # A claim opened again after an edit needs its own notifications.
-        claimed_at = match["claimed_at"] or match["created_at"]
-        key = f"{template}:{match['id']}:{claimed_at.isoformat()}:{to}"
+        key = _message_key(match, to, template)
         await outbox.send_msg(conn, to, template, {"match_id": match["id"], **payload}, key)
 
 
@@ -478,9 +482,26 @@ class _TicketService:
                 (actor.tg_id, actor.tg_id),
             )).fetchall()
 
+            # Show only the contact shared for this claim, never a later profile or phone.
+            keys = [_message_key(row, actor.tg_id, "contacts") for row in pairs if row["state"] == "connected"]
+            contacts = {}
+            if keys:
+                shared = await (await conn.execute(
+                    """SELECT dedupe_key, payload FROM outbox_messages
+                       WHERE to_tg_id=%s AND template='contacts' AND dedupe_key=ANY(%s)""",
+                    (actor.tg_id, keys),
+                )).fetchall()
+                for message in shared:
+                    payload = message["payload"]
+                    contacts[message["dedupe_key"]] = (
+                        "@" + payload["username"] if payload.get("username") else payload.get("phone")
+                    )
+
         matches, incoming = [], []
         for row in pairs:
             match = Match.model_validate(row).model_copy(update={"reason": None})
+            if match.state == "connected":
+                match.contact = contacts.get(_message_key(row, actor.tg_id, "contacts"))
             if row["lost_owner"] == actor.tg_id:
                 matches.append((match, _public_card(Ticket.model_validate(row["found_ticket"]))))
             else:
