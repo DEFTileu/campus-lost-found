@@ -19,6 +19,7 @@ from aiogram.types import (
     BufferedInputFile,
     CallbackQuery,
     InlineKeyboardButton,
+    InlineKeyboardMarkup,
     Message,
     ReplyKeyboardRemove,
     WebAppInfo,
@@ -31,7 +32,15 @@ from lostfound.domain import Actor, Draft, IntakeReply
 from lostfound.llm import ModelError
 from lostfound.services import Services
 
-from .buttons import button, channel_id, channel_post_url, keyboard, parse_callback, parse_deep_link
+from .buttons import (
+    button,
+    channel_id,
+    channel_post_url,
+    channel_url,
+    keyboard,
+    parse_callback,
+    parse_deep_link,
+)
 from .i18n import badge, item_summary, language, tr
 
 log = logging.getLogger(__name__)
@@ -65,6 +74,13 @@ def _app_button(settings: Settings, lang: str, label: str):
             text=tr(lang, label), web_app=WebAppInfo(url=f"{settings.public_base_url.rstrip('/')}/app/"),
         )]
     return []
+
+
+def _help_keyboard(settings: Settings, lang: str) -> InlineKeyboardMarkup | None:
+    rows = [row for row in [_app_button(settings, lang, "app")] if row]
+    if url := channel_url(settings.telegram_channel_id):
+        rows.append([InlineKeyboardButton(text=tr(lang, "channel"), url=url)])
+    return keyboard(*rows) if rows else None
 
 
 def _draft_buttons(settings: Settings, lang: str, draft: Draft):
@@ -137,8 +153,8 @@ async def _is_own_post(bot: Bot, message: Message) -> bool:
             url = urlsplit(btn.url or "")
             link = parse_deep_link(url.query.removeprefix("start="))
             if (
-                url.netloc == "t.me" and url.query.startswith("start=") and link
-                and link[0] in {"c", "f"}
+                url.netloc == "t.me" and url.query.startswith("start=")
+                and (url.query == "start=app" or (link and link[0] in {"c", "f"}))
                 and url.path.strip("/").lower() == ((await bot.me()).username or "").lower()
             ):
                 return True
@@ -184,8 +200,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
 
     @dispatcher.message(CommandStart())
     async def start(message: Message, bot: Bot, command: CommandObject, actor: Actor, lang: str):
-        if not command.args:
-            await bot.send_message(actor.tg_id, tr(lang, "help"))
+        if command.args in (None, "app"):  # "app" comes from the pinned channel post
+            await bot.send_message(actor.tg_id, tr(lang, "help"), reply_markup=_help_keyboard(settings, lang))
             return
         link = parse_deep_link(command.args)
         if not link:
@@ -226,7 +242,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
 
     @dispatcher.message(Command("help"))
     async def help_message(message: Message, bot: Bot, actor: Actor, lang: str):
-        await bot.send_message(actor.tg_id, tr(lang, "help"))
+        await bot.send_message(actor.tg_id, tr(lang, "help"), reply_markup=_help_keyboard(settings, lang))
 
     @dispatcher.message(Command("my"))
     async def my_tickets(message: Message, bot: Bot, actor: Actor, lang: str):

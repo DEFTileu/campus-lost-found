@@ -51,6 +51,10 @@ def channel_id(value: str) -> int | str:
     return int(value) if value.lstrip("-").isdecimal() else value
 
 
+def channel_url(channel: str) -> str | None:
+    return f"https://t.me/{channel[1:]}" if channel.startswith("@") else None
+
+
 def channel_post_url(channel: str, message_id: int | None) -> str | None:
     if not message_id:
         return None

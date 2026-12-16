@@ -198,6 +198,18 @@ async def test_help_and_my_use_localized_copy_and_web_app(services):
     assert markup.inline_keyboard[0][0].web_app.url == "https://demo.test/app/"
 
 
+@pytest.mark.parametrize("text", ["/start", "/start app", "/help"])
+async def test_help_links_mini_app_and_channel(services, text):
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.settings = services.settings.model_copy(update={"telegram_channel_id": "@sdu_lf"})
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text=text))
+    first, second = bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard
+    assert first[0].web_app.url == "https://demo.test/app/"
+    assert second[0].url == "https://t.me/sdu_lf"
+
+
 async def test_confirm_card_includes_photo_and_draft_buttons(services):
     from lostfound.telegram.bot import make_dispatcher
 
@@ -321,7 +333,8 @@ async def test_stale_callback_has_localized_reply(services):
     assert "no longer available" in bot.send_message.await_args.args[1]
 
 
-async def test_anonymous_post_with_our_generated_deep_link_is_not_ingested(services):
+@pytest.mark.parametrize("start", [f"c_{uuid4().hex}", "app"])
+async def test_anonymous_post_with_our_generated_deep_link_is_not_ingested(services, start):
     from lostfound.telegram.bot import make_dispatcher
 
     dispatcher, bot = make_dispatcher(services), Bot()
@@ -330,7 +343,7 @@ async def test_anonymous_post_with_our_generated_deep_link_is_not_ingested(servi
         "message_id": 9, "date": 1, "text": "Found a hat",
         "chat": {"id": -10012345, "type": "channel"},
         "reply_markup": {"inline_keyboard": [[{
-            "text": "That's mine", "url": f"https://t.me/lostfound_test_bot?start=c_{uuid4().hex}",
+            "text": "That's mine", "url": f"https://t.me/lostfound_test_bot?start={start}",
         }]]},
     })
     services.intake.ingest_channel_post.assert_not_awaited()
