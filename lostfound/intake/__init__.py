@@ -515,7 +515,8 @@ class _Intake:
         lines = text.strip().splitlines()
         if not lines:
             return ""
-        return lines[0].split("?", 1)[0].strip().rstrip(".!?") + "?"
+        question = lines[0].split("?", 1)[0].strip().rstrip(".!?")
+        return re.sub(r"\s*—\s*", ", ", question) + "?"  # the bot's style: no em dashes
 
     async def _ask(self, state: _State) -> dict:
         draft = _draft(state)

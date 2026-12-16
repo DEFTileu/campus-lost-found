@@ -34,6 +34,7 @@ def services(community):
         community=community,
         tickets=SimpleNamespace(
             upsert_user=AsyncMock(),
+            student_language=AsyncMock(return_value=None),
             my_tickets=AsyncMock(return_value=MyTickets(tickets=[], matches=[], incoming_claims=[])),
             share_contact=AsyncMock(),
             close_ticket=AsyncMock(),
@@ -328,3 +329,14 @@ async def test_anonymous_post_with_our_generated_deep_link_is_not_ingested(servi
         }]]},
     })
     services.intake.ingest_channel_post.assert_not_awaited()
+
+
+async def test_bot_answers_in_the_language_of_the_request(services):
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.tickets.student_language.return_value = "ru"  # Telegram itself is in English
+    bot = Bot()
+    await feed(make_dispatcher(services), bot, message=message(text="Потерял шапку"))
+    actor = services.intake.on_message.await_args.args[0]
+    assert actor.language_code == "ru"
+    services.tickets.upsert_user.assert_awaited_with(actor)  # notifications follow it too

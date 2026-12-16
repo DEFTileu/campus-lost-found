@@ -59,9 +59,9 @@ _TEXT = {
         "Your request went to the person who found the item. Once they confirm, the bot will send you their contact.",
     ),
     "match_card": (
-        "Похоже, нашли вашу вещь. Сравните фото и описание. Если это она, нажмите «Это моя» — бот спросит нашедшего.",
+        "Похоже, нашли вашу вещь. Сравните фото и описание. Если это она, нажмите «Это моя», и бот спросит нашедшего.",
         ("Сіздің затыңыз табылған сияқты. Фото мен сипаттаманы салыстырыңыз. Бұл сол зат болса, «Бұл менікі» "
-        "түймесін басыңыз — бот тапқан адамнан сұрайды."),
+        "түймесін басыңыз, бот тапқан адамнан сұрайды."),
         ("Your item may have been found. Compare the photo and description. If it is yours, tap “That’s mine” "
         "and the bot will ask the finder."),
     ),

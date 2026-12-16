@@ -92,7 +92,15 @@ async def _claim_message(pool: AsyncConnectionPool) -> dict | None:
     async with pool.connection() as conn, conn.transaction():
         row = await (await conn.execute(
             """
-            SELECT o.id, o.to_tg_id, o.template, o.payload, o.attempts, u.language_code
+            SELECT o.id, o.to_tg_id, o.template, o.payload, o.attempts,
+                   -- The language of the recipient's latest request, as the bot uses in the dialog.
+                   COALESCE((
+                       SELECT lang FROM (
+                           SELECT original_lang AS lang, created_at FROM tickets WHERE owner_tg_id = o.to_tg_id
+                           UNION ALL
+                           SELECT body->>'original_lang', created_at FROM drafts WHERE owner_tg_id = o.to_tg_id
+                       ) requests ORDER BY created_at DESC LIMIT 1
+                   ), u.language_code) AS language_code
             FROM outbox_messages o LEFT JOIN users u ON u.tg_id = o.to_tg_id
             WHERE o.status = 'pending' AND o.available_at <= now()
             ORDER BY (o.template='broadcast'), o.id

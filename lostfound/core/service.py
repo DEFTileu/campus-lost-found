@@ -257,6 +257,16 @@ def _require_active_match(lost: Ticket, found: Ticket) -> None:
         raise Conflict("This match is no longer available for claims.")
 
 
+# The bot answers in the language the student wrote their latest request in, not Telegram's UI language.
+_STUDENT_LANGUAGE = """
+    SELECT lang FROM (
+        SELECT original_lang AS lang, created_at FROM tickets WHERE owner_tg_id = %(tg_id)s
+        UNION ALL
+        SELECT body->>'original_lang', created_at FROM drafts WHERE owner_tg_id = %(tg_id)s
+    ) requests ORDER BY created_at DESC LIMIT 1
+"""
+
+
 def _message_key(match: dict, to: int, template: str) -> str:
     # A claim opened again after an edit needs its own notifications.
     claimed_at = match["claimed_at"] or match["created_at"]
@@ -310,6 +320,12 @@ class _TicketService:
     async def upsert_user(self, actor: Actor) -> None:
         async with self.pool.connection() as conn:
             await _upsert_user(conn, actor)
+
+    async def student_language(self, tg_id: int) -> str | None:
+        """Language of the student's latest ticket or draft; None for a student with no requests yet."""
+        async with self.pool.connection() as conn:
+            row = await (await conn.execute(f"SELECT ({_STUDENT_LANGUAGE}) AS lang", {"tg_id": tg_id})).fetchone()
+        return row["lang"]
 
     async def save_draft(self, draft: Draft) -> tuple[Draft, str]:
         version = 1
