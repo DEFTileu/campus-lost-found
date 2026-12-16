@@ -27,7 +27,7 @@ from lostfound.config import Community, Settings
 from lostfound.contracts import PhotoStore
 from lostfound.domain import PublicCard
 
-from .buttons import button, keyboard
+from .buttons import button, channel_post_url, keyboard
 from .i18n import item_summary, language, tr
 from .scheduler import wait_for_stop
 
@@ -35,7 +35,7 @@ log = logging.getLogger(__name__)
 
 
 def render_notification(
-    template: str, payload: dict, lang: str, community: Community,
+    template: str, payload: dict, lang: str, community: Community, channel: str = "",
 ) -> tuple[Text, InlineKeyboardMarkup | ReplyKeyboardMarkup | None]:
     if template == "broadcast":
         return Text(payload["text"]), None
@@ -51,18 +51,16 @@ def render_notification(
             lang, community, card.kind, card.item, card.place_text, card.date_from, card.date_to,
         ), sep="\n\n")
         match_id = UUID(str(payload["match_id"]))
+        # "Open post" shows the other side's full channel post with its photo.
+        post_url = payload.get("post_url") or channel_post_url(channel, card.channel_message_id)
+        post = [[InlineKeyboardButton(text=tr(lang, "open_post"), url=post_url)]] if post_url else []
         if template == "match_card":
-            # "That's mine" asks the finder; "Open post" shows the full channel post with its photo.
-            rows = []
-            if card.claimable:
-                rows.append([button(tr(lang, "mine"), "m:c", match_id)])
-            if payload.get("post_url"):
-                rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=payload["post_url"])])
-            return text, keyboard(*rows) if rows else None
+            mine = [[button(tr(lang, "mine"), "m:c", match_id)]] if card.claimable else []
+            return text, keyboard(*mine, *post) if mine or post else None
         return text, keyboard([
             button(tr(lang, "accept"), "m:a", match_id),
             button(tr(lang, "decline"), "m:d", match_id),
-        ])
+        ], *post)
     if template == "contacts":
         details = [value for key in ("first_name", "phone") if (value := payload.get(key))]
         text = "\n".join([text, *details])
@@ -125,13 +123,13 @@ async def _card_photo(photos: PhotoStore, row: dict) -> bytes | None:
 
 
 async def _deliver(
-    pool: AsyncConnectionPool, bot: Bot, photos: PhotoStore, community: Community, row: dict,
+    pool: AsyncConnectionPool, bot: Bot, photos: PhotoStore, community: Community, channel: str, row: dict,
 ) -> None:
     status, delay = "sent", 0
     backoff = 2 ** min(row["attempts"] + 1, 11)
     lang = language(community, row["language_code"])
     try:
-        text, markup = render_notification(row["template"], row["payload"], lang, community)
+        text, markup = render_notification(row["template"], row["payload"], lang, community, channel)
     except (KeyError, TypeError, ValueError):
         log.warning("Invalid Telegram notification %s", row["id"])
         status = "failed"
@@ -191,4 +189,4 @@ async def run_notifier(
         if row is None:
             await wait_for_stop(stop, 1)
         else:
-            await _deliver(pool, bot, photos, community, row)
+            await _deliver(pool, bot, photos, community, settings.telegram_channel_id, row)

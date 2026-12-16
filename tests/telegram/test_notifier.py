@@ -74,6 +74,16 @@ def test_public_match_links_to_post(payload, community):
     assert [[b.url for b in row] for row in markup.inline_keyboard] == [[payload["post_url"]]]
 
 
+def test_claim_card_links_to_the_lost_post(payload, community):
+    from lostfound.telegram.notifier import render_notification
+
+    payload["card"]["channel_message_id"] = 42
+    _, markup = render_notification("claim_card", payload, "ru", community, "@campus")
+    answer, post = markup.inline_keyboard
+    assert [b.callback_data[:3] for b in answer] == ["m:a", "m:d"]
+    assert post[0].url == "https://t.me/campus/42"
+
+
 @pytest.mark.parametrize("stored", [True, False])
 async def test_match_card_carries_the_public_photo(pool, community, payload, stored):
     from lostfound.telegram.notifier import run_notifier
