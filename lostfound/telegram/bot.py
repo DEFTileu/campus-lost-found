@@ -23,6 +23,7 @@ from aiogram.types import (
     ReplyKeyboardRemove,
     WebAppInfo,
 )
+from aiogram.utils.chat_action import ChatActionSender
 from aiogram.utils.formatting import Text, as_list
 
 from lostfound.config import Settings
@@ -270,11 +271,22 @@ def make_dispatcher(services: Services) -> Dispatcher:
             await bot.send_message(actor.tg_id, tr(lang, "phone_saved"), reply_markup=ReplyKeyboardRemove())
 
     @dispatcher.message(F.text | F.photo)
-    async def intake_message(message: Message, bot: Bot, actor: Actor):
+    async def intake_message(message: Message, bot: Bot, actor: Actor, lang: str):
         if messages := await collect(message):
-            reply = await intake.on_message(
-                actor, _message_text(messages) or None, await _photo_bytes(bot, messages),
-            )
+            # The local models take 10-30 s: say so at once and keep "typing..." on until the reply.
+            notice = None
+            if any(m.photo for m in messages):
+                with suppress(TelegramAPIError):  # the notice is a courtesy; the request must still go through
+                    notice = await bot.send_message(actor.tg_id, tr(lang, "working_photo"))
+            try:
+                async with ChatActionSender.typing(bot=bot, chat_id=actor.tg_id):
+                    reply = await intake.on_message(
+                        actor, _message_text(messages) or None, await _photo_bytes(bot, messages),
+                    )
+            finally:
+                if notice:
+                    with suppress(TelegramAPIError):
+                        await bot.delete_message(actor.tg_id, notice.message_id)
             await _show_reply(bot, actor, reply, services)
 
     @dispatcher.channel_post()
