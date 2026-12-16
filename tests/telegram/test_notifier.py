@@ -66,8 +66,44 @@ def test_public_match_links_to_post(payload, community):
 
     payload["post_url"] = "https://t.me/test_channel/123"
     _, markup = render_notification("match_card", payload, "en", community)
-    assert markup.inline_keyboard[0][0].url == payload["post_url"]
-    assert markup.inline_keyboard[0][0].callback_data is None
+    mine, post = markup.inline_keyboard
+    assert mine[0].callback_data.startswith("m:c:")
+    assert post[0].url == payload["post_url"] and post[0].callback_data is None
+    payload["card"]["claimable"] = False  # a channel post without an owner: only the post link
+    _, markup = render_notification("match_card", payload, "en", community)
+    assert [[b.url for b in row] for row in markup.inline_keyboard] == [[payload["post_url"]]]
+
+
+@pytest.mark.parametrize("stored", [True, False])
+async def test_match_card_carries_the_public_photo(pool, community, payload, stored):
+    from lostfound.telegram.notifier import run_notifier
+
+    stop = Event()
+    payload["card"]["photo_keys"] = ["photo-key"]
+    async with pool.connection() as conn:
+        await send_msg(conn, 123, "match_card", payload, "photo-test")
+    sent = []
+
+    class Photos:
+        async def get(self, key):
+            if not stored:
+                raise FileNotFoundError(key)
+            return b"jpeg-bytes"
+
+    class Bot:
+        async def send_photo(self, chat_id, photo, caption, **kwargs):
+            sent.append(("photo", photo.data, caption))
+            stop.set()
+
+        async def send_message(self, chat_id, text, **kwargs):
+            sent.append(("text", None, text))
+            stop.set()
+
+    await run_notifier(pool, Bot(), Photos(), community, Settings(), stop)
+    [(kind, data, text)] = sent
+    assert kind == ("photo" if stored else "text")
+    assert data == (b"jpeg-bytes" if stored else None)
+    assert "Hat" in text  # the card text goes with the photo as its caption
 
 
 @pytest.mark.parametrize(
@@ -117,7 +153,7 @@ async def test_notifier_commits_reservation_and_handles_outcome(
                 case "timeout":
                     raise TimeoutError
 
-    await run_notifier(pool, Bot(), community, Settings(), stop)
+    await run_notifier(pool, Bot(), None, community, Settings(), stop)
     async with pool.connection() as conn:
         row = await (await conn.execute(
             "SELECT status, attempts, extract(epoch from available_at-now()) AS delay "

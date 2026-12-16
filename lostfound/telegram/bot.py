@@ -204,10 +204,12 @@ def make_dispatcher(services: Services) -> Dispatcher:
             markup = None
             if match.state in {"notified", "silent"} and card.kind == "found":
                 found = await tickets.get_ticket(card.ticket_id)
+                rows = []
                 if found and found.owner_tg_id is not None and found.status != "closed":
-                    markup = keyboard([button(tr(lang, "mine"), "m:c", ident)])
-                elif post_url := channel_post_url(settings.telegram_channel_id, card.channel_message_id):
-                    markup = keyboard([InlineKeyboardButton(text=tr(lang, "open_post"), url=post_url)])
+                    rows.append([button(tr(lang, "mine"), "m:c", ident)])
+                if post_url := channel_post_url(settings.telegram_channel_id, card.channel_message_id):
+                    rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=post_url)])
+                markup = keyboard(*rows) if rows else None
             elif match.state == "claimed" and card.kind == "lost":
                 markup = keyboard([
                     button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident),

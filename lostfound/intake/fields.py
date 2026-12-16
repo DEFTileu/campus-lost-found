@@ -111,6 +111,14 @@ _KIND_WORDS = (
 )
 
 
+# The student's verb, not the item: «Нашел», «потеряла», «found», «таптым».
+_KIND_VERB = r"(?:нашл|нашё|нашел|найд|потеря|утеря|забыл|оставил|lost|found|жоғалт|ұмыт|тапты|тауып)\w*"
+
+
+def is_kind_verb(item: str) -> bool:
+    return re.fullmatch(rf"{_KIND_VERB}(?:\s+{_KIND_VERB})*", item.casefold().strip()) is not None
+
+
 def names_kind(text: str) -> bool:
     return re.search(_KIND_WORDS, text.casefold()) is not None
 
