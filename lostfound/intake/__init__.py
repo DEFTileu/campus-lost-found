@@ -312,8 +312,12 @@ class _Intake:
         other = await self.tickets.get_ticket(other_ticket_id)
         state = self._new(actor, "bot")
         draft = _draft(state)
-        if not other or other.status == "closed" or other.owner_tg_id == actor.tg_id:
+        if not other:
             return IntakeReply(kind="error", text=message(draft.original_lang, "stale"))
+        if other.owner_tg_id == actor.tg_id:
+            return IntakeReply(kind="error", text=message(draft.original_lang, "own_post"))
+        if other.status == "closed":
+            return IntakeReply(kind="error", text=message(draft.original_lang, "post_closed"))
         kind: Kind = "found" if other.kind == "lost" else "lost"
         draft.fields.kind = kind
         reply = IntakeReply(
