@@ -23,6 +23,7 @@ _TEXT = {
     "my": ("Мои тикеты", "Менің өтінімдерім", "My tickets"),
     "empty": ("У вас пока нет тикетов.", "Әзірге өтініміңіз жоқ.", "You don’t have any tickets yet."),
     "app": ("Открыть Mini App", "Mini App ашу", "Open Mini App"),
+    "channel": ("Канал с объявлениями", "Хабарландыру арнасы", "Announcements channel"),
     "confirm": ("Вот что я понял", "Менің түсінгенім", "Here’s what I understood"),
     "save": ("Сохранить", "Сақтау", "Save"),
     "fix": ("Исправить", "Түзету", "Edit"),

@@ -150,6 +150,8 @@ def test_setup_explains_each_failure(checks, configured, capsys, failure, messag
 def test_set_webhook_registers_updates_and_mini_app(configured, respx_mock, capsys):
     webhook = respx_mock.post(f"{TELEGRAM}/setWebhook").mock(return_value=telegram(True))
     menu = respx_mock.post(f"{TELEGRAM}/setChatMenuButton").mock(return_value=telegram(True))
+    respx_mock.post(f"{TELEGRAM}/setMyDescription").mock(return_value=telegram(True))
+    respx_mock.post(f"{TELEGRAM}/getChat").mock(return_value=telegram({"pinned_message": {}}))
     assert cli.main(["set-webhook"]) == 0
     assert json.loads(webhook.calls.last.request.content) == {
         "url": "https://campus.test/telegram/webhook",
@@ -160,6 +162,31 @@ def test_set_webhook_registers_updates_and_mini_app(configured, respx_mock, caps
         "type": "web_app", "text": "Lost & Found", "web_app": {"url": "https://campus.test/app/"},
     }
     assert "webhook-secret" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("pinned", [False, True])
+def test_set_webhook_links_bot_and_channel(configured, respx_mock, monkeypatch, pinned):
+    monkeypatch.setattr(configured, "telegram_channel_id", "@sdu_lf")
+    for method in ("setWebhook", "setChatMenuButton"):
+        respx_mock.post(f"{TELEGRAM}/{method}").mock(return_value=telegram(True))
+    described = respx_mock.post(f"{TELEGRAM}/setMyDescription").mock(return_value=telegram(True))
+    chat = {"id": -1, "pinned_message": {"message_id": 1}} if pinned else {"id": -1}
+    respx_mock.post(f"{TELEGRAM}/getChat").mock(return_value=telegram(chat))
+    respx_mock.get(f"{TELEGRAM}/getMe").mock(return_value=telegram({"username": "sdu_bot"}))
+    sent = respx_mock.post(f"{TELEGRAM}/sendMessage").mock(return_value=telegram({"message_id": 7}))
+    pin = respx_mock.post(f"{TELEGRAM}/pinChatMessage").mock(return_value=telegram(True))
+    assert cli.main(["set-webhook"]) == 0
+    descriptions = [json.loads(call.request.content) for call in described.calls]
+    assert {d.get("language_code") for d in descriptions} == {None, "ru", "kk", "en"}
+    assert all("https://t.me/sdu_lf" in d["description"] for d in descriptions)
+    if pinned:
+        assert not sent.called
+        return
+    buttons = json.loads(sent.calls.last.request.content)["reply_markup"]["inline_keyboard"]
+    assert [row[0]["url"] for row in buttons] == ["https://t.me/sdu_bot", "https://t.me/sdu_bot?start=app"]
+    assert json.loads(pin.calls.last.request.content) == {
+        "chat_id": "@sdu_lf", "message_id": 7, "disable_notification": True,
+    }
 
 
 @pytest.mark.parametrize("passes", [False, True])
