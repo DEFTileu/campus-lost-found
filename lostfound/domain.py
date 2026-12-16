@@ -69,10 +69,12 @@ class Draft(BaseModel):
     user_corrections: dict[str, str] = Field(default_factory=dict)
     publish_to_channel: bool = True
     needs_review: bool = False
+    review_reason: str | None = None  # why an admin must check it first, see core.service.REVIEW_REASONS
 
 
 class Ticket(BaseModel):
     moderation: Literal["visible", "pending", "hidden", "masked"] = "visible"
+    review_reason: str | None = None
     shelf: str | None = None
     id: UUID
     version: int

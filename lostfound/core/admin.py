@@ -93,6 +93,7 @@ async def workspace(pool, section, query, offset, include_closed=False):
     async with pool.connection() as conn:
         return await _all(conn, f"""
             SELECT t.id, t.kind, t.item, t.item_category, m.handover, t.place_text, t.created_at, t.status, t.moderation,
+                   t.review_reason,
                    t.shelf, t.version, t.source, t.channel_message_id, m.attention, m.connected
             FROM tickets t LEFT JOIN LATERAL (
                 SELECT count(*) FILTER (WHERE state='connected') AS connected,

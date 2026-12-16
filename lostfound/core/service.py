@@ -60,14 +60,30 @@ def _public_card(ticket: Ticket) -> PublicCard:
     })
 
 
-def needs_review(draft: Draft) -> bool:
+# Why a request waits for an admin. The Mini App admin screen shows these codes as text.
+REVIEW_REASONS = {
+    "photo_private": "the photo shows a face, a document or other personal data",
+    "photo_unchecked": "the photo could not be checked by the model",
+    "text_private": "the text has a name, phone, document number or abuse",
+    "text_unchecked": "the text could not be checked by the model",
+    "not_described": "the model could not describe the item",
+    "document": "the item is a document or a card",
+    "phone": "the text has a phone number",
+    "edited": "the owner edited an already published request",
+}
+
+
+def review_reason(draft: Draft) -> str | None:
+    """Why this draft must wait for an admin, or None to publish it right away."""
     # A model can add a hold, never override a deterministic hold.
     text = " ".join(filter(None, (draft.original_text, draft.fields.item,
                                   draft.fields.place_text, draft.photo_description)))
-    if draft.needs_review or draft.fields.item_category == "id_card":
-        return True
+    if draft.needs_review:
+        return draft.review_reason or "text_unchecked"
+    if draft.fields.item_category == "id_card":
+        return "document"
     if draft.photo_keys and not draft.photo_description:
-        return True
+        return "photo_unchecked"
     if re.search(
         r"\b(?:паспорт\w*|удостоверен\w*|студенческ\w*\s+билет\w*|студак\w*|"
         r"медицинск\w*\s+(?:справк|карт|документ|бланк)\w*|справк\w*|рецепт\w*|"
@@ -77,9 +93,11 @@ def needs_review(draft: Draft) -> bool:
         r"driver['’]?s\s+licen[cs]e|student\s+id|identity\s+document|(?:bank|payment|id)\s+card)\b",
         text, re.IGNORECASE,
     ):
-        return True
+        return "document"
     undated = re.sub(r"\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b", " ", text)  # "12.12.2026 14:30" is not a phone
-    return any(len(re.sub(r"\D", "", span)) >= 10 for span in re.findall(r"[\d+(). -]+", undated))
+    if any(len(re.sub(r"\D", "", span)) >= 10 for span in re.findall(r"[\d+(). -]+", undated)):
+        return "phone"
+    return None
 
 
 
@@ -87,9 +105,11 @@ def _ticket_fields(draft: Draft) -> dict:
     fields = draft.fields
     if fields.kind is None or not fields.item or not fields.item.strip():
         raise Conflict("A ticket needs a kind and an item.")
+    reason = review_reason(draft)
     return {
         "kind": fields.kind,
-        "moderation": "pending" if needs_review(draft) else "visible",
+        "moderation": "pending" if reason else "visible",
+        "review_reason": reason,
         "item": fields.item.strip(),
         "item_category": fields.item_category or "other",
         "attributes": Jsonb(fields.attributes.model_dump(mode="json")),
@@ -425,6 +445,7 @@ class _TicketService:
                 raise Conflict("An edit cannot change a lost ticket into a found ticket or vice versa.")
             if ticket.moderation != "visible" or ticket.channel_message_id:
                 data["moderation"] = "hidden" if ticket.moderation == "hidden" else "pending"
+                data["review_reason"] = data["review_reason"] or "edited"
             current = ticket.model_dump()
             changes = {
                 key: value for key, value in data.items()

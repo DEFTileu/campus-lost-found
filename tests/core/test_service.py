@@ -337,3 +337,12 @@ async def test_student_language_follows_the_latest_request(service):
     assert await service.student_language(actor.tg_id) == "ru"
     await service.save_draft(draft_for(actor, original_lang="kk"))
     assert await service.student_language(actor.tg_id) == "kk"
+
+
+async def test_ticket_keeps_the_review_reason(service):
+    actor = Actor(tg_id=78)
+    held = await create(service, actor, draft_for(actor, original_text="Нашёл студенческий билет"))
+    assert (held.moderation, held.review_reason) == ("pending", "document")
+    agent = draft_for(actor, item="umbrella", needs_review=True, review_reason="photo_private")
+    assert (await create(service, actor, agent)).review_reason == "photo_private"
+    assert (await create(service, actor, draft_for(actor, item="blue umbrella"))).review_reason is None

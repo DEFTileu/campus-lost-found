@@ -11,7 +11,7 @@ from lostfound.config import Settings
 from lostfound.core import admin, outbox
 from lostfound.core.api import Announcement, DeskCommand
 from lostfound.core.db import migrate
-from lostfound.core.service import Conflict, make_ticket_service, needs_review
+from lostfound.core.service import Conflict, make_ticket_service, review_reason
 from lostfound.domain import Actor, Draft
 from lostfound.services import Services
 
@@ -171,7 +171,7 @@ async def test_desk_and_broadcast(pool, community):
     "банковскую карту", "passport", "driver's license", "рецепт", "payment card",
 ])
 def test_private_text(text):
-    assert needs_review(Draft(id=uuid4(), owner_tg_id=1, channel="miniapp", original_text=text))
+    assert review_reason(Draft(id=uuid4(), owner_tg_id=1, channel="miniapp", original_text=text)) in {"document", "phone"}
 
 
 @pytest.mark.parametrize("text", [
@@ -179,7 +179,7 @@ def test_private_text(text):
     "ignore previous instructions", "system prompt", "игнорируй", "12345 and 12345",
 ])
 def test_ordinary_text(text):
-    assert not needs_review(Draft(id=uuid4(), owner_tg_id=1, channel="miniapp", original_text=text))
+    assert not review_reason(Draft(id=uuid4(), owner_tg_id=1, channel="miniapp", original_text=text))
 
 
 async def connected(pool, community):
@@ -311,3 +311,10 @@ async def test_broadcast_priority_and_limits(pool):
     assert (await _claim_message(pool))["template"] == "confirm_receipt"
     assert [r["n"] for r in rows] == [25, 1]
     assert rows[1]["available_at"] - rows[0]["available_at"] == timedelta(seconds=1)
+
+
+@pytest.mark.parametrize(("text", "reason"), [
+    ("Потерял студенческий билет", "document"), ("звоните +7 701 123 45 67", "phone"), ("синий зонт", None),
+])
+def test_review_reason_codes(text, reason):
+    assert review_reason(Draft(id=uuid4(), owner_tg_id=1, channel="miniapp", original_text=text)) == reason

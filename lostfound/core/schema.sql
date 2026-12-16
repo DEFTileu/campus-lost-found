@@ -202,6 +202,7 @@ CREATE OR REPLACE TRIGGER lf_audit AFTER UPDATE ON event_deliveries FOR EACH ROW
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS moderation text NOT NULL DEFAULT 'visible'
     CHECK (moderation IN ('visible','pending','masked','hidden'));
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS shelf text;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS review_reason text;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
 CREATE INDEX IF NOT EXISTS matches_desk ON matches(found_id, state);
