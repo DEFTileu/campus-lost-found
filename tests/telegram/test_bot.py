@@ -19,6 +19,8 @@ class Bot:
         self.send_photo = AsyncMock()
         self.answer_callback_query = AsyncMock()
         self.edit_message_reply_markup = AsyncMock()
+        self.send_chat_action = AsyncMock()
+        self.delete_message = AsyncMock()
         self.download = AsyncMock(side_effect=self._download)
 
     async def _download(self, file_id, destination):
@@ -93,6 +95,9 @@ async def test_album_is_one_intake_message(services):
     assert (actor.tg_id, text, photos) == (123, "Hat", [b"first", b"second"])
     assert services.tickets.upsert_user.await_count == 2
     assert services.intake.on_message.await_count == 1
+    # One "looking at the photo" notice for the album, removed once the reply is ready.
+    assert len([c for c in bot.send_message.await_args_list if "30" in str(c.args[1])]) == 1
+    bot.delete_message.assert_awaited_once()
 
 
 async def test_contact_uses_telegram_contact_user_id(services):
