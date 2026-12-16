@@ -157,11 +157,14 @@ async def test_publish_toggle_changes_confirmation_version(services, monkeypatch
     assert bot.edit_message_reply_markup.await_args.kwargs["reply_markup"] is None
 
 
-async def test_return_requires_second_callback(services):
+@pytest.mark.parametrize("kind,question", [("found", "Did you hand it over?"), ("lost", "Did you get it back?")])
+async def test_return_requires_second_callback(services, kind, question):
     from lostfound.telegram.bot import make_dispatcher
 
     dispatcher, bot, ticket = make_dispatcher(services), Bot(), uuid4()
+    services.tickets.get_ticket = AsyncMock(return_value=SimpleNamespace(kind=kind))
     await click(dispatcher, bot, f"t:r:{ticket.hex}")
+    assert bot.send_message.await_args.args[1] == question
     services.tickets.close_ticket.assert_not_awaited()
     markup = bot.send_message.await_args.kwargs["reply_markup"]
     assert markup.inline_keyboard[0][0].callback_data == f"t:R:{ticket.hex}"

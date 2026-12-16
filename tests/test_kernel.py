@@ -25,7 +25,7 @@ async def test_claim_fail_then_dead(pool):
                 job = await outbox.claim_next(conn, "matcher")
                 assert job is not None and job["attempts"] == attempt
                 await outbox.fail(conn, job["event_id"], "matcher", job["attempts"], "boom")
-        cur = await conn.execute("SELECT status FROM event_deliveries")
+        cur = await conn.execute("SELECT status FROM event_deliveries WHERE consumer='matcher'")
         assert (await cur.fetchone())["status"] == "dead"
         async with conn.transaction():
             assert await outbox.requeue_dead(conn) == 1

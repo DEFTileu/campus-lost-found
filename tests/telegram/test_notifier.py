@@ -17,7 +17,7 @@ from lostfound.domain import PublicCard
 
 TEMPLATES = [
     "match_card", "claim_card", "claim_reminder", "claim_declined", "claim_expired",
-    "claim_reset", "contacts", "ask_phone", "still_looking",
+    "claim_reset", "contacts", "ask_phone", "still_looking", "confirm_receipt",
 ]
 
 

@@ -22,6 +22,7 @@ limits:
   open_tickets_per_user: 5
   alerts_per_ticket_per_day: 5
   search_top_k: 5
+  receipt_confirm_days: 7
   ttl_days: 30
   stale_answer_days: 3
   claim_reminder_hours: 48

@@ -1,11 +1,18 @@
 import asyncio
 import logging
 from datetime import UTC, datetime
+from io import BytesIO
 from zoneinfo import ZoneInfo
 
 from aiogram import Bot
 from aiogram.exceptions import ClientDecodeError, TelegramAPIError, TelegramBadRequest
-from aiogram.types import BufferedInputFile, InlineKeyboardButton, LinkPreviewOptions
+from aiogram.types import (
+    BufferedInputFile,
+    InlineKeyboardButton,
+    InputMediaPhoto,
+    LinkPreviewOptions,
+)
+from PIL import Image
 from psycopg import Error as DatabaseError
 from psycopg_pool import AsyncConnectionPool
 
@@ -23,9 +30,11 @@ log = logging.getLogger(__name__)
 
 def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool = False) -> str:
     header = f"{'📦' if ticket.kind == 'found' else '🔎'} {tr(lang, ticket.kind).upper()}"
-    id_card = ticket.item_category == "id_card"
-    title = tr(lang, "document") if id_card else redact(ticket.item)
-    place = redact(ticket.place_text)
+    id_card = ticket.item_category == "id_card" or ticket.moderation != "visible"
+    title = redact(ticket.item)
+    if id_card:
+        title = tr(lang, "document" if ticket.item_category == "id_card" else "masked")
+    place = "" if id_card else redact(ticket.place_text)
     dates = human_dates(lang, ticket.date_from, ticket.date_to)
     facts = "\n".join(filter(None, (
         f"📍 {community.place_label(place)}" if place else "", f"🗓 {dates}" if dates else "",
@@ -52,7 +61,7 @@ async def _publish(
     link = f"https://t.me/{username}?start={prefix}_{ticket.id.hex}"
     markup = keyboard([InlineKeyboardButton(text=tr(lang, "mine" if is_found else "i_found"), url=link)])
     text = _post_text(ticket, lang, community)
-    if ticket.photo_keys and ticket.item_category != "id_card":
+    if ticket.photo_keys and ticket.item_category != "id_card" and ticket.moderation == "visible":
         photo = BufferedInputFile(await photos.get(ticket.photo_keys[0]), filename="ticket.jpg")
         message = await bot.send_photo(chat_id=chat, photo=photo, caption=text[:1024], reply_markup=markup)
     else:
@@ -64,7 +73,7 @@ async def _publish(
 
 
 async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, community: Community) -> None:
-    text = _post_text(ticket, lang, community, returned=True)
+    text = _post_text(ticket, lang, community, returned=ticket.close_reason == "returned")
     try:
         try:
             await bot.edit_message_text(
@@ -82,6 +91,48 @@ async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, comm
     except TelegramBadRequest as error:
         if "message is not modified" not in error.message.lower():
             raise
+
+
+async def _remove_post(pool: AsyncConnectionPool, bot: Bot, chat: int | str, ticket: Ticket, lang: str) -> None:
+    target = {"chat_id": chat, "message_id": ticket.channel_message_id}
+    try:
+        await bot.delete_message(**target)
+    except TelegramBadRequest as error:  # transient errors propagate so the outbox retries
+        if "message to delete not found" not in error.message.lower():
+            await _redact_post(pool, bot, target, ticket, tr(lang, "masked"))
+            return
+    # Commit before _publish writes the replacement ID through the ticket service.
+    async with pool.connection() as conn:
+        await conn.execute("UPDATE tickets SET channel_message_id=NULL WHERE id=%s", (ticket.id,))
+    ticket.channel_message_id = None
+
+
+async def _redact_post(pool: AsyncConnectionPool, bot: Bot, target: dict, ticket: Ticket, text: str) -> None:
+    try:
+        await bot.edit_message_text(**target, text=text, reply_markup=None)
+        return
+    except TelegramBadRequest as error:
+        if "message is not modified" in error.message.lower():
+            return
+
+    blank = BytesIO()
+    Image.new("RGB", (320, 320), "gray").save(blank, format="JPEG")
+    media = InputMediaPhoto(media=BufferedInputFile(blank.getvalue(), filename="hidden.jpg"), caption=text)
+    try:
+        await bot.edit_message_media(**target, media=media, reply_markup=None)
+        return
+    except TelegramBadRequest:
+        pass
+
+    try:
+        await bot.edit_message_caption(**target, caption=text, reply_markup=None)
+        reason = "Original media may still be visible"
+    except TelegramBadRequest:
+        reason = "Could not redact channel post"
+    async with pool.connection() as conn:
+        await conn.execute("""INSERT INTO audit_log(action,entity_id,details)
+            VALUES('system.channel_manual',%s,jsonb_build_object('reason',%s::text,'message_id',%s::bigint))""",
+            (ticket.id, reason, ticket.channel_message_id))
 
 
 async def run_channel_consumer(
@@ -103,11 +154,17 @@ async def run_channel_consumer(
                             (f"channel:{event['entity_id']}",),
                         )
                         ticket = await tickets.get_ticket(event["entity_id"])
-                        if ticket and ticket.source != "channel":
+                        current_edit = ticket and event["type"] == "ticket.updated" and event["version"] == ticket.version
+                        if ticket and ticket.channel_message_id and (
+                            (ticket.moderation in ("hidden", "masked") and current_edit)
+                            or (ticket.moderation == "pending" and ticket.source != "channel")
+                        ):
+                            await _remove_post(pool, bot, chat, ticket, lang)
+                        if ticket and ticket.source != "channel" and ticket.moderation in ("visible", "masked"):
                             if event["type"] == "ticket.closed" and ticket.channel_message_id:
                                 await _close_post(bot, chat, ticket, lang, community)
                             elif (
-                                event["type"] == "ticket.created" and ticket.status != "closed"
+                                event["type"] != "ticket.closed" and ticket.status != "closed"
                                 and ticket.publish_to_channel and ticket.channel_message_id is None
                             ):
                                 await _publish(bot, chat, tickets, photos, ticket, lang, community)

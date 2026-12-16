@@ -19,12 +19,17 @@ class Question(BaseModel):
     question: str | None
 
 
+class PhotoPrivacy(BaseModel, extra="forbid"):
+    personal_data: bool = Field(strict=True)
+
+
 class PhotoCheck(BaseModel):
     same_item: bool
     conflict: str | None = None
 
 
 class Normalization(BaseModel):
+    needs_review: bool = Field(strict=True)
     normalized_description: str = Field(min_length=1)
 
 
@@ -34,6 +39,22 @@ DATE_PHRASES = (
     (r"the day before yesterday|позавчера\w*|алдыңгүні|алдыңғы күні", 2),
     (r"yesterday|вчера|вчерашн\w*|кеше|кешегі", 1),
     (r"today|сегодня\w*|бүгін\w*", 0),
+)
+# A clock time or part of the day with no date ("в 14:00", "утром") means today,
+# unless the phrase names a date the rules can't read ("5 декабря", "last Friday", "12.11").
+TODAY_TIME = (
+    r"(?:[01]?\d|2[0-3]):[0-5]\d|утром|днём|днем|вечером|this morning|this afternoon|this evening"
+    r"|таңертең|түсте|кешке"
+)
+EXPLICIT_DATE = (
+    r"\d{1,2}[./]\d{1,2}|\d{4}-\d{2}-\d{2}|январ\w*|феврал\w*|март\w*|апрел\w*|ма[йяе]|июн\w*"
+    r"|июл\w*|август\w*|сентябр\w*|октябр\w*|ноябр\w*|декабр\w*|понедельник\w*|вторник\w*"
+    r"|сред[аеуы]|четверг\w*|пятниц\w*|суббот\w*|воскресень\w*|прошл\w*|назад|неделю"
+    r"|january|february|march|april|may|june|july|august|september|october|november|december"
+    r"|monday|tuesday|wednesday|thursday|friday|saturday|sunday|last|ago"
+    r"|қаңтар\w*|ақпан\w*|наурыз\w*|сәуір\w*|мамыр\w*|маусым\w*|шілде\w*|тамыз\w*|қыркүйек\w*"
+    r"|қазан\w*|қараша\w*|желтоқсан\w*|дүйсенбі\w*|сейсенбі\w*|сәрсенбі\w*|бейсенбі\w*|жұма\w*"
+    r"|сенбі\w*|жексенбі\w*|өткен\w*|бұрын"
 )
 LAST_WEEK = r"last week|на прошлой неделе|прошлая неделя|прошлой неделе|өткен апта\w*"
 UNKNOWN_DATE = {
@@ -143,5 +164,8 @@ def set_dates(fields: DraftFields, phrase: str | None, today: date) -> None:
             raise ValueError("Date range is reversed")
         if fields.date_status != "range" or fields.date_from != fields.date_to:
             fields.date_status = "exact" if fields.date_from == fields.date_to else "range"
+    elif _has(TODAY_TIME, phrase) and not _has(EXPLICIT_DATE, phrase) and not mentions_unknown(phrase):
+        fields.date_from = fields.date_to = today
+        fields.date_status = "exact"
     else:
         fields.date_status = None
