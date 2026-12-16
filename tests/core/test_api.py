@@ -162,7 +162,8 @@ def test_api_reads_draft_actions_and_error_statuses(community):
 
 
 async def test_photo_access_for_owner_open_ticket_and_document(pool, community, tmp_path):
-    settings = Settings(telegram_bot_token=BOT_TOKEN, app_secret="photos", photo_dir=tmp_path)
+    settings = Settings(telegram_bot_token=BOT_TOKEN, app_secret="photos", photo_dir=tmp_path,
+                        admin_tg_ids="30", _env_file=None)
     store = make_photo_store(settings)
     tickets = make_ticket_service(pool, community, settings)
     actor = Actor(tg_id=10)
@@ -197,7 +198,16 @@ async def test_photo_access_for_owner_open_ticket_and_document(pool, community, 
             assert result.headers["content-type"] == "image/jpeg"
             assert result.content.startswith(b"\xff\xd8")
 
+        admin = headers(30)
+        queue = await client.get("/api/admin/work?section=queue", headers=admin)
+        report, = queue.json()
+        assert report["review_reason"] == "document"
+        assert report["cover_key"] == document
+        cover = await client.get(f"/api/photos/{document}", headers=admin)
+        assert cover.status_code == 200 and cover.content == await store.get(document)
+
         guest = headers(20)
+        assert (await client.get("/api/admin/work?section=queue", headers=guest)).status_code == 403
         assert (await client.get(f"/api/photos/{public}", headers=guest)).status_code == 403
         await tickets.set_channel_message(public_ticket.id, 123)
         assert (await client.get(f"/api/photos/{public}", headers=guest)).status_code == 200

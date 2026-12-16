@@ -512,6 +512,24 @@ body:has(dialog[open]) { overflow:hidden; }
 .work .meta { overflow-wrap:anywhere; }
 .work-body { padding:14px; border-top:1px solid var(--line); }
 .work-body .actions > button + button { color:var(--ink); background:var(--raised); }
+.review > details > summary { display:grid; gap:12px; padding:14px; }
+.review > details > summary:focus-visible { outline-offset:-3px; }
+.review .review-heading { display:flex; gap:12px; align-items:center; }
+.review-heading .photo, .review-heading .item-mark { width:76px; height:76px; flex:none; border-radius:14px; }
+.review-heading .item-mark { color:var(--muted); background:var(--well); }
+.review-heading .item-mark svg { width:32px; height:32px; }
+.review-info { min-width:0; flex:1; }
+.review-info h3 { margin:4px 0; font-size:1.12rem; }
+.review-kind { color:var(--gold); text-transform:uppercase; font-weight:750; font-size:.88rem; margin-right:8px; }
+.review-kind.found { color:var(--ok); }
+.review-info .meta { font-size:.8rem; }
+.review-heading > svg { width:17px; color:var(--muted); }
+.review > details[open] .review-heading > svg { transform:rotate(90deg); }
+.review-reason { display:flex; gap:8px; font-size:.93rem; line-height:1.35; }
+.review-reason svg { color:var(--gold); width:19px; height:19px; }
+.review > .actions { padding:0 14px 14px; }
+.review > .actions button { width:auto; }
+.review .work-body > .actions .task:only-child, .review > .actions button:last-child { background:var(--raised); color:var(--ink); }
 .tool, .task { width:100%; }
 .tool { text-align:left; }
 .tool > svg:first-child { color: var(--gold); }
