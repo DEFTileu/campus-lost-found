@@ -500,6 +500,10 @@ async def test_place_question_once_and_invented_facts_dropped(build):
     await make().on_message(actor, "Потерял синий рюкзак", [])
     retyped = await make().on_message(actor, "Не помню", [])
     assert retyped.draft.fields.item == "синий рюкзак"
+    # "Нашел" is the student's verb, not the item: the agent asks what was found.
+    llm.steps = [{"kind": "found", "item": "Нашел", "item_category": "clothing", "original_lang": "ru"}]
+    verb = await make().on_message(Actor(tg_id=33, language_code="ru"), "Нашел", [])
+    assert verb.kind == "question" and verb.draft.fields.item is None
 
 
 
@@ -528,3 +532,13 @@ async def test_independent_photo_hold(build, answer, held):
     )
     assert reply.draft.needs_review is held
     assert llm.scanned == [b"one", b"two"]
+
+
+@pytest.mark.parametrize(("item", "verb"), [
+    ("Нашел", True), ("нашла", True), ("потеряла", True), ("found", True), ("таптым", True),
+    ("тапочки", False), ("розовая шапка", False), ("found wallet", False), ("потертый кошелек", False),
+])
+def test_kind_verb_is_not_an_item(item, verb):
+    from lostfound.intake.fields import is_kind_verb
+
+    assert is_kind_verb(item) is verb

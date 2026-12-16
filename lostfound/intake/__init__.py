@@ -29,6 +29,7 @@ from .fields import (
     Question,
     canonical_place,
     is_grounded,
+    is_kind_verb,
     language_for,
     mentions_unknown,
     names_kind,
@@ -419,6 +420,7 @@ class _Intake:
             # Only an item named in this message: the model retypes old items with cut-offs ("синий рю").
             if "item" not in form and (
                 not is_grounded(fields.item, state["text"]) or fields.item.casefold() in PLACEHOLDER_ITEMS
+                or is_kind_verb(fields.item)
             ):
                 fields.item = previous.item
             fields.place_text = canonical_place(fields.place_text, self.community)

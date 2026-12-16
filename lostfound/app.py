@@ -61,7 +61,7 @@ def create_app() -> FastAPI:
             stop = asyncio.Event()
             tasks = [
                 asyncio.create_task(_run(run_matcher, pool, llm, photos, community, settings, stop)),
-                asyncio.create_task(_run(run_notifier, pool, bot, community, settings, stop)),
+                asyncio.create_task(_run(run_notifier, pool, bot, photos, community, settings, stop)),
                 asyncio.create_task(_run(run_scheduler, pool, tickets, stop)),
                 asyncio.create_task(
                     _run(run_channel_consumer, pool, bot, tickets, photos, community, settings, stop)

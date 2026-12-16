@@ -289,7 +289,7 @@ async def _notify(state: _State, runtime: Runtime[_Context]) -> _State:
             card = _public_card(found)
             payload = {"match_id": str(pair["id"]), "card": card.model_dump(mode="json")}
             channel = context.settings.telegram_channel_id
-            if found.owner_tg_id is None and (url := post_url(channel, card.channel_message_id)):
+            if url := post_url(channel, card.channel_message_id):
                 payload["post_url"] = url
             await outbox.send_msg(conn, lost.owner_tg_id, "match_card", payload, dedupe_key)
         await conn.execute("UPDATE matches SET state='notified' WHERE id=%s", (pair["id"],))

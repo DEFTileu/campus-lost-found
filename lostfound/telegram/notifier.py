@@ -12,6 +12,7 @@ from aiogram.exceptions import (
     TelegramServerError,
 )
 from aiogram.types import (
+    BufferedInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     KeyboardButton,
@@ -23,6 +24,7 @@ from aiohttp import ClientConnectionError, ClientConnectorError, ConnectionTimeo
 from psycopg_pool import AsyncConnectionPool
 
 from lostfound.config import Community, Settings
+from lostfound.contracts import PhotoStore
 from lostfound.domain import PublicCard
 
 from .buttons import button, keyboard
@@ -48,15 +50,15 @@ def render_notification(
         text = as_list(text, item_summary(
             lang, community, card.kind, card.item, card.place_text, card.date_from, card.date_to,
         ), sep="\n\n")
-        if template == "match_card" and payload.get("post_url"):
-            return text, keyboard([InlineKeyboardButton(
-                text=tr(lang, "open_post"), url=payload["post_url"],
-            )])
-        if template == "match_card" and not card.claimable:
-            return text, None  # owner unknown and no post link: nothing to press
         match_id = UUID(str(payload["match_id"]))
         if template == "match_card":
-            return text, keyboard([button(tr(lang, "mine"), "m:c", match_id)])
+            # "That's mine" asks the finder; "Open post" shows the full channel post with its photo.
+            rows = []
+            if card.claimable:
+                rows.append([button(tr(lang, "mine"), "m:c", match_id)])
+            if payload.get("post_url"):
+                rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=payload["post_url"])])
+            return text, keyboard(*rows) if rows else None
         return text, keyboard([
             button(tr(lang, "accept"), "m:a", match_id),
             button(tr(lang, "decline"), "m:d", match_id),
@@ -108,7 +110,23 @@ async def _claim_message(pool: AsyncConnectionPool) -> dict | None:
         return row
 
 
-async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, row: dict) -> None:
+async def _card_photo(photos: PhotoStore, row: dict) -> bytes | None:
+    """The other side's photo for a match or claim card, if it is already public in the channel."""
+    if row["template"] not in {"match_card", "claim_card", "claim_reminder"}:
+        return None
+    keys = row["payload"].get("card", {}).get("photo_keys") or []
+    if not keys:
+        return None
+    try:
+        return await photos.get(keys[0])
+    except (OSError, LookupError, ValueError):
+        log.warning("Photo for notification %s is unavailable; sending text only", row["id"])
+        return None
+
+
+async def _deliver(
+    pool: AsyncConnectionPool, bot: Bot, photos: PhotoStore, community: Community, row: dict,
+) -> None:
     status, delay = "sent", 0
     backoff = 2 ** min(row["attempts"] + 1, 11)
     lang = language(community, row["language_code"])
@@ -120,10 +138,18 @@ async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, ro
     else:
         try:
             body, entities = text.render()
-            await bot.send_message(
-                row["payload"]["channel"] if row["template"] == "broadcast" and "channel" in row["payload"] else row["to_tg_id"], body[:4096], entities=entities, reply_markup=markup,
-                link_preview_options=LinkPreviewOptions(is_disabled=True),
-            )
+            chat = row["payload"]["channel"] if row["template"] == "broadcast" and "channel" in row["payload"] else row["to_tg_id"]
+            photo = await _card_photo(photos, row)
+            if photo:
+                await bot.send_photo(
+                    chat, BufferedInputFile(photo, filename="item.jpg"),
+                    caption=body[:1024], caption_entities=entities, reply_markup=markup,
+                )
+            else:
+                await bot.send_message(
+                    chat, body[:4096], entities=entities, reply_markup=markup,
+                    link_preview_options=LinkPreviewOptions(is_disabled=True),
+                )
         except TelegramForbiddenError:
             status = "blocked"
         except TelegramRetryAfter as error:
@@ -157,11 +183,12 @@ async def _deliver(pool: AsyncConnectionPool, bot: Bot, community: Community, ro
 
 
 async def run_notifier(
-    pool: AsyncConnectionPool, bot: Bot, community: Community, settings: Settings, stop: asyncio.Event,
+    pool: AsyncConnectionPool, bot: Bot, photos: PhotoStore, community: Community, settings: Settings,
+    stop: asyncio.Event,
 ) -> None:
     while not stop.is_set():
         row = await _claim_message(pool)
         if row is None:
             await wait_for_stop(stop, 1)
         else:
-            await _deliver(pool, bot, community, row)
+            await _deliver(pool, bot, photos, community, row)
