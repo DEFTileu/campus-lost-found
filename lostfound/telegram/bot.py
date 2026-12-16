@@ -79,7 +79,7 @@ def _draft_buttons(settings: Settings, lang: str, draft: Draft):
 
 
 async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Services) -> None:
-    lang = language(services.community, actor.language_code)
+    lang = language(services.community, reply.draft.original_lang if reply.draft else actor.language_code)
     text = Text(reply.text[:4096])
     markup = None
     if reply.kind == "confirm" and (draft := reply.draft):
@@ -154,7 +154,9 @@ def make_dispatcher(services: Services) -> Dispatcher:
         if not message or message.chat.type != "private" or not event.from_user:
             return None
         user = event.from_user
-        actor = Actor(tg_id=user.id, username=user.username, language_code=user.language_code)
+        # Answer in the language of the student's request; Telegram's UI language only before the first one.
+        code = await tickets.student_language(user.id) or user.language_code
+        actor = Actor(tg_id=user.id, username=user.username, language_code=code)
         await tickets.upsert_user(actor)
         data.update(actor=actor, lang=language(services.community, actor.language_code))
         return await handler(event, data)

@@ -206,3 +206,25 @@ def test_notifications_show_place_names_not_keys(community):
     plain = community.model_copy(update={"emoji": EmojiSet()})
     body, entities = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru", plain)[0].render()
     assert "Находка: Термос\nМесто: Столовая\nДата: 8 декабря" in body and not entities
+
+
+async def test_notification_uses_the_language_of_the_request(pool, community):
+    from lostfound.telegram.notifier import run_notifier
+
+    stop = Event()
+    async with pool.connection() as conn:
+        await conn.execute("INSERT INTO users (tg_id, language_code) VALUES (123, 'en')")
+        await conn.execute(
+            """INSERT INTO drafts (id, owner_tg_id, body, expires_at)
+               VALUES (gen_random_uuid(), 123, '{"original_lang": "ru"}', now() + interval '1 day')""",
+        )
+        await send_msg(conn, 123, "claim_declined", {"match_id": str(uuid4())}, "lang-test")
+    sent = []
+
+    class Bot:
+        async def send_message(self, chat_id, text, **kwargs):
+            sent.append(text)
+            stop.set()
+
+    await run_notifier(pool, Bot(), None, community, Settings(), stop)
+    assert sent == ["Нашедший отклонил заявку."]

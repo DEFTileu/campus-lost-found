@@ -328,3 +328,12 @@ async def test_usernames_connect_immediately_and_system_expiry_voids(service, po
     assert [row["template"] for row in await messages(pool)] == ["claim_card", "contacts", "contacts"]
     assert (await service.close_ticket(None, found.id, "expired"))[0].close_reason == "expired"
     assert await match_state(pool, match) == "void"
+
+
+async def test_student_language_follows_the_latest_request(service):
+    actor = Actor(tg_id=77)
+    assert await service.student_language(actor.tg_id) is None
+    await service.save_draft(draft_for(actor, original_lang="ru"))
+    assert await service.student_language(actor.tg_id) == "ru"
+    await service.save_draft(draft_for(actor, original_lang="kk"))
+    assert await service.student_language(actor.tg_id) == "kk"
