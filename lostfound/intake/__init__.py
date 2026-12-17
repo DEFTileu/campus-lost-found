@@ -26,12 +26,12 @@ from .fields import (
     Normalization,
     PhotoCheck,
     PhotoPrivacy,
-    Question,
     TextPrivacy,
     canonical_place,
     is_grounded,
     is_kind_verb,
     language_for,
+    mentions_time,
     mentions_unknown,
     names_kind,
     place_is_grounded,
@@ -405,7 +405,9 @@ class _Intake:
             "student's language ru, kk or en, using the language hint when unclear. Report genuine "
             "text/photo conflicts in that language. Do not include private identifiers. Copy a "
             "relative date phrase in date_text and use ISO bounds relative to today; last week "
-            "means the preceding Monday through Sunday. An explicit unknown date has no bounds.",
+            "means the preceding Monday through Sunday. An explicit unknown date has no bounds. "
+            "Put a clock time or part of the day in time_text as HH:MM or a short phrase in the "
+            "student's language (сағат он екілерде is 12:00, утром stays утром).",
             payload, self._extraction_schema,
         )
         try:
@@ -434,6 +436,8 @@ class _Intake:
                 or is_kind_verb(fields.item)
             ):
                 fields.item = previous.item
+            if "time_text" not in form and not mentions_time(state["text"]):
+                fields.time_text = previous.time_text  # the model invents times too
             fields.place_text = canonical_place(fields.place_text, self.community)
             if "place_text" not in form and not place_is_grounded(
                 fields.place_text, conversation, self.community,
@@ -458,27 +462,27 @@ class _Intake:
         if state["question_reason"] == "conflicts":
             fields.conflicts = []  # the student just answered which version is right
         elif state["new_photos"] and draft.photo_description and fields.item and not fields.conflicts:
-            fields.conflicts = await self._photo_conflicts(draft, fields)
+            fields.conflicts = await self._photo_conflicts(draft, fields, state["new_photos"])
         draft.fields = fields
         return {"draft": draft.model_dump(mode="json")}
 
-    async def _photo_conflicts(self, draft: Draft, fields: DraftFields) -> list[str]:
+    async def _photo_conflicts(self, draft: Draft, fields: DraftFields, keys: list[str]) -> list[str]:
         # The extraction prompt rarely reports conflicts itself; one focused question does.
-        # The 4B text model over-flags (AirPods vs their case), so this asks the vision model.
+        # The model looks at the photo itself: a one-line description names only one object
+        # (sneakers next to a laptop charger came back as "charger").
         try:
             raw = await self.llm.vision_json(
-                DATA_ONLY + "Is the photo the same kind of object as the student's item? Judge "
-                "only the object type: ignore colour, material, brand and missing details (a beanie "
-                "is a hat, a flask is a bottle, AirPods come in their charging case). same_item is "
-                "false only for a different object, such as a thermos instead of a notebook. When "
-                "false, conflict is one sentence in "
-                f"language {draft.original_lang} naming both objects, like: "
+                DATA_ONLY + "Can you see the student's item anywhere in the photos, even next to "
+                "other objects? Judge only the object type: ignore colour, material, brand and "
+                "missing details (a beanie is a hat, a flask is a bottle, AirPods come in their "
+                "charging case). same_item is false only when the item is not in the photos at "
+                "all, such as a thermos instead of a notebook. When false, conflict is one "
+                f"sentence in language {draft.original_lang} naming both objects, like: "
                 "Text: notebook; photo: thermos.",
                 json.dumps({
-                    "item": fields.item, "colors": fields.attributes.colors,
-                    "text": draft.original_text, "photo": draft.photo_description,
+                    "item": fields.item, "colors": fields.attributes.colors, "text": draft.original_text,
                 }, ensure_ascii=False),
-                [], PhotoCheck.model_json_schema(),  # text-only call to the larger vision model
+                [await self.photos.get(key) for key in keys], PhotoCheck.model_json_schema(),
             )
             check = PhotoCheck.model_validate(raw)
         except (ModelError, ValidationError):
@@ -510,25 +514,6 @@ class _Intake:
             return "normalize"
         return "reject" if draft.channel == "channel" else "incomplete"
 
-    async def _question(self, draft: Draft, instruction: str) -> str:
-        response = await self.llm.chat_json(
-            DATA_ONLY + f"Use {draft.original_lang}. Return one short question on one line. "
-            + instruction,
-            json.dumps({
-                "text": draft.original_text, "fields": draft.fields.model_dump(mode="json"),
-            }, ensure_ascii=False),
-            Question.model_json_schema(),
-        )
-        try:
-            text = Question.model_validate(response).question or ""
-        except ValidationError as exc:
-            raise ModelError("Invalid intake question") from exc
-        lines = text.strip().splitlines()
-        if not lines:
-            return ""
-        question = lines[0].split("?", 1)[0].strip().rstrip(".!?")
-        return re.sub(r"\s*—\s*", ", ", question) + "?"  # the bot's style: no em dashes
-
     async def _ask(self, state: _State) -> dict:
         draft = _draft(state)
         reason = state["question_reason"]
@@ -536,7 +521,8 @@ class _Intake:
         if reason == "date":
             draft.fields.date_asked = True
         elif reason == "conflicts":
-            text = await self._question(draft, "Ask the student to resolve the text/photo conflict.")
+            # Fixed wording: the model's own questions came out rude ("how do you explain this?").
+            text = f"{draft.fields.conflicts[0].rstrip('. ')}. {message(draft.original_lang, 'conflicts')}"
         reply = IntakeReply(kind="question", draft=draft, text=text or message(draft.original_lang, reason))
         return {
             "draft": draft.model_dump(mode="json"), "questions": state["questions"] + 1,

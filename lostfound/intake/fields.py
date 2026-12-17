@@ -15,10 +15,6 @@ class Extraction(DraftFields):
     date_text: str | None = None
 
 
-class Question(BaseModel):
-    question: str | None
-
-
 class PhotoPrivacy(BaseModel, extra="forbid"):
     personal_data: bool = Field(strict=True)
 
@@ -142,6 +138,17 @@ def place_is_grounded(place: str | None, text: str, community: Community) -> boo
         names = {" ".join(n.casefold().split()) for n in (place, *community.places[place])}
         return any(re.search(_alias(name), words) for name in names)
     return is_grounded(place, text)
+
+
+# A clock time or part of the day; "кеше" (yesterday) must not match "кешке" (in the evening).
+_TIME_CUE = (
+    r"\d{1,2}[:.]\d{2}|\d{1,2}\s*(?:am|pm)|час\w*|сағат\w*|утр\w*|дн[её]м|вечер\w*|ноч\w*|полдень|обед\w*"
+    r"|таңертең\w*|таңғы|түсте|түстен|кешке|түнде|morning|afternoon|evening|night|noon|o'clock"
+)
+
+
+def mentions_time(text: str) -> bool:
+    return re.search(rf"(?<!\w)(?:{_TIME_CUE})(?!\w)", text.casefold()) is not None
 
 
 def mentions_unknown(text: str) -> bool:

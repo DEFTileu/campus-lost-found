@@ -42,6 +42,7 @@ class DraftFields(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     date_status: DateStatus | None = None
+    time_text: str | None = None  # clock time or part of the day: "12:00", "утром"
     date_asked: bool = False
     conflicts: list[str] = Field(default_factory=list)  # text vs photo, human readable
 
@@ -89,6 +90,7 @@ class Ticket(BaseModel):
     date_from: date | None
     date_to: date | None
     date_status: DateStatus
+    time_text: str | None = None
     original_text: str
     original_lang: Lang
     user_corrections: dict[str, str]
@@ -117,6 +119,7 @@ class PublicCard(BaseModel):
     place_text: str | None
     date_from: date | None
     date_to: date | None
+    time_text: str | None = None
     has_photo: bool
     channel_message_id: int | None
     photo_keys: list[str] = Field(default_factory=list)  # only photos already public in a channel

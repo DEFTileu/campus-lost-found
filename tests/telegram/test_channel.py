@@ -24,7 +24,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     ticket = Ticket(
         id=uuid4(), version=1, owner_tg_id=123, source="bot", kind=kind, status="open",
         item="Hat", item_category=category, attributes=Attributes(), place_text="Library",
-        date_from=date(2026, 12, 8), date_to=None, date_status="exact",
+        date_from=date(2026, 12, 8), date_to=None, date_status="exact", time_text="12:00",
         original_text="Blue hat. Contact @private_user or +7 701 123 45 67",
         original_lang="en", user_corrections={}, photo_keys=["one"], photo_description=None,
         normalized_description=None, norm_status="ok", photo_status="ok", publish_to_channel=True,
@@ -104,7 +104,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
     assert data["chat_id"] == -10012345
     content = data.get("text", data.get("caption"))
     assert ("📍 Library" in content) == (category != "id_card")
-    assert "🗓 8 декабря" in content
+    assert "🗓 8 декабря, 12:00" in content
     assert "@private_user" not in content and "123 45 67" not in content
     if category == "clothing":
         assert "Blue hat." in content

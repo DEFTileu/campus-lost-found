@@ -194,10 +194,10 @@ def test_notifications_show_place_names_not_keys(community):
 
     card = {"ticket_id": str(uuid4()), "kind": "found", "item": "Термос", "item_category": "bottle",
             "original_text": "", "place_text": "canteen", "date_from": "2026-12-08", "date_to": "2026-12-08",
-            "has_photo": False, "channel_message_id": None}
+            "time_text": "утром", "has_photo": False, "channel_message_id": None}
     text, _ = render_notification("match_card", {"match_id": str(uuid4()), "card": card}, "ru", community)
     body, entities = text.render()
-    assert "📍 Столовая" in body and "🗓 8 декабря" in body and "canteen" not in body
+    assert "📍 Столовая" in body and "🗓 8 декабря, утром" in body and "canteen" not in body
     # The found badge, then the place and date icons, are custom emoji from community.yaml.
     tiles = community.emoji.badges["found"]["ru"]
     assert [e.custom_emoji_id for e in entities] == [*tiles, community.emoji.icons["place"], community.emoji.icons["date"]]
