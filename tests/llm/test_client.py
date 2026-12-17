@@ -59,6 +59,8 @@ async def test_chat_and_vision(respx_mock, provider, path):
     ("openai_compatible", "/v1/embeddings", {
         "data": [{"index": 1, "embedding": [2.0]}, {"index": 0, "embedding": [1.0]}],
     }),
+    # Gemini leaves out "index": 0
+    ("openai_compatible", "/v1/embeddings", {"data": [{"embedding": [1.0]}, {"index": 1, "embedding": [2.0]}]}),
 ])
 async def test_embeddings_in_input_order(respx_mock, provider, path, response):
     route = respx_mock.post(BASE + path).respond(json=response)
@@ -110,3 +112,16 @@ def test_bounded_schema_caps_free_text_and_lists():
     assert out["short"]["maxLength"] == 20
     assert _bounded(schema)["required"] == ["place", "kind", "colors", "short"]
     assert "maxLength" not in schema["properties"]["place"]["anyOf"][0]  # input not mutated
+
+
+async def test_gemini_openai_endpoint_keeps_its_path_and_sends_reasoning_effort(respx_mock):
+    gemini = "https://generativelanguage.googleapis.com/v1beta/openai"
+    route = respx_mock.post(f"{gemini}/chat/completions").respond(
+        json={"choices": [{"message": {"content": json.dumps({"item": "hat"})}}]},
+    )
+    llm = make_llm(Settings(
+        llm_provider="openai_compatible", llm_base_url=gemini + "/", llm_api_key="test-key",
+        llm_reasoning_effort="low",
+    ))
+    assert await llm.chat_json("System", "Text", SCHEMA) == {"item": "hat"}
+    assert json.loads(route.calls.last.request.content)["reasoning_effort"] == "low"

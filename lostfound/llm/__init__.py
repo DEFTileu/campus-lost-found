@@ -3,6 +3,7 @@
 import base64
 import json
 from math import isfinite
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -32,6 +33,13 @@ def _bounded(schema):
         bounded["required"] = list(bounded["properties"])
     return bounded
 
+def openai_base(url: str) -> str:
+    """API root of an OpenAI-compatible server: a bare host gets /v1, a path such as
+    Gemini's https://generativelanguage.googleapis.com/v1beta/openai is kept."""
+    url = url.rstrip("/")
+    return url if urlsplit(url).path else url + "/v1"
+
+
 class ModelError(RuntimeError):
     """The model request failed or the output did not satisfy its contract."""
 
@@ -59,9 +67,10 @@ class _HttpLLM:
         self._vision_model = settings.vision_model
         self._ollama = settings.llm_provider == "ollama"
         self._base_url = settings.llm_base_url.rstrip("/")
+        self._reasoning_effort = settings.llm_reasoning_effort
         self._headers = {}
         if not self._ollama:
-            self._base_url = self._base_url.removesuffix("/v1") + "/v1"
+            self._base_url = openai_base(self._base_url)
             if settings.llm_api_key:
                 self._headers["Authorization"] = f"Bearer {settings.llm_api_key}"
 
@@ -114,6 +123,8 @@ class _HttpLLM:
             payload.update(temperature=0, max_tokens=_MAX_TOKENS, response_format={
                 "type": "json_schema", "json_schema": {"name": "model_output", "schema": schema},
             })
+            if self._reasoning_effort:  # thinking models spend max_tokens and seconds on reasoning
+                payload["reasoning_effort"] = self._reasoning_effort
             response = await self._post("/chat/completions", payload)
         try:
             message = response["message"] if self._ollama else response["choices"][0]["message"]
@@ -133,8 +144,8 @@ class _HttpLLM:
             if self._ollama:
                 vectors = data["embeddings"]
             else:
-                rows = sorted(data["data"], key=lambda row: row["index"])
-                if [row["index"] for row in rows] != list(range(len(texts))):
+                rows = sorted(data["data"], key=lambda row: row.get("index", 0))  # Gemini omits index 0
+                if [row.get("index", 0) for row in rows] != list(range(len(texts))):
                     raise ValueError
                 vectors = [row["embedding"] for row in rows]
             if not isinstance(vectors, list) or len(vectors) != len(texts):

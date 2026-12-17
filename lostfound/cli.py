@@ -14,6 +14,7 @@ import psycopg
 
 from .config import Settings, load_community
 from .core.db import make_pool, migrate
+from .llm import openai_base
 from .telegram.buttons import channel_url
 
 
@@ -95,7 +96,7 @@ async def _check_models(client: httpx.AsyncClient, settings: Settings, report) -
     required = {settings.text_model, settings.embed_model, settings.vision_model}
     cloud = settings.llm_provider == "openai_compatible"
     if cloud:
-        url = f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+        url = f"{openai_base(base)}/models"
         headers = {"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {}
     else:
         url = f"{base}/api/tags"
@@ -105,7 +106,7 @@ async def _check_models(client: httpx.AsyncClient, settings: Settings, report) -
         response.raise_for_status()
         data = response.json()
         if cloud:
-            available = {model["id"] for model in data["data"]}
+            available = {model["id"].removeprefix("models/") for model in data["data"]}
         else:
             available = {model.get("name") or model["model"] for model in data["models"]}
             available |= {model.removesuffix(":latest") for model in available}
