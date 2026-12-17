@@ -117,6 +117,7 @@ def _ticket_fields(draft: Draft) -> dict:
         "date_from": fields.date_from,
         "date_to": fields.date_to,
         "date_status": fields.date_status or "unknown",
+        "time_text": fields.time_text,
         "original_text": draft.original_text,
         "original_lang": draft.original_lang,
         "user_corrections": Jsonb(draft.user_corrections),

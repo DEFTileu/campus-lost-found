@@ -48,7 +48,7 @@ def render_notification(
     if template in {"match_card", "claim_card", "claim_reminder"}:
         card = PublicCard.model_validate(payload["card"])
         text = as_list(text, item_summary(
-            lang, community, card.kind, card.item, card.place_text, card.date_from, card.date_to,
+            lang, community, card.kind, card.item, card.place_text, card.date_from, card.date_to, card.time_text,
         ), sep="\n\n")
         match_id = UUID(str(payload["match_id"]))
         # "Open post" shows the other side's full channel post with its photo.

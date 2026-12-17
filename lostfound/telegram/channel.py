@@ -35,7 +35,7 @@ def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool =
     if id_card:
         title = tr(lang, "document" if ticket.item_category == "id_card" else "masked")
     place = "" if id_card else redact(ticket.place_text)
-    dates = human_dates(lang, ticket.date_from, ticket.date_to)
+    dates = ", ".join(filter(None, (human_dates(lang, ticket.date_from, ticket.date_to), ticket.time_text)))
     facts = "\n".join(filter(None, (
         f"📍 {community.place_label(place)}" if place else "", f"🗓 {dates}" if dates else "",
     )))

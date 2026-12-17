@@ -113,6 +113,8 @@ def confirmation(draft: Draft, token: str) -> IntakeReply:
         dates = fields.date_from.isoformat()
         if fields.date_to != fields.date_from:
             dates += f" – {fields.date_to.isoformat()}"
+    if fields.time_text:
+        dates = fields.time_text if dates == strings["unknown"] else f"{dates}, {fields.time_text}"
     lines.append(f'{strings["when"]} · {dates}')
     if draft.photo_keys:
         lines.append(f'{strings["photos"]} · {len(draft.photo_keys)}')

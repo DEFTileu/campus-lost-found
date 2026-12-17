@@ -203,6 +203,7 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS moderation text NOT NULL DEFAULT 'v
     CHECK (moderation IN ('visible','pending','masked','hidden'));
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS shelf text;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS review_reason text;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS time_text text;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
 CREATE INDEX IF NOT EXISTS matches_desk ON matches(found_id, state);

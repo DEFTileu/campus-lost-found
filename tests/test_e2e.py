@@ -22,8 +22,6 @@ class FakeLLM:
             kind = "found" if "нашла" in json.loads(user).get("text", "") else "lost"
             return {"kind": kind, "item": "синяя вязаная шапка", "item_category": "clothing",
                     "original_lang": "ru"}
-        if title == "Question":
-            return {"question": None}
         return {"needs_review": False, "normalized_description": "Blue knitted hat near the library."}
 
     async def vision_json(self, system, user, images, schema):

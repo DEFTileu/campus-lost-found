@@ -102,7 +102,7 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
     if reply.kind == "confirm" and (draft := reply.draft):
         fields = draft.fields
         summary = item_summary(
-            lang, services.community, fields.kind, fields.item, fields.place_text, fields.date_from, fields.date_to,
+            lang, services.community, fields.kind, fields.item, fields.place_text, fields.date_from, fields.date_to, fields.time_text,
         )
         attrs = fields.attributes
         details = ", ".join(filter(None, [*attrs.colors, attrs.brand, attrs.model, *attrs.marks]))
@@ -234,7 +234,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident),
                 ])
             body, entities = item_summary(
-                lang, services.community, card.kind, card.item, card.place_text, card.date_from, card.date_to,
+                lang, services.community, card.kind, card.item, card.place_text, card.date_from, card.date_to, card.time_text,
             ).render()
             await bot.send_message(actor.tg_id, body[:4096], entities=entities, reply_markup=markup)
             return

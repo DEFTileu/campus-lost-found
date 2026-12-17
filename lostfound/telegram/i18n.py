@@ -162,7 +162,7 @@ def badge(community: Community, lang: str, name: str) -> Text | None:
 
 def item_summary(
     lang: str, community: Community, kind: str | None, item: str | None, place: str | None,
-    date_from: date | None, date_to: date | None,
+    date_from: date | None, date_to: date | None, time: str | None = None,
 ) -> Text:
     icons = community.emoji.icons
 
@@ -175,5 +175,5 @@ def item_summary(
 
     head = badge(community, lang, kind) if kind else None
     lines = [head, item] if head else [": ".join(filter(None, (tr(lang, kind) if kind else None, item)))]
-    dates = human_dates(lang, date_from, date_to)
+    dates = ", ".join(filter(None, (human_dates(lang, date_from, date_to), time)))
     return as_list(*filter(None, (*lines, fact("place", community.place_label(place)), fact("date", dates))))

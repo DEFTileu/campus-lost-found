@@ -26,7 +26,7 @@ class FakeLLM:
         self.normalization_offline = False
         self.photo_description = {"description_en": "A red hat."}
         self.steps = []
-        self.optional_question = None
+        self.checked = []
         self.photo_check = None
 
     async def chat_json(self, system, user, schema):
@@ -43,8 +43,6 @@ class FakeLLM:
                 return {"original_lang": "en"}
             return {"kind": "lost", "item": "hat", "item_category": "clothing",
                     "original_lang": "en"}
-        if title == "Question":
-            return {"question": self.optional_question}
         if self.normalization_offline:
             raise ModelError("offline")
         return {"needs_review": False, "normalized_description": "Blue hat near the library."}
@@ -56,6 +54,7 @@ class FakeLLM:
                 raise ModelError("offline")
             return self.privacy
         if schema["title"] == "PhotoCheck":
+            self.checked.extend(images)
             return self.photo_check or {"same_item": True, "conflict": None}
         if self.vision_offline:
             raise ModelError("offline")
@@ -453,6 +452,18 @@ async def test_clock_time_message_skips_the_date_question(build, community):
     assert reply.draft.fields.date_from == reply.draft.fields.date_to == today
 
 
+@pytest.mark.parametrize("text,kept", [
+    ("Кроссовки нашел, в сду лайфе, кеше сағат он екілерде", True),
+    ("Кроссовки нашел в сду лайфе", False),  # no time in the text: the model made it up
+])
+async def test_time_is_kept_only_when_the_student_names_one(build, text, kept):
+    make, llm, _, _ = build
+    llm.steps = [{"kind": "found", "item": "кроссовки", "item_category": "clothing",
+                  "original_lang": "ru", "place_text": "сду лайфе", "time_text": "12:00"}]
+    reply = await make().on_message(Actor(tg_id=63, language_code="ru"), text, [])
+    assert reply.draft.fields.time_text == ("12:00" if kept else None)
+
+
 async def test_explicit_date_the_model_missed_is_asked_not_guessed(build):
     make, llm, _, _ = build
     llm.steps = [{"kind": "lost", "item": "наушники", "item_category": "headphones",
@@ -522,8 +533,10 @@ async def test_photo_of_another_item_raises_a_conflict(build):
         Actor(tg_id=29, language_code="ru"), {"kind": "lost", "text": "Красная тетрадь"}, [b"thermos"],
     )
     assert reply.draft.fields.conflicts == ["В тексте красная тетрадь, на фото термос."]
-    question = await make().on_message(Actor(tg_id=30, language_code="ru"), "Красная тетрадь", [b"x"])
+    question = await make().on_message(Actor(tg_id=30, language_code="ru"), "Потерял красную тетрадь", [b"x"])
     assert question.kind == "question"
+    assert question.text == "В тексте красная тетрадь, на фото термос. Что точнее описывает вещь: текст или фото?"
+    assert llm.checked[-1] == b"x"  # the check looks at the photo, not its one-line description
 
 
 @pytest.mark.parametrize("answer,held", [
