@@ -95,7 +95,8 @@
     "photo_question": "Does the photo show any personal data: documents, faces, phone numbers? The photo goes to the AI only after you answer.",
     "photo_clean": "No, send it",
     "photo_drop": "Yes, without the photo",
-    "photo_dropped": "The photo was not sent. Describe the item in words or send another photo."
+    "photo_dropped": "The photo was not sent. Describe the item in words or send another photo.",
+    "unsupported": "I understand only text and photos. Describe the item in words or send a photo."
   },
   "intake": {
     "slow": "I'm thinking slowly right now. Please try again in a minute.",
