@@ -1,10 +1,12 @@
 import asyncio
+import json
 import logging
 from contextlib import suppress
 from io import BytesIO
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
+import httpx
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.exceptions import (
@@ -28,6 +30,7 @@ from aiogram.types import (
 from aiogram.utils.chat_action import ChatActionSender
 from aiogram.utils.formatting import Text, as_list
 
+from lostfound import archive
 from lostfound.config import Settings
 from lostfound.core.service import LimitExceeded
 from lostfound.domain import Actor, Draft, IntakeReply
@@ -290,9 +293,37 @@ def make_dispatcher(services: Services) -> Dispatcher:
             return
         await bot.send_message(actor.tg_id, tr(lang, "invalid"))
 
+    archive_data = None
+
+    @dispatcher.message(Command("ask"))
+    async def ask_archive(message: Message, bot: Bot, command: CommandObject, actor: Actor, lang: str):
+        nonlocal archive_data
+        if not settings.archive_index:
+            reply = tr(lang, "archive_off")
+        elif not command.args or len(command.args) > 500:
+            reply = tr(lang, "archive_usage")
+        else:
+            try:
+                if archive_data is None:
+                    raw = await asyncio.to_thread(settings.archive_index.read_text, encoding="utf-8")
+                    archive_data = json.loads(raw)
+                async with httpx.AsyncClient(base_url=settings.archive_url, timeout=90) as client:
+                    doc = await archive.ask(client, archive_data, command.args)
+                reply = tr(lang, "archive_none")
+                if doc:
+                    reply = tr(lang, "archive_result").format(
+                        place=doc["place"], date=doc["date"], item=doc["description"],
+                    )
+            except (OSError, httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+                reply = tr(lang, "archive_off")
+        await bot.send_message(actor.tg_id, reply)
+
     @dispatcher.message(Command("help"))
     async def help_message(message: Message, bot: Bot, actor: Actor, lang: str):
-        await bot.send_message(actor.tg_id, tr(lang, "help"), reply_markup=_help_keyboard(settings, lang))
+        help_text = tr(lang, "help")
+        if settings.archive_index:
+            help_text += "\n\n" + tr(lang, "archive_usage")
+        await bot.send_message(actor.tg_id, help_text, reply_markup=_help_keyboard(settings, lang))
 
     @dispatcher.message(Command("privacy"))
     async def privacy(message: Message, bot: Bot, actor: Actor, lang: str):
