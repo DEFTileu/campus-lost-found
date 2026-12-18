@@ -768,7 +768,7 @@ function showConfirmation(reply) {
     fact.append(element("span", t(key)), element("b", value || t("unknown")));
     facts.append(fact);
   }
-  screen.append(facts, element("p", t(draft.publish_to_channel ? "both" : "feedOnly"), "hint"));
+  screen.append(facts);
   if (fields.conflicts?.length) {
     const warning = element("section", null, "conflicts");
     const list = element("ul");

@@ -26,7 +26,7 @@ def _ticket(category, text):
         item_category=category, attributes=Attributes(), place_text=None, date_from=None, date_to=None,
         date_status="unknown", original_text=text, original_lang="ru", user_corrections={}, photo_keys=[],
         photo_description=None, normalized_description=None, norm_status="ok", photo_status="none",
-        publish_to_channel=False, channel_message_id=None, created_at=now, updated_at=now,
+        channel_message_id=None, created_at=now, updated_at=now,
         last_confirmed_at=now, closed_at=None, close_reason=None,
     )
 

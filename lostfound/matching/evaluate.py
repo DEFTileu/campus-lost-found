@@ -60,7 +60,7 @@ def _ticket(fields: dict, kind: Kind) -> Ticket:
         "date_status": "range" if fields.get("date_from") or fields.get("date_to") else "unknown",
         "original_text": "", "original_lang": "en", "user_corrections": {}, "photo_keys": [],
         "photo_description": None, "normalized_description": None, "norm_status": "ok",
-        "photo_status": "ok" if fields.get("photo_keys") else "none", "publish_to_channel": False,
+        "photo_status": "ok" if fields.get("photo_keys") else "none",
         "channel_message_id": None, "created_at": epoch, "updated_at": epoch,
         "last_confirmed_at": epoch, "closed_at": None, "close_reason": None,
         **fields, "id": ticket_id, "kind": kind,

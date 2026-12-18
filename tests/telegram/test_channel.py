@@ -27,7 +27,7 @@ async def test_publish_and_close_channel_post(pool, community, kind, category, c
         date_from=date(2026, 12, 8), date_to=None, date_status="exact", time_text="12:00",
         original_text="Blue hat. Contact @private_user or +7 701 123 45 67",
         original_lang="en", user_corrections={}, photo_keys=["one"], photo_description=None,
-        normalized_description=None, norm_status="ok", photo_status="ok", publish_to_channel=True,
+        normalized_description=None, norm_status="ok", photo_status="ok",
         channel_message_id=None, created_at=now, updated_at=now, last_confirmed_at=now,
         closed_at=None, close_reason=None,
     )
@@ -185,8 +185,8 @@ async def test_mask_photo_republishes_or_replaces_media(pool, community, deletab
     stop = Event()
     async with pool.connection() as conn:
         ticket = (await (await conn.execute("""INSERT INTO tickets(owner_tg_id,source,kind,item,
-            item_category,moderation,channel_message_id,publish_to_channel) VALUES
-            (1,'bot','found','secret','clothing','masked',91,true) RETURNING id""")).fetchone())["id"]
+            item_category,moderation,channel_message_id) VALUES
+            (1,'bot','found','secret','clothing','masked',91) RETURNING id""")).fetchone())["id"]
         await emit(conn, "ticket.updated", ticket, 1)
 
     class Bot:

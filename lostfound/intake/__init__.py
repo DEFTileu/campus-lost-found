@@ -181,7 +181,6 @@ class _Intake:
         draft = Draft(
             id=uuid4(), owner_tg_id=actor.tg_id if actor else None, channel=channel,
             original_lang=language_for(actor, self.community),
-            publish_to_channel=channel != "channel" and self.community.channel.publish_by_default,
         )
         return {
             "draft": draft.model_dump(mode="json"),
@@ -301,9 +300,7 @@ class _Intake:
             current = await self.tickets.get_draft(draft_id)
             if not current or current.version != draft_version:
                 return fallback
-            if current.model_dump(exclude={"publish_to_channel", "version"}) != draft.model_dump(
-                exclude={"publish_to_channel", "version"},
-            ):
+            if current.model_dump(exclude={"version"}) != draft.model_dump(exclude={"version"}):
                 return fallback
             token = shown.confirm_token
             if current.version != draft.version:

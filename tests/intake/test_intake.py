@@ -232,7 +232,7 @@ async def test_form_retains_explicit_fields_and_conflicts(build):
     llm.steps = [{"kind": "lost", "item": "қалпақ", "item_category": "clothing", "original_lang": "kk"}]
     reply = await make().prepare_form(Actor(tg_id=15, language_code="kk"), {
         "kind": "found", "text": "Көк қалпақ", "place_text": "кітапхана",
-        "date_from": "2026-01-01", "date_to": "2026-01-01", "publish_to_channel": False,
+        "date_from": "2026-01-01", "date_to": "2026-01-01",
     }, [b"image"])
     assert reply.kind == "confirm"
     assert "Менің түсінгенім" in reply.text
@@ -240,7 +240,6 @@ async def test_form_retains_explicit_fields_and_conflicts(build):
     assert reply.draft.fields.place_text == "library"
     assert reply.draft.fields.date_from.isoformat() == "2026-01-01"
     assert reply.draft.fields.conflicts == ["Мәтінде көк, суретте қызыл."]
-    assert reply.draft.publish_to_channel is True  # every request goes to the channel
 
 
 async def test_channel_posts(build):
@@ -253,7 +252,7 @@ async def test_channel_posts(build):
     ticket = await svc.ingest_channel_post("Found a hat last week", [], "ch:2")
     draft, ref = tickets.ingests[0]
     assert ticket.source == "channel" and ref == "ch:2"
-    assert draft.owner_tg_id is None and not draft.publish_to_channel
+    assert draft.owner_tg_id is None
     assert (draft.fields.date_to - draft.fields.date_from).days == 6
     assert draft.fields.date_from.weekday() == 0
     assert draft.fields.date_to < datetime.now(ZoneInfo("Asia/Almaty")).date()

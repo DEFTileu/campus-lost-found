@@ -138,7 +138,6 @@ async def test_channel_deduplication_and_public_cards(service, pool):
     ticket = await service.ingest_channel_ticket(draft, "-100123456:42")
     assert ticket.source == "channel"
     assert ticket.owner_tg_id is None
-    assert not ticket.publish_to_channel
     assert ticket.channel_message_id == 42
     assert ticket.norm_status == ticket.photo_status == "ok"
     assert await service.ingest_channel_ticket(draft, "-100123456:42") is None
@@ -173,7 +172,7 @@ async def test_channel_deduplication_and_public_cards(service, pool):
         )).fetchone()
     assert user["username"] == "lost" and not user["bot_reachable"]
     private = await create(service, Actor(tg_id=11), draft_for(
-        Actor(tg_id=11), kind="found", item="scarf", photo_keys=["b" * 32], photo_description="Scarf", publish_to_channel=False,
+        Actor(tg_id=11), kind="found", item="scarf", photo_keys=["b" * 32], photo_description="Scarf",
     ))
     card = next(c for c in await service.feed("found", None, 5) if c.ticket_id == private.id)
     assert card.has_photo and card.photo_keys == []  # the student kept it out of the channel
@@ -350,7 +349,7 @@ async def test_ticket_keeps_the_review_reason(service):
 
 
 async def posted_find(service, finder):
-    found = await create(service, finder, draft_for(finder, "found", publish_to_channel=True))
+    found = await create(service, finder, draft_for(finder, "found"))
     await service.set_channel_message(found.id, 73)
     return found
 
@@ -402,7 +401,7 @@ async def test_direct_claim_requires_someone_elses_published_find(service, pool)
     finder, owner = Actor(tg_id=56), Actor(tg_id=57)
     found = await posted_find(service, finder)
     private = await create(service, owner, draft_for(owner, "found"))
-    lost = await create(service, finder, draft_for(finder, "lost", item="belt", publish_to_channel=True))
+    lost = await create(service, finder, draft_for(finder, "lost", item="belt"))
     await service.set_channel_message(lost.id, 74)
     with pytest.raises(Forbidden):
         await service.claim_post(finder, found.id)

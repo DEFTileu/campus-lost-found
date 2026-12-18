@@ -47,7 +47,6 @@ CREATE TABLE IF NOT EXISTS tickets (
     normalized_description  text,
     norm_status             text NOT NULL DEFAULT 'ok' CHECK (norm_status IN ('ok','pending')),
     photo_status            text NOT NULL DEFAULT 'none' CHECK (photo_status IN ('ok','pending','none')),
-    publish_to_channel      boolean NOT NULL DEFAULT false,
     channel_message_id      bigint,
     external_ref            text UNIQUE,          -- channel post id for ingested posts
     created_at              timestamptz NOT NULL DEFAULT now(),
@@ -219,6 +218,7 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS review_reason text;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS time_text text;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
+ALTER TABLE tickets DROP COLUMN IF EXISTS publish_to_channel;
 CREATE INDEX IF NOT EXISTS matches_desk ON matches(found_id, state);
 CREATE TABLE IF NOT EXISTS broadcasts (
     id uuid PRIMARY KEY,

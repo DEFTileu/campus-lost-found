@@ -165,7 +165,7 @@ async def run_channel_consumer(
                                 await _close_post(bot, chat, ticket, lang, community)
                             elif (
                                 event["type"] != "ticket.closed" and ticket.status != "closed"
-                                and ticket.publish_to_channel and ticket.channel_message_id is None
+                                and ticket.channel_message_id is None
                             ):
                                 await _publish(bot, chat, tickets, photos, ticket, lang, community)
                 except (

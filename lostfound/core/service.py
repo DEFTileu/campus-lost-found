@@ -59,7 +59,7 @@ def _public_card(ticket: Ticket) -> PublicCard:
         **ticket.model_dump(),
         "ticket_id": ticket.id,
         "has_photo": has_photo,
-        # Only photos already public in a channel; a student who unticked "publish" keeps them private.
+        # Only photos already public in a channel; a post still waiting for an admin keeps them private.
         "photo_keys": ticket.photo_keys if has_photo and (
             ticket.source == "channel" or ticket.channel_message_id is not None) else [],
         "claimable": ticket.owner_tg_id is not None,
@@ -139,7 +139,6 @@ def _ticket_fields(draft: Draft) -> dict:
         "photo_status": (
             ("ok" if draft.photo_description else "pending") if draft.photo_keys else "none"
         ),
-        "publish_to_channel": draft.publish_to_channel,
     }
 
 
@@ -302,7 +301,7 @@ _STUDENT_LANGUAGE = """
 def _can_claim_post(ticket: Ticket) -> bool:
     return (
         ticket.kind == "found" and ticket.status != "closed" and ticket.owner_tg_id is not None
-        and ticket.publish_to_channel and ticket.channel_message_id is not None
+        and ticket.channel_message_id is not None
         and ticket.moderation in ("visible", "masked")
     )
 
@@ -498,7 +497,7 @@ class _TicketService:
                     (*changes.values(), ticket.id),
                 )).fetchone()
                 ticket = Ticket.model_validate(row)
-                if changes.keys() - {"publish_to_channel", "original_lang"}:
+                if changes.keys() - {"original_lang"}:
                     await self._reset_claims(conn, ticket.id)
                 await outbox.emit(conn, "ticket.updated", ticket.id, ticket.version)
             await conn.execute("UPDATE drafts SET ticket_id=%s WHERE id=%s", (ticket.id, draft_id))
@@ -522,9 +521,7 @@ class _TicketService:
             await _match_message(conn, row, row["found_owner"], "claim_reset")
 
     async def ingest_channel_ticket(self, draft: Draft, external_ref: str) -> Ticket | None:
-        draft = draft.model_copy(update={
-            "owner_tg_id": None, "channel": "channel", "publish_to_channel": False,
-        })
+        draft = draft.model_copy(update={"owner_tg_id": None, "channel": "channel"})
         async with self.pool.connection() as conn, conn.transaction():
             return await _insert_ticket(conn, draft, external_ref)
 

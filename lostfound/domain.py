@@ -69,7 +69,6 @@ class Draft(BaseModel):
     normalized_description: str | None = None
     fields: DraftFields = Field(default_factory=DraftFields)
     user_corrections: dict[str, str] = Field(default_factory=dict)
-    publish_to_channel: bool = True
     needs_review: bool = False
     review_reason: str | None = None  # why an admin must check it first, see core.service.REVIEW_REASONS
 
@@ -100,7 +99,6 @@ class Ticket(BaseModel):
     normalized_description: str | None
     norm_status: Literal["ok", "pending"]
     photo_status: Literal["ok", "pending", "none"]
-    publish_to_channel: bool
     channel_message_id: int | None
     created_at: datetime
     updated_at: datetime

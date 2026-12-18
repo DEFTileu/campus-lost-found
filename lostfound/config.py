@@ -56,10 +56,6 @@ class Limits(BaseModel):
     max_intake_questions: int = 6
 
 
-class ChannelPrefs(BaseModel):
-    publish_by_default: bool = True
-
-
 class EmojiSet(BaseModel):
     """Telegram custom emoji IDs. Bots can send them only if the bot owner has Telegram Premium."""
     badges: dict[str, dict[str, list[str]]] = Field(default_factory=dict)  # found/lost/returned -> language -> tiles
@@ -74,7 +70,6 @@ class Community(BaseModel):
     categories: list[str] = Field(default_factory=lambda: ["other"])
     brand_synonyms: dict[str, list[str]] = Field(default_factory=dict)
     limits: Limits = Field(default_factory=Limits)
-    channel: ChannelPrefs = Field(default_factory=ChannelPrefs)
     emoji: EmojiSet = Field(default_factory=EmojiSet)
     desk: dict[str, str] = Field(default_factory=dict)  # language -> where and when the desk takes items
 
