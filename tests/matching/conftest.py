@@ -16,8 +16,6 @@ class FakeLLM:
         return [[1.0, 0.0] for _ in texts]
 
     async def chat_json(self, system, user, schema):
-        if schema["title"] == "TextPrivacy":
-            return {"personal_data": getattr(self, "text_private", False)}
         raise AssertionError("The judge should call vision_json.")
 
     async def vision_json(self, system, user, images, schema):

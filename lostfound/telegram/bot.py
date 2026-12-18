@@ -3,6 +3,7 @@ import logging
 from contextlib import suppress
 from io import BytesIO
 from urllib.parse import urlsplit
+from uuid import UUID, uuid4
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.session.aiohttp import AiohttpSession
@@ -91,7 +92,7 @@ def _privacy(services: Services, lang: str) -> str:
         ai = tr(lang, "ai_local")
     else:
         cloud = tr(lang, "ai_anthropic" if settings.llm_provider == "anthropic" else "ai_external")
-        ai = tr(lang, "ai_checked" if settings.privacy_model else "ai_cloud").format(ai=cloud)
+        ai = tr(lang, "ai_cloud").format(ai=cloud)
     return tr(lang, "privacy").format(ai=ai)
 
 
@@ -153,13 +154,16 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
     await bot.send_message(actor.tg_id, body, entities=entities, reply_markup=markup)
 
 
-async def _photo_bytes(bot: Bot, messages: list[Message]) -> list[bytes]:
+def _photo_ids(messages: list[Message]) -> list[str]:
+    return [message.photo[-1].file_id for message in messages if message.photo]
+
+
+async def _photo_bytes(bot: Bot, file_ids: list[str]) -> list[bytes]:
     photos = []
-    for message in messages:
-        if message.photo:
-            with BytesIO() as buffer:
-                await bot.download(message.photo[-1].file_id, destination=buffer)
-                photos.append(buffer.getvalue())
+    for file_id in file_ids:
+        with BytesIO() as buffer:
+            await bot.download(file_id, destination=buffer)
+            photos.append(buffer.getvalue())
     return photos
 
 
@@ -190,6 +194,9 @@ def make_dispatcher(services: Services) -> Dispatcher:
     dispatcher = Dispatcher(disable_fsm=True)
     settings, tickets, intake = services.settings, services.tickets, services.intake
     albums: dict[tuple[int, str], dict[int, Message]] = {}
+    # Photos wait here until the student says they show no personal data; only then do they reach the model.
+    # shortcut: kept in memory, so a restart drops unanswered questions; move to Postgres if that matters
+    asked: dict[UUID, tuple[int, str | None, list[str]]] = {}
 
     async def actor_middleware(handler, event, data):
         message = event.message if isinstance(event, CallbackQuery) else event
@@ -317,24 +324,34 @@ def make_dispatcher(services: Services) -> Dispatcher:
         else:
             await bot.send_message(actor.tg_id, tr(lang, "phone_saved"), reply_markup=ReplyKeyboardRemove())
 
+    async def run_intake(bot: Bot, actor: Actor, lang: str, text: str | None, photo_ids: list[str]) -> IntakeReply:
+        # Photos take 10-30 s: say so at once and keep "typing..." on until the reply.
+        notice = None
+        if photo_ids:
+            with suppress(TelegramAPIError):  # the notice is a courtesy; the request must still go through
+                notice = await bot.send_message(actor.tg_id, tr(lang, "working_photo"))
+        try:
+            async with ChatActionSender.typing(bot=bot, chat_id=actor.tg_id):
+                return await intake.on_message(actor, text, await _photo_bytes(bot, photo_ids))
+        finally:
+            if notice:
+                with suppress(TelegramAPIError):
+                    await bot.delete_message(actor.tg_id, notice.message_id)
+
     @dispatcher.message(F.text | F.photo)
     async def intake_message(message: Message, bot: Bot, actor: Actor, lang: str):
         if messages := await collect(message):
-            # The local models take 10-30 s: say so at once and keep "typing..." on until the reply.
-            notice = None
-            if any(m.photo for m in messages):
-                with suppress(TelegramAPIError):  # the notice is a courtesy; the request must still go through
-                    notice = await bot.send_message(actor.tg_id, tr(lang, "working_photo"))
-            try:
-                async with ChatActionSender.typing(bot=bot, chat_id=actor.tg_id):
-                    reply = await intake.on_message(
-                        actor, _message_text(messages) or None, await _photo_bytes(bot, messages),
-                    )
-            finally:
-                if notice:
-                    with suppress(TelegramAPIError):
-                        await bot.delete_message(actor.tg_id, notice.message_id)
-            await _show_reply(bot, actor, reply, services)
+            text, photo_ids = _message_text(messages) or None, _photo_ids(messages)
+            if photo_ids:
+                while len(asked) >= 1000:  # unanswered questions must not grow without bound
+                    asked.pop(next(iter(asked)))
+                ident = uuid4()
+                asked[ident] = (actor.tg_id, text, photo_ids)
+                await bot.send_message(actor.tg_id, tr(lang, "photo_question"), reply_markup=keyboard(
+                    [button(tr(lang, "photo_clean"), "f:y", ident)], [button(tr(lang, "photo_drop"), "f:n", ident)],
+                ))
+                return
+            await _show_reply(bot, actor, await run_intake(bot, actor, lang, text, []), services)
 
     @dispatcher.channel_post()
     async def channel_post(message: Message, bot: Bot):
@@ -350,7 +367,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
         if (message.text or message.caption or message.photo) and (messages := await collect(message)):
             try:
                 await intake.ingest_channel_post(
-                    _message_text(messages), await _photo_bytes(bot, messages),
+                    _message_text(messages), await _photo_bytes(bot, _photo_ids(messages)),
                     external_ref=f"{message.chat.id}:{messages[0].message_id}",
                 )
             except ModelError:
@@ -388,7 +405,16 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     draft, _ = await tickets.save_draft(draft.model_copy(update={"publish_to_channel": published}))
                 await edit_buttons(_draft_buttons(settings, lang, draft))
                 return
-            if action in {"d:s", "d:f"}:
+            if action in {"f:y", "f:n"}:
+                owner, question_text, photo_ids = asked.pop(ident, (None, None, []))
+                if owner != actor.tg_id:
+                    raise LookupError("The photo question expired")
+                photo_ids = photo_ids if action == "f:y" else []
+                if question_text or photo_ids:
+                    reply = await run_intake(bot, actor, lang, question_text, photo_ids)
+                else:
+                    text = tr(lang, "photo_dropped")
+            elif action in {"d:s", "d:f"}:
                 from lostfound.core.service import confirm_token
 
                 token = confirm_token(settings.app_secret, ident, version, actor.tg_id)

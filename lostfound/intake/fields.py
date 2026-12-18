@@ -12,17 +12,9 @@ class Extraction(DraftFields):
     date_text: str | None = None
 
 
-class PhotoPrivacy(BaseModel, extra="forbid"):
-    personal_data: bool = Field(strict=True)
-
-
 class PhotoCheck(BaseModel):
     same_item: bool
     conflict: str | None = None
-
-
-class TextPrivacy(BaseModel, extra="forbid"):
-    personal_data: bool = Field(strict=True)
 
 
 class Normalization(BaseModel):
