@@ -151,6 +151,7 @@ def test_set_webhook_registers_updates_and_mini_app(configured, respx_mock, caps
     webhook = respx_mock.post(f"{TELEGRAM}/setWebhook").mock(return_value=telegram(True))
     menu = respx_mock.post(f"{TELEGRAM}/setChatMenuButton").mock(return_value=telegram(True))
     respx_mock.post(f"{TELEGRAM}/setMyDescription").mock(return_value=telegram(True))
+    respx_mock.post(f"{TELEGRAM}/setMyCommands").mock(return_value=telegram(True))
     respx_mock.post(f"{TELEGRAM}/getChat").mock(return_value=telegram({"pinned_message": {}}))
     assert cli.main(["set-webhook"]) == 0
     assert json.loads(webhook.calls.last.request.content) == {
@@ -170,6 +171,7 @@ def test_set_webhook_links_bot_and_channel(configured, respx_mock, monkeypatch, 
     for method in ("setWebhook", "setChatMenuButton"):
         respx_mock.post(f"{TELEGRAM}/{method}").mock(return_value=telegram(True))
     described = respx_mock.post(f"{TELEGRAM}/setMyDescription").mock(return_value=telegram(True))
+    commands = respx_mock.post(f"{TELEGRAM}/setMyCommands").mock(return_value=telegram(True))
     chat = {"id": -1, "pinned_message": {"message_id": 1}} if pinned else {"id": -1}
     respx_mock.post(f"{TELEGRAM}/getChat").mock(return_value=telegram(chat))
     respx_mock.get(f"{TELEGRAM}/getMe").mock(return_value=telegram({"username": "sdu_bot"}))
@@ -179,6 +181,10 @@ def test_set_webhook_links_bot_and_channel(configured, respx_mock, monkeypatch, 
     descriptions = [json.loads(call.request.content) for call in described.calls]
     assert {d.get("language_code") for d in descriptions} == {None, "ru", "kk", "en"}
     assert all("https://t.me/sdu_lf" in d["description"] for d in descriptions)
+    menus = {c.get("language_code"): c["commands"] for c in (json.loads(call.request.content) for call in commands.calls)}
+    assert set(menus) == {None, "ru", "kk", "en"} and menus[None] == menus["ru"]
+    assert [item["command"] for item in menus["en"]] == ["start", "my", "help", "terms", "privacy"]
+    assert menus["kk"][1]["description"] == "Менің хабарландыруларым мен сәйкестіктер"
     if pinned:
         assert not sent.called
         return
