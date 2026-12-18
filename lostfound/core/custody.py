@@ -1,6 +1,5 @@
-"""Route requests to the current custodian without disclosing either student's contacts."""
+"""Hand requests over to the desk once it holds the item."""
 
-from uuid import UUID
 
 from psycopg import AsyncConnection
 
@@ -8,41 +7,27 @@ from ..domain import Ticket
 from . import outbox
 
 
-async def request(
-    conn: AsyncConnection, found: Ticket, claim_id: UUID, direct: bool, admins: set[int],
-    *, reminder: bool = False,
-) -> None:
-    template = "desk_request_reminder" if reminder else "desk_request"
-    for recipient in admins:
-        await outbox.send_msg(conn, recipient, template, {
-            "claim_id": claim_id, "direct": direct, "ticket": found.id.hex[:8],
-        }, f"{template}:{claim_id}:{recipient}")
-
-
-async def receive(conn: AsyncConnection, found: Ticket, admins: set[int]) -> None:
-    # Invalidate queued invitations as well as the live buttons on messages already sent.
+async def receive(conn: AsyncConnection, found: Ticket) -> None:
+    """The desk took the item: open requests get the desk address instead of the finder."""
     rows = await (await conn.execute(
-        """SELECT id, true AS direct FROM post_claims
-           WHERE found_id=%s AND state='pending' AND found_version=%s
-           UNION ALL
-           SELECT id, false FROM matches WHERE found_id=%s AND state IN ('claimed','accepted')""",
-        (found.id, found.version, found.id),
+        """UPDATE post_claims SET state='expired' WHERE found_id=%s AND state='pending'
+           RETURNING id, claimant_id AS owner""", (found.id,),
     )).fetchall()
-    await conn.execute(
-        """UPDATE matches SET state='claimed', claimed_at=now(), reminded_at=NULL, accepted_at=NULL
-           WHERE found_id=%s AND state IN ('claimed','accepted')""", (found.id,),
-    )
-    await conn.execute(
-        """UPDATE post_claims SET created_at=now(), reminded_at=NULL
-           WHERE found_id=%s AND state='pending'""", (found.id,),
-    )
+    rows += await (await conn.execute(
+        """UPDATE matches m SET state='notified', reminded_at=NULL, accepted_at=NULL, updated_at=now()
+           FROM tickets l WHERE l.id=m.lost_id AND m.found_id=%s AND m.state IN ('claimed','accepted')
+           RETURNING m.id, l.owner_tg_id AS owner""", (found.id,),
+    )).fetchall()
     for row in rows:
+        # Withdraw queued buttons that would still ask the finder.
         await conn.execute(
             """UPDATE outbox_messages SET status='failed' WHERE status='pending'
                AND template IN ('direct_request','direct_reminder','claim_card','claim_reminder','ask_phone')
                AND coalesce(payload->>'claim_id',payload->>'match_id')=%s""", (str(row["id"]),),
         )
-        await request(conn, found, row["id"], row["direct"], admins)
+        if row["owner"] is not None:
+            await outbox.send_msg(conn, row["owner"], "desk_ready", {"ticket": found.id.hex[:8]},
+                                  f"desk_ready:{row['id']}")
     if found.owner_tg_id is not None:
         await outbox.send_msg(conn, found.owner_tg_id, "desk_stored",
                               {"ticket": found.id.hex[:8]}, f"stored:{found.id}:{found.version}")

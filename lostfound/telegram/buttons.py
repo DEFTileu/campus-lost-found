@@ -7,7 +7,7 @@ _VERSIONED = {"d:s", "d:f"}
 # m:d shows the decline reasons: m:w another item, m:g already returned, m:k left at the desk, m:b back.
 # f:y the photo shows no personal data, f:n send without the photo.
 _UNVERSIONED = {
-    "b:i", "b:y", "b:n", "b:a", "b:d", "c:h", "c:H", "c:r", "c:R", "c:x",
+    "b:i", "c:h", "c:H", "c:r", "c:R", "c:x",
     "c:y", "c:n", "f:y", "f:n", "m:n", "m:c", "m:a", "m:d", "m:w", "m:g", "m:k", "m:b", "t:r", "t:R", "t:y", "t:n", "t:x",
 }
 _HEX = re.compile(r"[0-9a-fA-F]{32}")

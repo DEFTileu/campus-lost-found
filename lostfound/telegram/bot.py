@@ -252,6 +252,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     "desk": "desk_sent", "pending": "direct_sent", "connected": "direct_connected",
                     "declined": "claim_declined", "expired": "claim_expired",
                 }[state])
+                if state == "desk" and (desk := services.community.desk_text(lang)):
+                    text += "\n" + desk
             except PermissionError:
                 text = intake_text(lang, "own_post")
             except (LookupError, ValueError):
@@ -466,8 +468,6 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     text += "\n" + desk
                 await bot.send_message(actor.tg_id, text)
                 return
-            elif action in {"b:y", "b:n", "b:a", "b:d"}:
-                await tickets.answer_desk_claim(actor, ident, action in {"b:y", "b:n"}, action in {"b:y", "b:a"})
             elif action in {"c:h", "c:r"}:
                 text = tr(lang, "handover_question" if action == "c:h" else "return_question")
                 markup = keyboard([button(tr(lang, "return_yes"), "c:H" if action == "c:h" else "c:R", ident)])
@@ -482,6 +482,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     "desk": "desk_sent", "connected": "direct_connected", "declined": "claim_declined",
                     "expired": "claim_expired",
                 }.get(state, "claim_sent"))
+                if state == "desk" and (desk := services.community.desk_text(lang)):
+                    text += "\n" + desk
             elif action in {"m:d", "m:b"}:  # show the decline reasons, or go back; links such as "Open post" stay
                 current = query.message.reply_markup.inline_keyboard if query.message.reply_markup else []
                 links = [row for row in current if all(b.url for b in row)]

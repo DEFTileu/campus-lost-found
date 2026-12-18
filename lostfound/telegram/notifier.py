@@ -40,13 +40,7 @@ def render_notification(
     if template == "broadcast":
         return Text(payload["text"]), None
     text = tr(lang, template)
-    if template in {"desk_request", "desk_request_reminder"}:
-        claim_id = UUID(str(payload["claim_id"]))
-        yes, no = ("b:y", "b:n") if payload["direct"] else ("b:a", "b:d")
-        return Text(text.format(ticket=payload["ticket"], code=claim_id.hex[:6])), keyboard([
-            button(tr(lang, "desk_accept"), yes, claim_id), button(tr(lang, "decline"), no, claim_id),
-        ])
-    if template in {"desk_ready", "desk_declined", "desk_stored"}:
+    if template in {"desk_ready", "desk_stored"}:
         body = text.format(**payload)
         if template == "desk_ready" and (desk := community.desk_text(lang)):
             body += "\n" + desk

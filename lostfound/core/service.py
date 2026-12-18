@@ -318,10 +318,10 @@ _STUDENT_LANGUAGE = """
 
 
 def _claim_status(state: str, found: Ticket) -> PostClaimState:
-    if state in ("declined", "expired"):
-        return state
     if found.shelf:
         return "desk"
+    if state in ("declined", "expired"):
+        return state
     return "connected" if state == "connected" else "pending"
 
 
@@ -444,7 +444,6 @@ class _TicketService:
         self.community = community
         self.limits = community.limits
         self.secret = settings.app_secret
-        self.admins = settings.admin_ids
 
     async def upsert_user(self, actor: Actor) -> None:
         async with self.pool.connection() as conn:
@@ -808,6 +807,8 @@ class _TicketService:
             )).fetchone()
             if previous:
                 return _claim_status(previous["state"], found)
+            if found.shelf:
+                return "desk"  # the bot answers with the desk address; staff check the owner in person
             key = (found.id, found.version, actor.tg_id)
             existing = await (await conn.execute(
                 """SELECT state FROM post_claims
@@ -819,11 +820,6 @@ class _TicketService:
                 """INSERT INTO post_claims (found_id, found_version, claimant_id)
                    VALUES (%s, %s, %s) RETURNING id""", key,
             )).fetchone()
-            if found.shelf:
-                if not self.admins:
-                    raise Conflict("The desk is unavailable.")
-                await custody.request(conn, found, claim["id"], True, self.admins)
-                return "desk"
             await _notify_finder(conn, found, claim["id"], "direct_request")
             return "pending"
 
@@ -884,39 +880,6 @@ class _TicketService:
             else:
                 raise Conflict("Unknown action.")
 
-    async def answer_desk_claim(self, actor: Actor, claim_id: UUID, direct: bool, accept: bool) -> None:
-        if actor.tg_id not in self.admins:
-            raise Forbidden("Desk staff only.")
-        async with self.pool.connection() as conn, conn.transaction():
-            await _as_actor(conn, actor)
-            await _lock_lifecycle(conn)
-            if direct:
-                claim, found = await _post_claim(conn, claim_id)
-                owner = claim["claimant_id"]
-            else:
-                claim, lost, found = await _get_match(conn, claim_id)
-                _require_active_match(lost, found)
-                owner = lost.owner_tg_id
-            if not found.shelf or not owner or owner == actor.tg_id:
-                raise Conflict("Not a current desk request.")
-            if accept:
-                await _ensure_available(conn, found.id, claim["id"], reserve=True)
-            if direct:
-                if not await _answer_post(conn, claim, accept):
-                    return
-            else:
-                if claim["state"] != "claimed":
-                    raise Conflict("Already answered.")
-                await conn.execute(
-                    "UPDATE matches SET state=%s,updated_at=now() WHERE id=%s",
-                    ("connected" if accept else "declined", claim_id),
-                )
-            await outbox.send_msg(
-                conn, owner, "desk_ready" if accept else "desk_declined",
-                {"ticket": found.id.hex[:8], "code": claim["id"].hex[:6]},
-                f"desk_answer:{claim_id}:{claim.get('claimed_at') or claim['created_at']}",
-            )
-
     async def claim_match(self, actor: Actor, match_id: UUID) -> PostClaimState:
         async with self.pool.connection() as conn, conn.transaction():
             await _as_actor(conn, actor)
@@ -925,7 +888,7 @@ class _TicketService:
             if lost.owner_tg_id != actor.tg_id:
                 raise Forbidden("Only the owner of the lost ticket can claim this match.")
             _require_active_match(lost, found)
-            if match["state"] in ("claimed", "accepted", "connected"):
+            if found.shelf or match["state"] in ("claimed", "accepted", "connected"):
                 return _claim_status(match["state"], found)
             await _ensure_available(conn, found.id, match["id"])
             if match["state"] not in ("notified", "silent"):
@@ -947,11 +910,6 @@ class _TicketService:
                        reminded_at=NULL, accepted_at=NULL, updated_at=clock_timestamp()
                    WHERE id=%s RETURNING *""", (match_id,),
             )).fetchone()
-            if found.shelf:
-                if not self.admins:
-                    raise Conflict("The desk is unavailable.")
-                await custody.request(conn, found, match["id"], False, self.admins)
-                return "desk"
             await _match_message(
                 conn, match, found.owner_tg_id, "claim_card", card=_public_card(lost).model_dump(mode="json"),
             )
@@ -1098,9 +1056,6 @@ class _TicketService:
         )).fetchall()
         for match in reminded:
             found = Ticket.model_validate(match["found_ticket"])
-            if found.shelf:
-                await custody.request(conn, found, match["id"], False, self.admins, reminder=True)
-                continue
             card = _public_card(Ticket.model_validate(match["lost_ticket"]))
             await _match_message(
                 conn, match, found.owner_tg_id, "claim_reminder", card=card.model_dump(mode="json"),
@@ -1135,10 +1090,7 @@ class _TicketService:
                 and _can_claim_post(found)
             ):
                 await conn.execute("UPDATE post_claims SET reminded_at=%s WHERE id=%s", (now, claim["id"]))
-                if found.shelf:
-                    await custody.request(conn, found, claim["id"], True, self.admins, reminder=True)
-                else:
-                    await _notify_finder(conn, found, claim["id"], "direct_reminder")
+                await _notify_finder(conn, found, claim["id"], "direct_reminder")
             else:
                 await conn.execute("UPDATE post_claims SET state='expired' WHERE id=%s", (claim["id"],))
                 await outbox.send_msg(conn, claim["claimant_id"], "claim_expired", {},

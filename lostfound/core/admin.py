@@ -120,7 +120,7 @@ async def workspace(pool, section, query, offset, include_closed=False):
             LIMIT 41 OFFSET %s""", (section == "records" and include_closed, query.strip().lstrip("#"), offset))
 
 
-async def manage(pool, actor, ticket_id, command, admins=None):
+async def manage(pool, actor, ticket_id, command):
     from . import custody, outbox
     from .service import (
         Conflict,
@@ -184,7 +184,7 @@ async def manage(pool, actor, ticket_id, command, admins=None):
                 reason = shelf = command.shelf.strip()
                 if ticket.shelf or not shelf:
                     raise Conflict("Enter a storage location.")
-                await custody.receive(conn, ticket, admins or {actor.tg_id})
+                await custody.receive(conn, ticket)
             elif not ticket.shelf or len(pairs) > 1:
                 raise Conflict("Refresh custody.")
             elif not pairs:

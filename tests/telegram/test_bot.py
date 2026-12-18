@@ -552,23 +552,15 @@ async def test_channel_claim_reaches_both_chats_without_matcher(pool, services):
     assert await _claim_message(pool) is None
 
 
-@pytest.mark.parametrize("direct", [True, False])
-async def test_desk_buttons_require_separate_staff_action(services, direct):
+async def test_desk_claim_replies_with_the_address(services):
     from lostfound.telegram.bot import make_dispatcher
-    from lostfound.telegram.notifier import render_notification
 
-    services.tickets.answer_desk_claim = AsyncMock()
-    dispatcher, bot, claim = make_dispatcher(services), Bot(), uuid4()
-    for lang in ("kk", "ru", "en"):
-        body, markup = render_notification("desk_request", {
-            "claim_id": claim, "direct": direct, "ticket": "fixture",
-        }, lang, services.community)
-        assert claim.hex[:6] in body.render()[0]
-        for accept, btn in zip((True, False), markup.inline_keyboard[0], strict=True):
-            await click(dispatcher, bot, btn.callback_data)
-            actor = services.tickets.upsert_user.await_args.args[0]
-            services.tickets.answer_desk_claim.assert_awaited_with(actor, claim, direct, accept)
-    services.tickets.respond_post_claim.assert_not_awaited()
+    services.community = services.community.model_copy(update={"desk": {"ru": "Блок A, каб. 105"}})
+    services.tickets.claim_post = AsyncMock(return_value="desk")
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text=f"/start c_{uuid4().hex}"))
+    text = bot.send_message.await_args.args[1]
+    assert "бюро" in text and "Блок A, каб. 105" in text
 
 
 async def test_direct_receipt_buttons_and_second_handoff_confirmation(services):
