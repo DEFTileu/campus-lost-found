@@ -34,6 +34,13 @@ limits:
 channel:
   publish_by_default: true
 
+# Where and when the lost & found desk takes items, per language. Finders are offered to leave items
+# there and can say they did when they decline a claim. Leave it out when there is no desk.
+# desk:
+#   ru: "кабинет F101, пн–пт 9:00–18:00"
+#   kk: "F101 кабинеті, дс–жм 9:00–18:00"
+#   en: "room F101, Mon–Fri 9:00–18:00"
+
 # Optional Telegram custom emoji for bot messages (not channel posts: Telegram strips them there).
 # Bots may send them only when the bot owner has Telegram Premium; without that, delete this section.
 # Set: https://t.me/addemoji/sdu_spines_by_lostAndFoundSdu_ai. A badge is a word split into tiles, listed per language.

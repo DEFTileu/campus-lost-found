@@ -228,3 +228,20 @@ async def test_notification_uses_the_language_of_the_request(pool, community):
 
     await run_notifier(pool, Bot(), None, community, Settings(), stop)
     assert sent == ["Нашедший отклонил заявку."]
+
+
+@pytest.mark.parametrize(("reason", "desk", "expected"), [
+    ("desk", {"en": "room F101"}, "The finder left the item at the lost & found desk: room F101."),
+    ("desk", {}, "The finder declined your request."),  # no desk configured: no address to give
+    ("wrong", {}, "The finder thinks this is a different item."),
+    ("returned", {}, "The finder says this item is already back with its owner."),
+    (None, {}, "The finder declined your request."),
+])
+def test_claim_declined_names_the_reason(community, reason, desk, expected):
+    from lostfound.telegram.notifier import render_notification
+
+    text, markup = render_notification(
+        "claim_declined", {"match_id": str(uuid4()), "reason": reason}, "en",
+        community.model_copy(update={"desk": desk}),
+    )
+    assert text.render()[0].startswith(expected) and markup is None

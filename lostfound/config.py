@@ -71,10 +71,14 @@ class Community(BaseModel):
     limits: Limits = Field(default_factory=Limits)
     channel: ChannelPrefs = Field(default_factory=ChannelPrefs)
     emoji: EmojiSet = Field(default_factory=EmojiSet)
+    desk: dict[str, str] = Field(default_factory=dict)  # language -> where and when the desk takes items
 
     @property
     def default_language(self) -> str:
         return self.languages[0]
+
+    def desk_text(self, lang: str) -> str | None:
+        return self.desk.get(lang) or self.desk.get(self.default_language)
 
     def place_label(self, place: str | None) -> str | None:
         """Messages show a canonical place by its first alias, so write that one in the channel language."""

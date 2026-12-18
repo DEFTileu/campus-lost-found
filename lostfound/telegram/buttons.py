@@ -4,7 +4,8 @@ from uuid import UUID
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 _VERSIONED = {"d:s", "d:f", "p:0", "p:1"}
-_UNVERSIONED = {"m:n", "m:c", "m:a", "m:d", "t:r", "t:R", "t:y", "t:n", "t:x"}
+# m:d shows the decline reasons: m:w another item, m:g already returned, m:k left at the desk, m:b back.
+_UNVERSIONED = {"m:n", "m:c", "m:a", "m:d", "m:w", "m:g", "m:k", "m:b", "t:r", "t:R", "t:y", "t:n", "t:x"}
 _HEX = re.compile(r"[0-9a-fA-F]{32}")
 
 
