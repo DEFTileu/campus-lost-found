@@ -107,16 +107,11 @@ def _claim_buttons(lang: str, ident, links: list) -> InlineKeyboardMarkup:
     return keyboard([button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident)], *links)
 
 
-def _draft_buttons(settings: Settings, lang: str, draft: Draft):
-    rows = [[
+def _draft_buttons(lang: str, draft: Draft):
+    return keyboard([
         button(tr(lang, "save"), "d:s", draft.id, draft.version),
         button(tr(lang, "fix"), "d:f", draft.id, draft.version),
-    ]]
-    if settings.telegram_channel_id:
-        icon = "☑" if draft.publish_to_channel else "☐"
-        action = "p:0" if draft.publish_to_channel else "p:1"
-        rows.append([button(f"{icon} {tr(lang, 'publish')}", action, draft.id, draft.version)])
-    return keyboard(*rows)
+    ])
 
 
 async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Services) -> None:
@@ -136,7 +131,7 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
             tr(lang, "confirm"), summary, f"{tr(lang, 'details')}: {details}" if details else "",
             intake_text(lang, draft.review_reason) if held else "",
         ]), sep="\n\n")
-        markup = _draft_buttons(services.settings, lang, draft)
+        markup = _draft_buttons(lang, draft)
         if draft.photo_keys:
             image = BufferedInputFile(await services.photos.get(draft.photo_keys[0]), "draft.jpg")
             caption, entities = text.render()
@@ -431,18 +426,6 @@ def make_dispatcher(services: Services) -> Dispatcher:
 
         text, markup, reply = tr(lang, "done"), None, None
         try:
-            if action.startswith("p:"):
-                draft = await tickets.get_draft(ident)
-                if (
-                    not settings.telegram_channel_id or draft is None
-                    or draft.owner_tg_id != actor.tg_id or draft.version != version
-                ):
-                    raise ValueError("Stale draft")
-                published = action == "p:1"
-                if published != draft.publish_to_channel:
-                    draft, _ = await tickets.save_draft(draft.model_copy(update={"publish_to_channel": published}))
-                await edit_buttons(_draft_buttons(settings, lang, draft))
-                return
             if action in {"f:y", "f:n"}:
                 owner, question_text, photo_ids = asked.pop(ident, (None, None, []))
                 if owner != actor.tg_id:

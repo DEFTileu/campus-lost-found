@@ -78,7 +78,6 @@ class DraftForm(BaseModel):
     date_from: date | None = None
     date_to: date | None = None
     date_status: DateStatus | None = None
-    publish_to_channel: bool
     photos: list[str] = Field(default_factory=list)
 
 

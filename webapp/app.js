@@ -602,7 +602,7 @@ function showFeed() {
 
 function startForm(kind) {
   rememberScreen();
-  form = drafts.get(kind) || { kind, files: [], publish: me.community.channel?.publish_by_default ?? true };
+  form = drafts.get(kind) || { kind, files: [] };
   drafts.set(kind, form);
   drawForm();
 }
@@ -690,24 +690,17 @@ function drawForm() {
   });
   updatePhotos();
 
-  const publish = element("input");
-  publish.type = "checkbox";
-  publish.checked = form.publish;
-  publish.setAttribute("role", "switch");
-  const publication = element("label", null, "check");
-  publication.append(document.createTextNode(t("publication")), publish);
-
   const submit = button("preview", null, "primary");
   submit.type = "submit";
   const itemBlock = element("section", null, "glass fields");
   itemBlock.append(description, photoBlock);
   const locationBlock = element("section", null, "glass fields");
   locationBlock.append(places, suggestions, dateFields);
-  editor.append(itemBlock, locationBlock, publication, submit);
+  editor.append(itemBlock, locationBlock, submit);
   photoBlock.append(element("p", t("privacy"), "hint"));
   place.enterKeyHint = "done";
   editor.addEventListener("input", () => {
-    Object.assign(form, {text: text.value, place: place.value, from: from.value, to: to.value, publish: publish.checked});
+    Object.assign(form, {text: text.value, place: place.value, from: from.value, to: to.value});
     to.setCustomValidity("");
   });
   screen.append(editor);
@@ -728,7 +721,7 @@ function drawForm() {
       return;
     }
     Object.assign(form, {
-      text: text.value, place: place.value, from: from.value, to: to.value, publish: publish.checked,
+      text: text.value, place: place.value, from: from.value, to: to.value,
     });
     perform(async () => {
       const start = form.from || form.to || null;
@@ -740,7 +733,6 @@ function drawForm() {
         date_from: start,
         date_to: end,
         date_status: !start ? "unknown" : start === end ? "exact" : "range",
-        publish_to_channel: form.publish,
         photos: await Promise.all(form.files.map(photoData)),
       });
       if (reply.kind !== "confirm" || !reply.draft || !reply.confirm_token) {

@@ -240,7 +240,7 @@ async def test_form_retains_explicit_fields_and_conflicts(build):
     assert reply.draft.fields.place_text == "library"
     assert reply.draft.fields.date_from.isoformat() == "2026-01-01"
     assert reply.draft.fields.conflicts == ["Мәтінде көк, суретте қызыл."]
-    assert reply.draft.publish_to_channel is False
+    assert reply.draft.publish_to_channel is True  # every request goes to the channel
 
 
 async def test_channel_posts(build):
@@ -314,24 +314,6 @@ async def test_edit_after_form_confirmation(build):
     assert saved.kind == "saved" and saved.ticket.id == original.id
     assert tickets.edits == [original.id]
     assert tickets.creates == []
-
-
-async def test_publish_toggle_obeys_current_version(build):
-    make, llm, tickets, _ = build
-    actor = Actor(tg_id=24, language_code="en")
-    llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
-                  "original_lang": "en", "date_text": "yesterday", "place_text": "library"}]
-    reply = await make().on_message(actor, "I lost a hat yesterday in the library", [])
-    assert reply.kind == "confirm"
-    draft = reply.draft
-    assert reply.buttons[-1].action == f"p:0:{draft.id.hex}:{draft.version}"
-    toggled, token = await tickets.save_draft(draft.model_copy(update={"publish_to_channel": False}))
-    stale = await make().on_action(actor, draft.id, "save", draft.version, reply.confirm_token)
-    assert stale.kind == "error"
-    saved = await make().on_action(actor, draft.id, "save", toggled.version, token)
-    assert saved.kind == "saved"
-    assert saved.ticket.publish_to_channel is False
-    assert tickets.creates == [draft.id]
 
 
 async def test_failed_vision_and_form_normalization_keep_confirmable_draft(build):

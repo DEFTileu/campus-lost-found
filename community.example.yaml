@@ -32,7 +32,7 @@ limits:
   max_intake_questions: 6
 
 channel:
-  publish_by_default: true
+  publish_by_default: true  # every bot and Mini App request goes to the channel; false turns posting off
 
 # Where and when the lost & found desk takes items, per language. Finders are offered to leave items
 # there and can say they did when they decline a claim. Leave it out when there is no desk.

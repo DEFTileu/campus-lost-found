@@ -1,5 +1,4 @@
 import asyncio
-import sys
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -209,31 +208,6 @@ async def click(dispatcher, bot, data, update_id=1):
     })
 
 
-async def test_publish_toggle_changes_confirmation_version(services, monkeypatch):
-    from lostfound.telegram.bot import make_dispatcher
-
-    draft = Draft(
-        id=uuid4(), owner_tg_id=123, channel="bot", fields=DraftFields(kind="lost", item="Hat"),
-        publish_to_channel=True,
-    )
-    services.tickets.get_draft.return_value = draft
-    services.tickets.save_draft.side_effect = lambda d: (d.model_copy(update={"version": 2}), "token")
-    token = lambda secret, ident, version, owner: f"{secret}:{ident}:{version}:{owner}"
-    monkeypatch.setitem(sys.modules, "lostfound.core.service", SimpleNamespace(confirm_token=token))
-
-    dispatcher, bot = make_dispatcher(services), Bot()
-    await click(dispatcher, bot, f"p:0:{draft.id.hex}:1")
-    saved = services.tickets.save_draft.await_args.args[0]
-    assert not saved.publish_to_channel
-    keyboard = bot.edit_message_reply_markup.await_args.kwargs["reply_markup"]
-    assert keyboard.inline_keyboard[0][0].callback_data == f"d:s:{draft.id.hex}:2"
-    await click(dispatcher, bot, f"d:s:{draft.id.hex}:2", 2)
-    actor, draft_id, action, version, confirm_token = services.intake.on_action.await_args.args
-    assert (actor.tg_id, draft_id, action, version) == (123, draft.id, "save", 2)
-    assert confirm_token == f"secret:{draft.id}:2:123"
-    assert bot.edit_message_reply_markup.await_args.kwargs["reply_markup"] is None
-
-
 async def test_save_over_the_limit_says_why_and_keeps_the_card(services):
     from lostfound.core.service import LimitExceeded
     from lostfound.telegram.bot import make_dispatcher
@@ -308,7 +282,7 @@ async def test_confirm_card_includes_photo_and_draft_buttons(services):
     services.photos.get.assert_awaited_once_with("photo")
     assert "Found: Hat" in bot.send_photo.await_args.kwargs["caption"]
     buttons = bot.send_photo.await_args.kwargs["reply_markup"].inline_keyboard
-    assert [button.callback_data[:3] for row in buttons for button in row] == ["d:s", "d:f", "p:0"]
+    assert [button.callback_data[:3] for row in buttons for button in row] == ["d:s", "d:f"]
 
 
 def with_emoji(services):

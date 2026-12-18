@@ -119,7 +119,7 @@ def test_api_reads_draft_actions_and_error_statuses(community):
         assert tickets.feed_args == ("lost", before, 3)
 
         form = {
-            "kind": "lost", "text": "Lost hat", "publish_to_channel": False,
+            "kind": "lost", "text": "Lost hat",
             "date_from": "2026-01-02", "photos": [base64.b64encode(b"image").decode()],
         }
         reply = client.post("/api/drafts", headers=auth, json=form)

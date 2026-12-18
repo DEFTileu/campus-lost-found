@@ -36,12 +36,6 @@ def confirmation(draft: Draft, token: str) -> IntakeReply:
         Button(text=strings["save"], action=f"d:s:{suffix}"),
         Button(text=strings["change"], action=f"d:f:{suffix}"),
     ]
-    if draft.channel == "bot":
-        checked = draft.publish_to_channel
-        buttons.append(Button(
-            text=f'{"☑" if checked else "☐"} {strings["publish"]}',
-            action=f"p:{int(not checked)}:{suffix}",
-        ))
     return IntakeReply(
         kind="confirm", text="\n".join(lines), draft=draft, confirm_token=token, buttons=buttons,
     )
