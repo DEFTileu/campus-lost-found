@@ -306,7 +306,9 @@ async def test_transport_preserves_http_status_with_invalid_body(status, body, n
 @pytest.mark.parametrize(("action", "method", "args"), [
     ("m:c", "claim_match", ()),
     ("m:a", "respond_claim", (True,)),
-    ("m:d", "respond_claim", (False,)),
+    ("m:w", "respond_claim", (False, "wrong")),
+    ("m:g", "respond_claim", (False, "returned")),
+    ("m:k", "respond_claim", (False, "desk")),
     ("t:y", "answer_still_looking", (True,)),
     ("t:n", "answer_still_looking", (False,)),
     ("t:x", "close_ticket", ("owner_closed",)),
@@ -358,3 +360,60 @@ async def test_bot_answers_in_the_language_of_the_request(services):
     actor = services.intake.on_message.await_args.args[0]
     assert actor.language_code == "ru"
     services.tickets.upsert_user.assert_awaited_with(actor)  # notifications follow it too
+
+
+DESK = {"ru": "кабинет F101", "en": "room F101"}
+
+
+@pytest.mark.parametrize("desk", [DESK, {}])
+async def test_decline_asks_for_a_reason_and_back_restores_the_claim(services, desk):
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.community = services.community.model_copy(update={"desk": desk})
+    services.tickets.respond_claim = AsyncMock()
+    ident = uuid4().hex
+    post = [{"text": "Open post", "url": "https://t.me/c/1/2"}]
+    dispatcher, bot = make_dispatcher(services), Bot()
+    for update_id, data in enumerate((f"m:d:{ident}", f"m:b:{ident}"), 1):
+        await feed(dispatcher, bot, update_id, callback_query={
+            "id": str(update_id), "chat_instance": "x", "from": user(), "data": data,
+            "message": message(reply_markup={"inline_keyboard": [
+                [{"text": "Share contact", "callback_data": f"m:a:{ident}"}], post,
+            ]}),
+        })
+        rows = bot.edit_message_reply_markup.await_args.kwargs["reply_markup"].inline_keyboard
+        assert rows[-1][0].url == "https://t.me/c/1/2"
+        codes = [b.callback_data[:3] for row in rows[:-1] for b in row]
+        if data.startswith("m:d"):
+            assert codes == ["m:w", "m:g", *(["m:k"] if desk else []), "m:b"]
+        else:
+            assert codes == ["m:a", "m:d"]
+    services.tickets.respond_claim.assert_not_awaited()
+    bot.send_message.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("provider", "ai"), [("anthropic", "Claude by Anthropic"), ("ollama", "on the desk's server")])
+async def test_privacy_names_the_model_limits_and_desk(services, provider, ai):
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.settings = services.settings.model_copy(update={"llm_provider": provider})
+    services.community = services.community.model_copy(update={"desk": DESK})
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text="/privacy"))
+    text = bot.send_message.await_args.args[1]
+    assert ai in text and f"for {services.community.limits.ttl_days} days" in text
+    assert "lost & found desk: room F101." in text and "{" not in text
+
+
+@pytest.mark.parametrize("kind", ["found", "lost"])
+async def test_saved_found_item_offers_the_desk(services, kind):
+    from lostfound.domain import Ticket
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.community = services.community.model_copy(update={"desk": DESK})
+    ticket = Ticket.model_construct(kind=kind)
+    services.intake.on_message.return_value = IntakeReply(kind="saved", text="", ticket=ticket)
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text="found keys"))
+    text = bot.send_message.await_args.args[1]
+    assert ("lost & found desk: room F101" in text) == (kind == "found")

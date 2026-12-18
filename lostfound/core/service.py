@@ -2,6 +2,7 @@ import hmac
 import re
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from typing import Literal
 from unicodedata import normalize
 from uuid import UUID
 
@@ -688,7 +689,10 @@ class _TicketService:
                 conn, match, found.owner_tg_id, "claim_card", card=_public_card(lost).model_dump(mode="json"),
             )
 
-    async def respond_claim(self, actor: Actor, match_id: UUID, accept: bool) -> None:
+    async def respond_claim(
+        self, actor: Actor, match_id: UUID, accept: bool, reason: Literal["wrong", "returned", "desk"] | None = None,
+    ) -> None:
+        """The finder shares contact or declines; a decline reason goes to the owner."""
         async with self.pool.connection() as conn, conn.transaction():
             await _as_actor(conn, actor)
             await _lock_lifecycle(conn)
@@ -708,7 +712,7 @@ class _TicketService:
                     "UPDATE matches SET state='declined', updated_at=clock_timestamp() WHERE id=%s",
                     (match_id,),
                 )
-                await _match_message(conn, match, lost.owner_tg_id, "claim_declined")
+                await _match_message(conn, match, lost.owner_tg_id, "claim_declined", reason=reason)
                 return
             await conn.execute(
                 """UPDATE matches SET state='accepted', accepted_at=clock_timestamp(),

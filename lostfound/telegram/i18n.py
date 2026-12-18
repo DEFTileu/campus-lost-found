@@ -16,9 +16,70 @@ _TEXT = {
         "Did you receive your item? If you don't answer, it counts as returned in a week.",
     ),
     "help": (
-        "Напишите, что потеряли или нашли, и пришлите фото, если оно есть. /my покажет ваши тикеты.",
-        "Нені жоғалтқаныңызды не тапқаныңызды жазыңыз. Фото болса, жіберіңіз. /my өтінімдеріңізді көрсетеді.",
-        "Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets.",
+        ("Напишите, что потеряли или нашли, и пришлите фото, если оно есть. /my покажет ваши тикеты. "
+        "/privacy: правила и что происходит с вашими данными."),
+        ("Нені жоғалтқаныңызды не тапқаныңызды жазыңыз. Фото болса, жіберіңіз. /my өтінімдеріңізді көрсетеді. "
+        "/privacy: ережелер және деректеріңізбен не болатыны."),
+        ("Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets. "
+        "/privacy: the rules and what happens to your data."),
+    ),
+    "privacy": (
+        ("Правила и конфиденциальность\n\n"
+        "Что бот хранит. Ваш Telegram ID, username и язык, тексты и фото ваших объявлений. Номер телефона, "
+        "только если вы сами им поделились.\n\n"
+        "Кто что видит. В канале публикуются вещь, место, дата и фото. Имена, телефоны и документы в тексте "
+        "и на фото бот старается скрыть. Ваше имя, username или номер получает только второй участник "
+        "совпадения, когда нашедший согласился поделиться контактом. Администраторы бюро видят все "
+        "объявления и журнал действий. Чтобы вернуть вещь, они могут сами связать владельца и нашедшего "
+        "и передать контакты.\n\n"
+        "ИИ. Тексты и фото обрабатывает {ai}: так бот понимает, что за вещь, скрывает личные данные и ищет "
+        "совпадения.\n\n"
+        "Сроки. Если {days} дней объявление не обновлялось, бот спросит, актуально ли оно, и без ответа "
+        "закроет его.\n\n"
+        "Правила. Описывайте вещь честно и не заявляйте права на чужие вещи. При передаче владельца могут попросить "
+        "назвать приметы или показать документ. {desk}Чтобы удалить свои данные, напишите администраторам бюро."),
+        ("Ережелер және құпиялылық\n\n"
+        "Бот не сақтайды. Telegram ID, username және тіліңіз, хабарландыруларыңыздың мәтіні мен фотосы. "
+        "Телефон нөмірі өзіңіз бөліскен жағдайда ғана.\n\n"
+        "Кім не көреді. Арнада зат, орын, күн және фото жарияланады. Мәтін мен фотодағы есімдерді, "
+        "телефондарды және құжаттарды бот жасыруға тырысады. Есіміңізді, username не нөміріңізді тек "
+        "сәйкестіктің екінші қатысушысы алады, онда да тапқан адам байланыс дерегін бөлісуге келіскенде. "
+        "Бюро әкімшілері барлық хабарландыру мен әрекеттер журналын көреді. Затты қайтару үшін олар иесі "
+        "мен тапқан адамды өздері байланыстырып, байланыс деректерін бере алады.\n\n"
+        "ЖИ. Мәтін мен фотоны {ai} өңдейді: осылай бот заттың не екенін түсінеді, жеке деректерді жасырады "
+        "және сәйкестік іздейді.\n\n"
+        "Мерзім. Хабарландыру {days} күн жаңартылмаса, бот оның өзекті екенін сұрайды, жауап болмаса "
+        "жабады.\n\n"
+        "Ережелер. Затты шынайы сипаттаңыз, бөтен затқа иелік етпеңіз. Беру кезінде иесінен белгілерін айтуды "
+        "не құжатын көрсетуді сұрауы мүмкін. {desk}Деректеріңізді өшіру үшін бюро әкімшілеріне жазыңыз."),
+        ("Rules and privacy\n\n"
+        "What the bot stores. Your Telegram ID, username and language, and the text and photos of your "
+        "posts. Your phone number only if you share it.\n\n"
+        "Who sees what. The channel shows the item, place, date and photo. The bot tries to hide names, "
+        "phone numbers and documents in text and photos. Only the other person in a match gets your name, "
+        "username or number, and only after the finder agrees to share contacts. Desk admins see every "
+        "post and the action log. To return an item, they can connect the owner and the finder themselves "
+        "and pass on contacts.\n\n"
+        "AI. Text and photos are processed by {ai} so the bot can understand the item, hide personal "
+        "details and find matches.\n\n"
+        "Time limits. If a post is not updated for {days} days, the bot asks whether it is still current "
+        "and closes it without an answer.\n\n"
+        "Rules. Describe items honestly and don't claim things that aren't yours. At handover the owner "
+        "may be asked to name details or show an ID. {desk}To delete your data, message the desk admins."),
+    ),
+    "ai_anthropic": ("Claude от Anthropic (США)", "Anthropic компаниясының Claude моделі (АҚШ)", "Claude by Anthropic (USA)"),
+    "ai_cloud": ("внешний сервис языковых моделей", "сыртқы тілдік модель сервисі", "an external language model service"),
+    "ai_local": ("языковая модель на сервере бюро", "бюро серверіндегі тілдік модель", "a language model on the desk's server"),
+    "desk_rule": (
+        "Найденную вещь можно сдать в бюро находок: {desk}. ",
+        "Табылған затты бюроға тапсыруға болады: {desk}. ",
+        "You can leave a found item at the lost & found desk: {desk}. ",
+    ),
+    "desk_offer": (
+        "Если удобно, сдайте вещь в бюро находок: {desk}. Владелец заберёт её там, и вам не придётся встречаться.",
+        "Ыңғайлы болса, затты бюроға тапсырыңыз: {desk}. Иесі оны сол жерден алады, кездесудің қажеті болмайды.",
+        ("If it's convenient, leave the item at the lost & found desk: {desk}. The owner picks it up there, so you "
+        "don't need to meet."),
     ),
     "my": ("Мои тикеты", "Менің өтінімдерім", "My tickets"),
     "empty": ("У вас пока нет тикетов.", "Әзірге өтініміңіз жоқ.", "You don’t have any tickets yet."),
@@ -54,6 +115,10 @@ _TEXT = {
     "open_post": ("Открыть пост", "Жазбаны ашу", "Open post"),
     "accept": ("Поделиться контактом", "Байланыс дерегін бөлісу", "Share contact"),
     "decline": ("Отклонить", "Қабылдамау", "Decline"),
+    "decline_wrong": ("Это другая вещь", "Бұл басқа зат", "It's a different item"),
+    "decline_returned": ("Уже вернул владельцу", "Иесіне қайтарып бердім", "Already returned to its owner"),
+    "decline_desk": ("Сдал в бюро находок", "Бюроға тапсырдым", "Left it at the desk"),
+    "back": ("Назад", "Артқа", "Back"),
     "working_photo": (
         "Смотрю фото, это займёт до 30 секунд.",
         "Фотоны қарап жатырмын, 30 секундқа дейін созылады.",
@@ -86,6 +151,21 @@ _TEXT = {
     ),
     "claim_declined": (
         "Нашедший отклонил заявку.", "Затты тапқан адам сұрауды қабылдамады.", "The finder declined your request.",
+    ),
+    "claim_declined_wrong": (
+        "Нашедший считает, что это другая вещь. Бот продолжит искать совпадения.",
+        "Тапқан адам бұл басқа зат деп санайды. Бот сәйкестік іздеуді жалғастырады.",
+        "The finder thinks this is a different item. The bot keeps looking for matches.",
+    ),
+    "claim_declined_returned": (
+        "Нашедший говорит, что уже вернул эту вещь владельцу. Если это были не вы, напишите администраторам бюро.",
+        "Тапқан адам бұл затты иесіне қайтарып бергенін айтады. Ол сіз болмасаңыз, бюро әкімшілеріне жазыңыз.",
+        "The finder says this item is already back with its owner. If that wasn't you, message the desk admins.",
+    ),
+    "claim_declined_desk": (
+        "Нашедший сдал вещь в бюро находок: {desk}. Заберите её там. Могут попросить назвать приметы или показать документ.",
+        "Тапқан адам затты бюроға тапсырды: {desk}. Оны сол жерден алыңыз. Белгілерін айтуды не құжат көрсетуді сұрауы мүмкін.",
+        "The finder left the item at the lost & found desk: {desk}. Pick it up there. You may be asked for details or an ID.",
     ),
     "claim_expired": (
         "Срок ожидания ответа истёк.", "Жауап күту уақыты аяқталды.", "The request expired.",

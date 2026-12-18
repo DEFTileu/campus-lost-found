@@ -84,6 +84,9 @@ def render_notification(
             button(tr(lang, "looking_no"), "t:n", ticket_id),
         ])
     if template in {"claim_declined", "claim_expired", "claim_reset"}:
+        reason, desk = payload.get("reason"), community.desk_text(lang)
+        if template == "claim_declined" and reason in {"wrong", "returned", "desk"} and (reason != "desk" or desk):
+            text = tr(lang, f"claim_declined_{reason}").format(desk=desk)
         return Text(text), None
     raise ValueError("Unknown notification template")
 

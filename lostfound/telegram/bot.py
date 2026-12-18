@@ -83,6 +83,19 @@ def _help_keyboard(settings: Settings, lang: str) -> InlineKeyboardMarkup | None
     return keyboard(*rows) if rows else None
 
 
+def _privacy(services: Services, lang: str) -> str:
+    ai = {"anthropic": "ai_anthropic", "openai_compatible": "ai_cloud"}.get(services.settings.llm_provider, "ai_local")
+    desk = services.community.desk_text(lang)
+    return tr(lang, "privacy").format(
+        ai=tr(lang, ai), days=services.community.limits.ttl_days,
+        desk=tr(lang, "desk_rule").format(desk=desk) if desk else "",
+    )
+
+
+def _claim_buttons(lang: str, ident, links: list) -> InlineKeyboardMarkup:
+    return keyboard([button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident)], *links)
+
+
 def _draft_buttons(settings: Settings, lang: str, draft: Draft):
     rows = [[
         button(tr(lang, "save"), "d:s", draft.id, draft.version),
@@ -120,6 +133,8 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
             return
     elif reply.kind == "saved":
         text = Text(tr(lang, "saved"))
+        if reply.ticket and reply.ticket.kind == "found" and (desk := services.community.desk_text(lang)):
+            text = Text(text, "\n\n", tr(lang, "desk_offer").format(desk=desk))
         if row := _app_button(services.settings, lang, "my"):
             markup = keyboard(row)
         else:
@@ -230,9 +245,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=post_url)])
                 markup = keyboard(*rows) if rows else None
             elif match.state == "claimed" and card.kind == "lost":
-                markup = keyboard([
-                    button(tr(lang, "accept"), "m:a", ident), button(tr(lang, "decline"), "m:d", ident),
-                ])
+                markup = _claim_buttons(lang, ident, [])
             body, entities = item_summary(
                 lang, services.community, card.kind, card.item, card.place_text, card.date_from, card.date_to, card.time_text,
             ).render()
@@ -243,6 +256,10 @@ def make_dispatcher(services: Services) -> Dispatcher:
     @dispatcher.message(Command("help"))
     async def help_message(message: Message, bot: Bot, actor: Actor, lang: str):
         await bot.send_message(actor.tg_id, tr(lang, "help"), reply_markup=_help_keyboard(settings, lang))
+
+    @dispatcher.message(Command("privacy"))
+    async def privacy(message: Message, bot: Bot, actor: Actor, lang: str):
+        await bot.send_message(actor.tg_id, _privacy(services, lang))
 
     @dispatcher.message(Command("my"))
     async def my_tickets(message: Message, bot: Bot, actor: Actor, lang: str):
@@ -369,8 +386,23 @@ def make_dispatcher(services: Services) -> Dispatcher:
             elif action == "m:c":
                 await tickets.claim_match(actor, ident)
                 text = tr(lang, "claim_sent")
-            elif action in {"m:a", "m:d"}:
-                await tickets.respond_claim(actor, ident, action == "m:a")
+            elif action in {"m:d", "m:b"}:  # show the decline reasons, or go back; links such as "Open post" stay
+                current = query.message.reply_markup.inline_keyboard if query.message.reply_markup else []
+                links = [row for row in current if all(b.url for b in row)]
+                if action == "m:b":
+                    await edit_buttons(_claim_buttons(lang, ident, links))
+                    return
+                reasons = [("decline_wrong", "m:w"), ("decline_returned", "m:g")]
+                if services.community.desk_text(lang):
+                    reasons.append(("decline_desk", "m:k"))
+                rows = [[button(tr(lang, key), code, ident)] for key, code in [*reasons, ("back", "m:b")]]
+                await edit_buttons(keyboard(*rows, *links))
+                return
+            elif action == "m:a":
+                await tickets.respond_claim(actor, ident, True)
+            elif action in {"m:w", "m:g", "m:k"}:
+                reason = {"m:w": "wrong", "m:g": "returned", "m:k": "desk"}[action]
+                await tickets.respond_claim(actor, ident, False, reason)
             elif action == "t:r":
                 ticket = await tickets.get_ticket(ident)
                 text = tr(lang, "handover_question" if ticket and ticket.kind == "found" else "return_question")

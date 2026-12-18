@@ -258,9 +258,10 @@ async def test_edit_resets_unfinished_claim_and_allows_a_new_attempt(service, po
     assert await match_state(pool, match) == "notified"
     assert await events(pool, found) == [("ticket.created", 1), ("ticket.updated", 2)]
     await service.claim_match(loser, match)
-    await service.respond_claim(finder, match, False)
+    await service.respond_claim(finder, match, False, "desk")
     assert await match_state(pool, match) == "declined"
     rows = await messages(pool)
+    assert rows[-1]["payload"]["reason"] == "desk"
     assert [r["to_tg_id"] for r in rows if r["template"] == "claim_reset"] == [10, 20]
     assert sum(r["template"] == "claim_card" for r in rows) == 2
     assert rows[-1]["template"] == "claim_declined"
