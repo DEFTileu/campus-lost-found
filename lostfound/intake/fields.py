@@ -1,17 +1,14 @@
 import re
 from datetime import date, timedelta
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from lostfound.config import Community
 from lostfound.domain import Actor, DraftFields
 
-Language = Literal["ru", "kk", "en"]
-
 
 class Extraction(DraftFields):
-    original_lang: Language
+    original_lang: str  # one of community.languages, enforced by the extraction schema
     date_text: str | None = None
 
 
@@ -63,18 +60,18 @@ UNKNOWN_DATE = {
 }
 
 
-def language_for(actor: Actor | None, community: Community, text: str = "") -> Language:
-    if re.search(r"[әіңғүұқөһ]", text, re.IGNORECASE):
-        return "kk"
-    if re.search(r"[а-яё]", text, re.IGNORECASE):
-        return "ru"
-    if re.search(r"\b[A-Za-z]{2,}\s+[A-Za-z]{2,}\b", text):
-        return "en"
+# Letters that give a language away, checked in order: Kazakh text also has Russian letters.
+_SCRIPTS = (("kk", r"[әіңғүұқөһ]"), ("ru", r"[а-яё]"), ("en", r"\b[A-Za-z]{2,}\s+[A-Za-z]{2,}\b"))
+
+
+def language_for(actor: Actor | None, community: Community, text: str = "") -> str:
+    """The text's own letters first, then the Telegram language, then the community default."""
+    written = next((lang for lang, letters in _SCRIPTS if re.search(letters, text, re.IGNORECASE)), None)
     preferred = (actor.language_code or "").lower().split("-")[0] if actor else ""
-    if preferred in {"en", "kk", "ru"}:
-        return preferred
-    fallback = community.default_language
-    return fallback if fallback in {"en", "kk", "ru"} else "en"
+    for lang in (written, preferred):
+        if lang in community.languages:
+            return lang
+    return community.default_language
 
 
 def _alias(name: str) -> str:

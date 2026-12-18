@@ -5,8 +5,10 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from .locales import locales
 
 
 class Settings(BaseSettings):
@@ -76,6 +78,13 @@ class Community(BaseModel):
     channel: ChannelPrefs = Field(default_factory=ChannelPrefs)
     emoji: EmojiSet = Field(default_factory=EmojiSet)
     desk: dict[str, str] = Field(default_factory=dict)  # language -> where and when the desk takes items
+
+    @field_validator("languages")
+    @classmethod
+    def _languages_have_texts(cls, languages: list[str]) -> list[str]:
+        if missing := [lang for lang in languages if lang not in locales()]:
+            raise ValueError(f"no texts for {', '.join(missing)}: copy locales/en.json to locales/<code>.json")
+        return languages
 
     @property
     def default_language(self) -> str:

@@ -1,7 +1,7 @@
 # Everything about one community. Copy to community.yaml and edit.
 name: SDU Lost & Found
 timezone: Asia/Almaty
-# First language is the default for replies and channel posts.
+# Each language needs a file in locales/. The first one is the default for replies and channel posts.
 languages: [ru, kk, en]
 
 places:

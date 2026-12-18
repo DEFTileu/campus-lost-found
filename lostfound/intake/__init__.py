@@ -123,6 +123,7 @@ class _Intake:
         self._extraction_schema["properties"]["item_category"] = {
             "enum": [*community.categories, None],
         }
+        self._extraction_schema["properties"]["original_lang"] = {"enum": list(community.languages)}
 
         graph = StateGraph(_State)
         graph.add_node("receive", self._receive)
@@ -411,7 +412,7 @@ class _Intake:
             "facts unless corrected. For channel posts require a clear lost/found announcement "
             "and otherwise return null kind. Return the item as a short phrase in the student's "
             "own language (it is shown in posts next to their words) and a category from the schema. Keep missing facts null. Prefer configured canonical places. Detect the "
-            "student's language ru, kk or en, using the language hint when unclear. Do not include "
+            "student's language from the schema, using the language hint when unclear. Do not include "
             "private identifiers. Copy a "
             "relative date phrase in date_text and use ISO bounds relative to today; last week "
             "means the preceding Monday through Sunday. An explicit unknown date has no bounds. "

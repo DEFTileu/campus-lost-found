@@ -99,6 +99,8 @@ def test_api_reads_draft_actions_and_error_statuses(community):
     )
     with TestClient(create_app(services)) as client:
         assert client.get("/api/me").status_code == 401
+        app_texts = client.get("/api/texts").json()
+        assert list(app_texts) == ["ru", "kk", "en"] and app_texts["kk"]["back"] == "Артқа"
         auth = headers()
         profile = client.get("/api/me", headers=auth).json()
         assert profile == {
