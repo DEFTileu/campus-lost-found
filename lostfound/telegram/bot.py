@@ -29,6 +29,7 @@ from aiogram.utils.formatting import Text, as_list
 
 from lostfound.config import Settings
 from lostfound.domain import Actor, Draft, IntakeReply
+from lostfound.intake.messages import message as intake_text
 from lostfound.llm import ModelError
 from lostfound.services import Services
 
@@ -127,12 +128,12 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
         )
         attrs = fields.attributes
         details = ", ".join(filter(None, [*attrs.colors, attrs.brand, attrs.model, *attrs.marks]))
-        head = as_list(*filter(None, [
+        # The fields are the summary; the student's whole conversation stays out of the card.
+        held = draft.photo_keys and draft.review_reason in ("photo_private", "photo_unchecked")
+        text = as_list(*filter(None, [
             tr(lang, "confirm"), summary, f"{tr(lang, 'details')}: {details}" if details else "",
+            intake_text(lang, draft.review_reason) if held else "",
         ]), sep="\n\n")
-        # The student's text goes last and is the part cut to fit Telegram's caption/message limit.
-        room = (1024 if draft.photo_keys else 4096) - len(head.render()[0]) - 2
-        text = as_list(head, draft.original_text[:room], sep="\n\n") if draft.original_text and room > 0 else head
         markup = _draft_buttons(services.settings, lang, draft)
         if draft.photo_keys:
             image = BufferedInputFile(await services.photos.get(draft.photo_keys[0]), "draft.jpg")

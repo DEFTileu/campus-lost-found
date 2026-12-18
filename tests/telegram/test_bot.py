@@ -234,19 +234,21 @@ def with_emoji(services):
     )})
 
 
-async def test_confirm_card_uses_custom_emoji_and_trims_student_text(services):
+async def test_confirm_card_summarizes_instead_of_repeating_the_conversation(services):
     from lostfound.telegram.bot import make_dispatcher
 
     with_emoji(services)
     draft = Draft(
-        id=uuid4(), owner_tg_id=123, channel="bot", original_text="x" * 3000,
+        id=uuid4(), owner_tg_id=123, channel="bot", original_text="Found a hat\nnear the canteen\n" + "x" * 3000,
         fields=DraftFields(kind="found", item="Hat", place_text="canteen"), photo_keys=["photo"],
+        review_reason="photo_private",
     )
     services.intake.on_message.return_value = IntakeReply(kind="confirm", text="Confirm", draft=draft)
     dispatcher, bot = make_dispatcher(services), Bot()
     await feed(dispatcher, bot, message=message(text="Found a hat"))
     sent = bot.send_photo.await_args.kwargs
-    assert len(sent["caption"]) <= 1024 and sent["caption"].endswith("xxx") and "Hat" in sent["caption"]
+    assert "Hat" in sent["caption"] and "Found a hat" not in sent["caption"] and "xxx" not in sent["caption"]
+    assert "personal data" in sent["caption"]
     assert [e.custom_emoji_id for e in sent["caption_entities"]] == ["1", "2", "5"]
 
 
