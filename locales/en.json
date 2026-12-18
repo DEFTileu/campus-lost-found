@@ -5,7 +5,7 @@
     "received": "I received it",
     "waiting": "Waiting for the owner",
     "confirm_receipt": "Did you receive your item? If you don't answer, it counts as returned in a week.",
-    "help": "Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets.\n\nDon't send personal data: phone numbers, ID numbers, addresses, photos of documents or faces.\n\nBy using the bot you accept the terms of use (/terms) and the privacy policy (/privacy).",
+    "help": "Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets and /cancel to drop the post you started.\n\nDon't send personal data: phone numbers, ID numbers, addresses, photos of documents or faces.\n\nBy using the bot you accept the terms of use (/terms) and the privacy policy (/privacy).",
     "terms": "Terms of use\n\nBy using the bot you accept these terms and the privacy policy (/privacy).\n\nWhat the bot does. It takes posts about lost and found items, publishes them in the channel and tells you about matches. The bot helps find items but does not guarantee their return. The people involved arrange the meeting and the handover themselves.\n\nHonesty. Describe items as they are and don't claim things that aren't yours. At handover the owner may be asked to name details or show an ID.\n\nNot allowed. Posts that are not about lost or found items, ads, abuse and other people's personal data.\n\nDesk admins review posts and can hide any of them. To get an item back to its owner, they can connect the owner and the finder themselves and pass on contacts.\n\nTime limits. If a post is not updated for {days} days, the bot asks whether it is still current and closes it without an answer.{desk}",
     "privacy": "Privacy policy\n\nWhat the bot stores on the desk's server. Your Telegram ID, username and language, and the text and photos of your posts. Your phone number only if you share it.\n\nWho sees what. The channel shows the item, place, date and photo. Only the other person in a match gets your name, username or number, and only after the finder agrees to share contacts. Desk admins see every post and the action log and can pass on contacts themselves to return an item.\n\nAI. {ai}\n\nDeletion. To delete your data, message the desk admins.",
     "ai_local": "Text and photos are processed by a language model on the desk's server. They don't leave it.",
@@ -95,7 +95,11 @@
     "photo_question": "Does the photo show any personal data: documents, faces, phone numbers? The photo goes to the AI only after you answer.",
     "photo_clean": "No, send it",
     "photo_drop": "Yes, without the photo",
-    "photo_dropped": "The photo was not sent. Describe the item in words or send another photo."
+    "photo_dropped": "The photo was not sent. Describe the item in words or send another photo.",
+    "unsupported": "I understand only text and photos. Describe the item in words or send a photo.",
+    "cancelled": "The post you started is cancelled. Tell me what you lost or found to start again.",
+    "nothing_to_cancel": "There is nothing to cancel. Tell me what you lost or found.",
+    "command_cancel": "Cancel the post you started"
   },
   "intake": {
     "slow": "I'm thinking slowly right now. Please try again in a minute.",

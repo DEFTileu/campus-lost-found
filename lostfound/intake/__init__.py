@@ -229,6 +229,16 @@ class _Intake:
             payload.update(text=text, new_photos=[await self.photos.put(photo) for photo in photos])
             return await self._run(graph, payload, config, language_for(actor, self.community, text))
 
+    async def cancel(self, actor: Actor) -> bool:
+        """Close the open chat draft, so the next message starts a new one. False if none was open."""
+        async with self._session(actor.tg_id) as (saver, graph):
+            config, snapshot = await self._latest_bot(saver, graph, actor.tg_id)
+            state = snapshot.values if snapshot else {}
+            if not _live(state) or state.get("reply", {}).get("kind") == "saved":
+                return False
+            await graph.aupdate_state(config, {"expires_at": datetime.now(UTC).isoformat()})
+            return True
+
     async def prepare_form(self, actor: Actor, form: dict, photos: list[bytes]) -> IntakeReply:
         await self.tickets.upsert_user(actor)
         state = self._new(actor, "miniapp")

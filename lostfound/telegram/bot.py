@@ -154,8 +154,17 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
     await bot.send_message(actor.tg_id, body, entities=entities, reply_markup=markup)
 
 
+# Image files are photos sent without compression. Bots can download files up to 20 MB.
+_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+def _image_file(message: Message) -> bool:
+    document = message.document
+    return bool(document) and document.mime_type in _IMAGE_TYPES and (document.file_size or 0) <= 20 * 1024 * 1024
+
+
 def _photo_ids(messages: list[Message]) -> list[str]:
-    return [message.photo[-1].file_id for message in messages if message.photo]
+    return [m.photo[-1].file_id if m.photo else m.document.file_id for m in messages if m.photo or _image_file(m)]
 
 
 async def _photo_bytes(bot: Bot, file_ids: list[str]) -> list[bytes]:
@@ -282,6 +291,13 @@ def make_dispatcher(services: Services) -> Dispatcher:
     async def terms(message: Message, bot: Bot, actor: Actor, lang: str):
         await bot.send_message(actor.tg_id, _terms(services, lang))
 
+    @dispatcher.message(Command("cancel"))
+    async def cancel(message: Message, bot: Bot, actor: Actor, lang: str):
+        for ident in [ident for ident, (owner, _, _) in asked.items() if owner == actor.tg_id]:
+            asked.pop(ident)
+        cancelled = await intake.cancel(actor)
+        await bot.send_message(actor.tg_id, tr(lang, "cancelled" if cancelled else "nothing_to_cancel"))
+
     @dispatcher.message(Command("my"))
     async def my_tickets(message: Message, bot: Bot, actor: Actor, lang: str):
         view = await tickets.my_tickets(actor)
@@ -338,9 +354,12 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 with suppress(TelegramAPIError):
                     await bot.delete_message(actor.tg_id, notice.message_id)
 
-    @dispatcher.message(F.text | F.photo)
+    @dispatcher.message(F.text | F.photo | F.document)
     async def intake_message(message: Message, bot: Bot, actor: Actor, lang: str):
         if messages := await collect(message):
+            if any(m.document and not _image_file(m) for m in messages):
+                await bot.send_message(actor.tg_id, tr(lang, "unsupported"))
+                return
             text, photo_ids = _message_text(messages) or None, _photo_ids(messages)
             if photo_ids:
                 while len(asked) >= 1000:  # unanswered questions must not grow without bound
@@ -352,6 +371,11 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 ))
                 return
             await _show_reply(bot, actor, await run_intake(bot, actor, lang, text, []), services)
+
+    @dispatcher.message()
+    async def unsupported(message: Message, bot: Bot, actor: Actor, lang: str):
+        """Voice, video, stickers and the like: nothing is stored, published or sent to an admin."""
+        await bot.send_message(actor.tg_id, tr(lang, "unsupported"))
 
     @dispatcher.channel_post()
     async def channel_post(message: Message, bot: Bot):

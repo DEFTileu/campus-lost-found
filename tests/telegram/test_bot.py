@@ -125,6 +125,51 @@ async def test_photo_with_personal_data_is_dropped(services, caption, sent):
         assert bot.send_message.await_args.args[1].startswith("The photo was not sent")
 
 
+@pytest.mark.parametrize("content", [
+    {"voice": {"file_id": "v", "file_unique_id": "v", "duration": 3}},
+    {"document": {"file_id": "d", "file_unique_id": "d", "mime_type": "application/pdf"}},
+    {"document": {"file_id": "d", "file_unique_id": "d", "mime_type": "image/heic"}},
+    {"sticker": {"file_id": "s", "file_unique_id": "s", "type": "regular", "width": 1, "height": 1,
+                 "is_animated": False, "is_video": False}},
+])
+async def test_other_formats_are_refused(services, content):
+    from lostfound.telegram.bot import make_dispatcher
+
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(**content))
+    assert bot.send_message.await_args.args[1].startswith("I understand only text and photos")
+    services.intake.on_message.assert_not_awaited()
+    bot.download.assert_not_awaited()
+
+
+async def test_image_file_is_a_photo(services):
+    from lostfound.telegram.bot import make_dispatcher
+
+    dispatcher, bot = make_dispatcher(services), Bot()
+    image = {"file_id": "png", "file_unique_id": "png", "mime_type": "image/png", "file_size": 1000}
+    await feed(dispatcher, bot, message=message(document=image, caption="Hat"))
+    yes = bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard[0][0].callback_data
+    await click(dispatcher, bot, yes, 2)
+    assert services.intake.on_message.await_args.args[1:] == ("Hat", [b"png"])
+
+
+@pytest.mark.parametrize("open_draft", [True, False])
+async def test_cancel_drops_the_draft_and_the_photo_question(services, open_draft):
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.intake.cancel = AsyncMock(return_value=open_draft)
+    dispatcher, bot = make_dispatcher(services), Bot()
+    photo = [{"file_id": "id", "file_unique_id": "id", "width": 64, "height": 64}]
+    await feed(dispatcher, bot, message=message(photo=photo))
+    yes = bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard[0][0].callback_data
+    await feed(dispatcher, bot, 2, message=message(2, text="/cancel"))
+    services.intake.cancel.assert_awaited_once()
+    expected = "The post you started is cancelled" if open_draft else "There is nothing to cancel"
+    assert bot.send_message.await_args.args[1].startswith(expected)
+    await click(dispatcher, bot, yes, 3)  # the photo question died with the draft
+    services.intake.on_message.assert_not_awaited()
+
+
 async def test_contact_uses_telegram_contact_user_id(services):
     from lostfound.telegram.bot import make_dispatcher
 

@@ -567,3 +567,15 @@ async def test_contacts_never_reach_the_model(build):
     }, [b"hat"])
     assert sent and not any("701" in str(part) for part in sent)
     assert reply.kind == "confirm"
+
+
+async def test_cancel_drops_the_open_draft(build):
+    make, _, _, _ = build
+    actor = Actor(tg_id=40, language_code="en")
+    assert await make().cancel(actor) is False  # nothing open yet
+    question = await make().on_message(actor, "Lost a blue hat", [])
+    assert question.kind == "question"
+    assert await make().cancel(actor) is True
+    fresh = await make().on_message(actor, "Lost a red scarf", [])
+    assert fresh.draft.id != question.draft.id and "blue hat" not in fresh.draft.original_text
+    assert await make().cancel(actor) is True and await make().cancel(actor) is False
