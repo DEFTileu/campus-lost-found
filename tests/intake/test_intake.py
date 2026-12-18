@@ -638,3 +638,24 @@ async def test_date_question_and_clock_answer(build):
     reply = await make().on_message(actor, "Вчера в 16:37", [])
     assert reply.draft.fields.time_text == "16:37"
     assert reply.draft.fields.place_text is None
+
+
+@pytest.mark.parametrize(("text", "place"), [
+    ("Потеряла варежки, H216, вчера", "H216"),
+    ("Потеряла варежки между B block и D block", None),
+    ("Потеряла планшет модели T710", None),
+])
+async def test_room_codes_need_location_context(build, text, place):
+    make, llm, _, _ = build
+    llm.steps = [{"original_lang": "ru", "kind": "lost"}]
+    reply = await make().on_message(Actor(tg_id=86), text, [])
+    assert reply.draft.fields.place_text == place
+
+
+async def test_unknown_loss_time_does_not_use_pickup_time(build):
+    make, llm, _, _ = build
+    llm.steps = [{"original_lang": "en", "item": "gloves", "kind": "lost", "date_status": "unknown"}]
+    reply = await make().on_message(
+        Actor(tg_id=87), "I lost my gloves. No idea when. I can collect them at 16:35.", [],
+    )
+    assert reply.draft.fields.time_text is None
