@@ -61,8 +61,18 @@ def render_notification(
             button(tr(lang, "accept"), "m:a", match_id),
             button(tr(lang, "decline"), "m:d", match_id),
         ], *post)
-    if template == "contacts":
-        details = [value for key in ("first_name", "phone") if (value := payload.get(key))]
+    if template in {"direct_request", "direct_reminder"}:
+        claim_id = UUID(str(payload["claim_id"]))
+        rows = [[button(tr(lang, "direct_accept"), "c:y", claim_id),
+                 button(tr(lang, "decline"), "c:n", claim_id)]]
+        if url := channel_post_url(channel, payload["channel_message_id"]):
+            rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=url)])
+        return Text(text.format(item=payload["item"])), keyboard(*rows)
+    if template in {"contacts", "direct_contact"}:
+        if template == "direct_contact":
+            details = [payload["item"]]
+        else:
+            details = [value for key in ("first_name", "phone") if (value := payload.get(key))]
         text = "\n".join([text, *details])
         user_id = payload.get("tg_id")
         url = None

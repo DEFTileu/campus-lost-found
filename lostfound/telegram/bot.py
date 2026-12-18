@@ -249,7 +249,21 @@ def make_dispatcher(services: Services) -> Dispatcher:
             await bot.send_message(actor.tg_id, tr(lang, "invalid"))
             return
         kind, ident = link
-        if kind != "m":
+        if kind == "c":
+            lang = services.community.default_language
+            try:
+                state = await tickets.claim_post(actor, ident)
+                text = tr(lang, {
+                    "pending": "direct_sent", "connected": "direct_connected",
+                    "declined": "claim_declined", "expired": "claim_expired",
+                }[state])
+            except PermissionError:
+                text = intake_text(lang, "own_post")
+            except (LookupError, ValueError):
+                text = tr(lang, "direct_unavailable")
+            await bot.send_message(actor.tg_id, text)
+            return
+        if kind == "f":
             try:
                 reply = await intake.start_counter_ticket(actor, ident)
             except _STATE_ERRORS:
@@ -447,6 +461,8 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 )
             elif action == "m:n":
                 await tickets.dispute(actor, ident)
+            elif action in {"c:y", "c:n"}:
+                await tickets.respond_post_claim(actor, ident, action == "c:y")
             elif action == "m:c":
                 await tickets.claim_match(actor, ident)
                 text = tr(lang, "claim_sent")
