@@ -183,7 +183,7 @@ def test_set_webhook_links_bot_and_channel(configured, respx_mock, monkeypatch, 
     assert all("https://t.me/sdu_lf" in d["description"] for d in descriptions)
     menus = {c.get("language_code"): c["commands"] for c in (json.loads(call.request.content) for call in commands.calls)}
     assert set(menus) == {None, "ru", "kk", "en"} and menus[None] == menus["ru"]
-    assert [item["command"] for item in menus["en"]] == ["start", "my", "help", "terms", "privacy"]
+    assert [item["command"] for item in menus["en"]] == ["start", "my", "cancel", "help", "terms", "privacy"]
     assert menus["kk"][1]["description"] == "Менің хабарландыруларым мен сәйкестіктер"
     if pinned:
         assert not sent.called

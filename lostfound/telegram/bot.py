@@ -291,6 +291,13 @@ def make_dispatcher(services: Services) -> Dispatcher:
     async def terms(message: Message, bot: Bot, actor: Actor, lang: str):
         await bot.send_message(actor.tg_id, _terms(services, lang))
 
+    @dispatcher.message(Command("cancel"))
+    async def cancel(message: Message, bot: Bot, actor: Actor, lang: str):
+        for ident in [ident for ident, (owner, _, _) in asked.items() if owner == actor.tg_id]:
+            asked.pop(ident)
+        cancelled = await intake.cancel(actor)
+        await bot.send_message(actor.tg_id, tr(lang, "cancelled" if cancelled else "nothing_to_cancel"))
+
     @dispatcher.message(Command("my"))
     async def my_tickets(message: Message, bot: Bot, actor: Actor, lang: str):
         view = await tickets.my_tickets(actor)

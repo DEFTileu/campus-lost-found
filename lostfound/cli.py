@@ -207,7 +207,7 @@ async def _set_webhook(settings: Settings) -> int:
     return 0
 
 
-_COMMANDS = ("start", "my", "help", "terms", "privacy")
+_COMMANDS = ("start", "my", "cancel", "help", "terms", "privacy")
 
 
 async def _link_bot_and_channel(client: httpx.AsyncClient, settings: Settings) -> None:
