@@ -11,6 +11,7 @@ Source = Literal["bot", "miniapp", "channel"]
 TicketStatus = Literal["open", "stale_check", "closed"]
 CloseReason = Literal["returned", "owner_closed", "expired"]
 DateStatus = Literal["exact", "range", "unknown"]
+PostClaimState = Literal["pending", "declined", "connected", "expired"]
 MatchState = Literal[
     "rejected_rule", "judged_no", "notified", "silent", "claimed", "declined",
     "accepted", "connected", "returned", "expired", "void",

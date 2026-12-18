@@ -279,17 +279,17 @@ async def test_model_error_resumes_from_saved_photo(build):
 async def test_counter_ticket_preserves_opposite_kind(build):
     make, llm, tickets, _ = build
     other = tickets.ticket(Draft(id=uuid4(), owner_tg_id=21, channel="bot", fields={
-        "kind": "found", "item": "hat", "item_category": "clothing",
+        "kind": "lost", "item": "hat", "item_category": "clothing",
     }))
     tickets.others[other.id] = other
     actor = Actor(tg_id=22, language_code="en")
     question = await make().start_counter_ticket(actor, other.id)
-    assert question.kind == "question" and "потеряли" in question.text
-    llm.steps = [{"kind": "found", "item": "hat", "item_category": "clothing",
+    assert question.kind == "question" and "нашли" in question.text
+    llm.steps = [{"kind": "lost", "item": "hat", "item_category": "clothing",
                   "original_lang": "en", "date_text": "yesterday", "place_text": "library"}]
     reply = await make().on_message(actor, "A hat yesterday in the library", [])
     assert reply.kind == "confirm"
-    assert reply.draft.fields.kind == "lost"
+    assert reply.draft.fields.kind == "found"
     own = await make().start_counter_ticket(Actor(tg_id=21, language_code="en"), other.id)
     assert own.kind == "error" and own.text.startswith("This is your own request")
     tickets.others[other.id] = other.model_copy(update={"status": "closed"})
@@ -586,12 +586,11 @@ async def test_cancel_drops_the_open_draft(build):
     ("kk", "түс", "хабарландыру"),
     ("en", "colour", "post"),
 ])
-@pytest.mark.parametrize("kind", ["lost", "found"])
-async def test_channel_prompts_explain_comparison_in_button_language(build, community, lang, details, comparison, kind):
+async def test_channel_prompt_explains_comparison_in_button_language(build, community, lang, details, comparison):
     make, _, tickets, _ = build
     community.languages = [lang, *[code for code in community.languages if code != lang]]
     other = tickets.ticket(Draft(id=uuid4(), owner_tg_id=80, channel="bot", fields={
-        "kind": kind, "item": "watch", "item_category": "other",
+        "kind": "lost", "item": "watch", "item_category": "other",
     }))
     tickets.others[other.id] = other
     reply = await make().start_counter_ticket(Actor(tg_id=81, language_code="en"), other.id)

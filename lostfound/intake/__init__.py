@@ -331,15 +331,16 @@ class _Intake:
             return IntakeReply(kind="error", text=message(draft.original_lang, "own_post"))
         if other.status == "closed":
             return IntakeReply(kind="error", text=message(draft.original_lang, "post_closed"))
-        kind: Kind = "found" if other.kind == "lost" else "lost"
+        if other.kind != "lost":
+            return IntakeReply(kind="error", text=message(draft.original_lang, "stale"))
         # Channel buttons are rendered in the community language.
         draft.original_lang = self.community.default_language
-        draft.fields.kind = kind
+        draft.fields.kind = "found"
         reply = IntakeReply(
-            kind="question", draft=draft, text=message(draft.original_lang, f"counter_{kind}"),
+            kind="question", draft=draft, text=message(draft.original_lang, "counter_found"),
         )
         state.update(
-            draft=draft.model_dump(mode="json"), locked_kind=kind, reply=reply.model_dump(mode="json"),
+            draft=draft.model_dump(mode="json"), locked_kind="found", reply=reply.model_dump(mode="json"),
         )
         async with self._session(actor.tg_id) as (_, graph):
             await graph.aupdate_state(_thread(actor.tg_id, draft.id, "bot"), state, as_node="ask")
