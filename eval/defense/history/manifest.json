@@ -1,0 +1,7 @@
+{
+  "fingerprint": "8013d3ecfc82ba774656532e6f5c78e48cb1a9eb9a036e3da1bc69c123c5e576",
+  "models": {
+    "qwen3:4b-instruct": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+    "qwen3-embedding:4b": "df5bd2e3c74cd8d069d21dc038f1b359fcdc9458fce1c99bd43c9eb1518ff907"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "provenance": "Authored synthetic SDU scenarios",
+  "records": 54,
+  "cases": 94,
+  "multi_tool": 78,
+  "agent": [
+    {
+      "mode": "baseline",
+      "name": "LLM, no tools",
+      "total": 94,
+      "solved": 13,
+      "steps": 2,
+      "calls": 1
+    },
+    {
+      "mode": "linear",
+      "name": "Fixed tool sequence",
+      "total": 94,
+      "solved": 30,
+      "steps": 4,
+      "calls": 1
+    },
+    {
+      "mode": "full",
+      "name": "Branching agent",
+      "total": 94,
+      "solved": 30,
+      "steps": 5.11,
+      "calls": 1.02
+    }
+  ],
+  "retrieval": [
+    {
+      "name": "TF-IDF",
+      "total": 78,
+      "hits": 33
+    },
+    {
+      "name": "Multilingual embedding",
+      "total": 78,
+      "hits": 57
+    },
+    {
+      "name": "Hybrid retrieval",
+      "total": 78,
+      "hits": 65
+    }
+  ],
+  "error_groups": [
+    {
+      "name": "Missed an available item",
+      "count": 20,
+      "example": "Q005 · none"
+    },
+    {
+      "name": "Wrong item",
+      "count": 19,
+      "example": "Q002 · Каподастр"
+    },
+    {
+      "name": "Missing alternative",
+      "count": 17,
+      "example": "Q003 · External SSD"
+    },
+    {
+      "name": "False candidate for absent item",
+      "count": 8,
+      "example": "Q079 · Collapsible cup"
+    }
+  ],
+  "conclusions": [
+    "Fixed tool sequence solved 30 of 94 tasks under exact candidate-set scoring.",
+    "The branching agent solved +0 tasks relative to the fixed sequence and averaged 1.02 model calls.",
+    "Hybrid retrieval included a reference report on 65/78 answerable queries."
+  ],
+  "best": "linear"
+}
