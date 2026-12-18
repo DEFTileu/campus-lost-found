@@ -247,3 +247,11 @@ def _parse(content, schema: dict) -> dict:
 
 def make_llm(settings: Settings) -> LLMClient:
     return _HttpLLM(settings)
+
+
+def make_privacy_llm(settings: Settings, llm: LLMClient) -> LLMClient:
+    """The model for personal-data checks: the local PRIVACY_MODEL on Ollama when set, else llm."""
+    if not settings.privacy_model:
+        return llm
+    model = settings.privacy_model
+    return _HttpLLM(settings.model_copy(update={"llm_provider": "ollama", "text_model": model, "vision_model": model}))

@@ -7,6 +7,7 @@ from pydantic import ConfigDict
 
 from lostfound.contracts import LLMClient
 from lostfound.domain import Ticket, Verdict
+from lostfound.redact import redact
 
 SINGLE_IMAGE_ONLY = False
 
@@ -79,8 +80,8 @@ def _report(ticket: Ticket, photo: bytes | None, synonyms: dict[str, list[str]])
         "brand_family": _brand_family(ticket, synonyms),
         "colour_groups": _colour_groups(ticket),
         "normalized_description": ticket.normalized_description,
-        "original_text": ticket.original_text,
-        "user_corrections": ticket.user_corrections,
+        "original_text": redact(ticket.original_text),
+        "user_corrections": {key: redact(text) for key, text in ticket.user_corrections.items()},
         "photo_description": ticket.photo_description,
         "photo_attached": photo is not None,
     }

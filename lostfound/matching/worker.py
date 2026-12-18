@@ -92,6 +92,14 @@ async def _load(state: _State, runtime: Runtime[_Context]) -> _State:
     return {"ticket": Ticket.model_validate(row)}
 
 
+# A photo the local privacy check flagged or could not read never goes to the matching model.
+_PHOTO_HOLDS = {"photo_private", "photo_unchecked"}
+
+
+def _shareable_photo(ticket: Ticket) -> bool:
+    return bool(ticket.photo_keys) and ticket.review_reason not in _PHOTO_HOLDS
+
+
 async def _index(state: _State, runtime: Runtime[_Context]) -> _State:
     context = runtime.context
     ticket = state["ticket"]
@@ -100,7 +108,7 @@ async def _index(state: _State, runtime: Runtime[_Context]) -> _State:
         descriptions = [
             (await describe_photo(context.llm, await context.photos.get(key))).description_en
             for key in ticket.photo_keys
-        ]
+        ] if _shareable_photo(ticket) else []
         ticket.photo_description, ticket.photo_status = "\n".join(descriptions), "ok"
         await context.conn.execute(
             "UPDATE tickets SET photo_description=%s, photo_status='ok' WHERE id=%s",
@@ -230,8 +238,8 @@ async def _judge(state: _State, runtime: Runtime[_Context]) -> _State:
     errors = []
     for lost, found in state["eligible"]:
         try:
-            lost_photo = await context.photos.get(lost.photo_keys[0]) if lost.photo_keys else None
-            found_photo = await context.photos.get(found.photo_keys[0]) if found.photo_keys else None
+            lost_photo = await context.photos.get(lost.photo_keys[0]) if _shareable_photo(lost) else None
+            found_photo = await context.photos.get(found.photo_keys[0]) if _shareable_photo(found) else None
             verdict = await context.judge.judge(lost, found, lost_photo, found_photo)
         # A failure in either external provider must leave the other pairs eligible.
         except Exception as error:  # noqa: BLE001

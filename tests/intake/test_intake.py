@@ -589,3 +589,30 @@ async def test_only_the_photo_check_raises_a_conflict(build):
                   "conflicts": ["На фото зарядное устройство."]}]  # extraction read only the description
     reply = await make().on_message(Actor(tg_id=34, language_code="ru"), "Нашел кроссовки", [b"sneaker"])
     assert reply.draft.fields.conflicts == []
+
+
+async def test_private_photo_and_contacts_never_reach_the_cloud_model(build, monkeypatch):
+    make, cloud, _, _ = build
+    local = FakeLLM()
+    local.privacy = {"personal_data": True}
+    monkeypatch.setattr("lostfound.intake.make_privacy_llm", lambda settings, llm: local)
+    sent = []
+    vision, chat = cloud.vision_json, cloud.chat_json
+
+    async def cloud_vision(system, user, images, schema):
+        sent.extend([user, *images])
+        return await vision(system, user, images, schema)
+
+    async def cloud_chat(system, user, schema):
+        sent.append(user)
+        return await chat(system, user, schema)
+
+    cloud.vision_json, cloud.chat_json = cloud_vision, cloud_chat
+    reply = await make().prepare_form(Actor(tg_id=36, language_code="en"), {
+        "kind": "lost", "text": "Blue hat, call me +7 701 123 45 67", "place_text": "library",
+        "date_from": "2026-01-01", "date_to": "2026-01-01",
+    }, [b"passport"])
+    assert local.scanned == [b"passport"]  # the local model saw the photo
+    assert sent and b"passport" not in sent and not any("701" in str(part) for part in sent)
+    assert reply.kind == "confirm" and reply.draft.review_reason == "photo_private"
+    assert "I did not send it to the AI" in reply.text
