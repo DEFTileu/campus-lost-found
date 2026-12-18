@@ -196,3 +196,12 @@ async def test_claude_failures_raise_model_error(status, body):
     _claude(llm, lambda request: httpx2.Response(status, json=body))
     with pytest.raises(ModelError):
         await llm.chat_json("System", "Text", SCHEMA)
+
+
+async def test_llm_log_prints_the_exchange(respx_mock, capsys):
+    respx_mock.post(BASE + "/api/chat").respond(json={"message": {"content": json.dumps({"item": "hat"})}})
+    llm = make_llm(Settings(llm_base_url=BASE, llm_log=True, vision_model="vision-test"))
+    await llm.vision_json("Find the item.", "Потерял шапку", [b"\x89PNG\r\n\x1a\n"], {**SCHEMA, "title": "Probe"})
+    log = capsys.readouterr().err
+    assert log.startswith("=== LLM vision-test Probe ") and " ok\n" in log
+    assert "SYSTEM: Find the item.\nUSER: Потерял шапку\nPHOTOS: image/png 0 KB\nANSWER: {\"item\": \"hat\"}" in log
