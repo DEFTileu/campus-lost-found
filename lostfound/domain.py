@@ -11,7 +11,7 @@ Source = Literal["bot", "miniapp", "channel"]
 TicketStatus = Literal["open", "stale_check", "closed"]
 CloseReason = Literal["returned", "owner_closed", "expired"]
 DateStatus = Literal["exact", "range", "unknown"]
-PostClaimState = Literal["pending", "declined", "connected", "expired"]
+PostClaimState = Literal["desk", "pending", "declined", "connected", "expired"]
 MatchState = Literal[
     "rejected_rule", "judged_no", "notified", "silent", "claimed", "declined",
     "accepted", "connected", "returned", "expired", "void",
@@ -61,6 +61,7 @@ class Draft(BaseModel):
     owner_tg_id: int | None
     version: int = 1
     channel: Source
+    reply_to_lost_id: UUID | None = None
     ticket_id: UUID | None = None  # set when the draft edits an existing ticket
     original_text: str = ""
     original_lang: Lang = "en"
@@ -161,7 +162,14 @@ class IntakeReply(BaseModel):
     buttons: list[Button] = Field(default_factory=list)
 
 
+class DirectReturn(BaseModel):
+    id: UUID
+    item: str
+    action: Literal["handed", "received"]
+
+
 class MyTickets(BaseModel):
+    direct_returns: list[DirectReturn] = Field(default_factory=list, exclude=True)
     tickets: list[Ticket]
     matches: list[tuple[Match, PublicCard]]  # my lost tickets' notified/silent/claimed/... pairs
     incoming_claims: list[tuple[Match, PublicCard]]  # claims on my found tickets

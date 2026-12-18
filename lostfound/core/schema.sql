@@ -245,3 +245,8 @@ BEGIN
         SELECT ev.id, c FROM ev, unnest(ARRAY['matcher','channel']) AS c;
     END IF;
 END $$;
+
+ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS match_id uuid REFERENCES matches(id);
+ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS handed_at timestamptz;
+ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
+CREATE UNIQUE INDEX IF NOT EXISTS post_claim_pair ON post_claims(match_id) WHERE match_id IS NOT NULL;

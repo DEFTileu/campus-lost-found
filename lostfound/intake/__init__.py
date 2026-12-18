@@ -331,6 +331,7 @@ class _Intake:
             return IntakeReply(kind="error", text=message(draft.original_lang, "stale"))
         # Channel buttons are rendered in the community language.
         draft.original_lang = self.community.default_language
+        draft.reply_to_lost_id = other.id
         draft.fields.kind = "found"
         reply = IntakeReply(
             kind="question", draft=draft, text=message(draft.original_lang, "counter_found"),

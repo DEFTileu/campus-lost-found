@@ -550,3 +550,45 @@ async def test_channel_claim_reaches_both_chats_without_matcher(pool, services):
         assert contact.args[0] == recipient
         assert contact.kwargs["reply_markup"].inline_keyboard[0][0].url == url
     assert await _claim_message(pool) is None
+
+
+@pytest.mark.parametrize("direct", [True, False])
+async def test_desk_buttons_require_separate_staff_action(services, direct):
+    from lostfound.telegram.bot import make_dispatcher
+    from lostfound.telegram.notifier import render_notification
+
+    services.tickets.answer_desk_claim = AsyncMock()
+    dispatcher, bot, claim = make_dispatcher(services), Bot(), uuid4()
+    for lang in ("kk", "ru", "en"):
+        body, markup = render_notification("desk_request", {
+            "claim_id": claim, "direct": direct, "ticket": "fixture",
+        }, lang, services.community)
+        assert claim.hex[:6] in body.render()[0]
+        for accept, btn in zip((True, False), markup.inline_keyboard[0], strict=True):
+            await click(dispatcher, bot, btn.callback_data)
+            actor = services.tickets.upsert_user.await_args.args[0]
+            services.tickets.answer_desk_claim.assert_awaited_with(actor, claim, direct, accept)
+    services.tickets.respond_post_claim.assert_not_awaited()
+
+
+async def test_direct_receipt_buttons_and_second_handoff_confirmation(services):
+    from lostfound.telegram.bot import make_dispatcher
+    from lostfound.telegram.notifier import render_notification
+
+    services.tickets.finish_post_claim = AsyncMock()
+    dispatcher, bot, claim = make_dispatcher(services), Bot(), uuid4()
+    _, contact = render_notification("direct_contact", {
+        "claim_id": claim, "username": "fixture", "item": "Scarf",
+    }, "ru", services.community)
+    await click(dispatcher, bot, contact.inline_keyboard[1][0].callback_data)
+    services.tickets.finish_post_claim.assert_not_awaited()
+    confirm = bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard[0][0]
+    await click(dispatcher, bot, confirm.callback_data)
+    actor = services.tickets.upsert_user.await_args.args[0]
+    services.tickets.finish_post_claim.assert_awaited_once_with(actor, claim, "handed")
+    _, receipt = render_notification("direct_receipt", {
+        "claim_id": claim, "ticket": "fixture",
+    }, "ru", services.community)
+    for task, action in zip(("received", "dispute"), receipt.inline_keyboard[0], strict=True):
+        await click(dispatcher, bot, action.callback_data)
+        services.tickets.finish_post_claim.assert_awaited_with(actor, claim, task)
