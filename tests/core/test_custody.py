@@ -8,7 +8,7 @@ from lostfound.core import admin
 from lostfound.core.api import DeskCommand
 from lostfound.core.service import Conflict, Forbidden, make_ticket_service
 from lostfound.domain import Actor
-from tests.core.test_service import create, insert_pair, messages, posted_find
+from tests.core.test_service import create, draft_for, insert_pair, messages, posted_find
 
 finder = Actor(tg_id=101, username="test_finder")
 owner = Actor(tg_id=102, username="test_owner")
@@ -114,7 +114,6 @@ async def test_staff_reminders_do_not_go_to_finder(tickets, pool):
 async def test_found_reply_reaches_selected_loss_before_worker(tickets, pool):
     lost = await create(tickets, owner)
     await tickets.set_channel_message(lost.id, 92)
-    from tests.core.test_service import draft_for
 
     draft = draft_for(finder, "found", reply_to_lost_id=lost.id)
     found = await create(tickets, finder, draft)

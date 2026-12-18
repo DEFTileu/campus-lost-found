@@ -95,3 +95,22 @@ async def test_lost_then_found_reaches_contacts_and_return(pool, community):
         cur = await conn.execute("SELECT state FROM matches WHERE id=%s", (match["id"],))
         assert (await cur.fetchone())["state"] == "returned"
     assert templates.count("contacts") == 2 and "claim_card" in templates
+
+
+async def test_found_button_targets_selected_post_before_matching(pool, community):
+    settings = Settings(database_url=DB_URL, app_secret="test-secret", _env_file=None)
+    tickets = make_ticket_service(pool, community, settings)
+    intake = make_intake(pool, FakeLLM(), tickets, NoPhotos(), community, settings)
+    finder, owner = Actor(tg_id=310), Actor(tg_id=311)
+    lost = await _save(intake, owner, "lost", "Вчера в читальном зале потеряла синюю вязаную шапку")
+    await tickets.set_channel_message(lost.id, 52)
+    await intake.start_counter_ticket(finder, lost.id)
+    prompt = await intake.on_message(finder, "Я нашла синюю вязаную шапку вчера", [])
+    assert prompt.kind == "question"
+    reply = await intake.on_message(finder, "Не знаю", [])
+    assert reply.kind == "confirm"
+    saved = await intake.on_action(finder, reply.draft.id, "save", reply.draft.version, reply.confirm_token)
+    assert saved.kind == "saved"
+    [(match, card)] = (await tickets.my_tickets(owner)).matches
+    assert match.lost_id == lost.id and card.ticket_id == saved.ticket.id
+    assert match.state == "notified"
