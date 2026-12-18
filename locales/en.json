@@ -1,5 +1,9 @@
 {
   "bot": {
+    "archive_off": "Archive unavailable right now.",
+    "archive_usage": "Use /ask with a location question. Include the item and posting date. Up to 500 characters.",
+    "archive_result": "Archived location: {place}\nSource: {date} · {item}\nThis is a historical record.",
+    "archive_none": "No location confirmed. Check the item and posting date.",
     "dispute": "Not received",
     "handed": "I handed it over",
     "received": "I received it",

@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     embed_model: str = "qwen3-embedding:4b"
     vision_model: str = "qwen3-vl:8b-instruct"
 
+    archive_index: Path | None = None
+    archive_url: str = "http://127.0.0.1:11434"
     community_file: Path = Path("./community.yaml")
     admin_tg_ids: str = ""  # comma-separated Telegram ids
 

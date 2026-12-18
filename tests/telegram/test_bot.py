@@ -584,3 +584,47 @@ async def test_direct_receipt_buttons_and_second_handoff_confirmation(services):
     for task, action in zip(("received", "dispute"), receipt.inline_keyboard[0], strict=True):
         await click(dispatcher, bot, action.callback_data)
         services.tickets.finish_post_claim.assert_awaited_with(actor, claim, task)
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("Library", "2025-02-16 · Blue ruler"),
+    ("Elsewhere", "No location confirmed"),
+    ("timeout", "Archive unavailable"),
+])
+async def test_archive_question_is_separate_from_intake(services, tmp_path, answer, expected):
+    import json
+
+    import httpx
+    import respx
+
+    from lostfound.archive import build_index
+    from lostfound.telegram.bot import make_dispatcher
+
+    doc = {"kind": "found", "date": "2025-02-16", "description": "Blue ruler", "place": "Library"}
+    documents = tmp_path / "docs.json"
+    documents.write_text(json.dumps([doc]))
+    services.settings.archive_index = tmp_path / "index.json"
+    base = services.settings.archive_url
+    with respx.mock:
+        respx.post(base + "/api/embed").respond(json={"embeddings": [[1, 0]]})
+        async with httpx.AsyncClient(base_url=base) as client:
+            await build_index(client, documents, services.settings.archive_index)
+        generator = respx.post(base + "/api/generate")
+        if answer == "timeout":
+            generator.mock(side_effect=httpx.ReadTimeout("late"))
+        else:
+            generator.respond(json={"response": answer})
+        dispatcher, bot = make_dispatcher(services), Bot()
+        await feed(dispatcher, bot, message=message(text="/ask Where was the ruler?"))
+        assert "Blue ruler" in json.loads(generator.calls.last.request.content)["prompt"]
+        assert expected in bot.send_message.await_args.args[1]
+        services.intake.on_message.assert_not_awaited()
+
+
+async def test_archive_disabled(services):
+    from lostfound.telegram.bot import make_dispatcher
+
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text="/ask Where was the book?"))
+    assert "Archive unavailable" in bot.send_message.await_args.args[1]
+    services.intake.on_message.assert_not_awaited()
