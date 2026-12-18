@@ -25,6 +25,7 @@
     "publish": "Post to the channel",
     "saved": "Ticket saved.",
     "invalid": "This action is no longer available. Open the latest card with /my.",
+    "limit_reached": "Couldn't save: you can keep at most {count} posts open, and a closed post about the same item can be created again only after {hours} hours. Close the ones you don't need in /my and press Save again.",
     "lost": "Lost",
     "found": "Found",
     "place": "Place",

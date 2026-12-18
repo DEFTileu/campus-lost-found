@@ -28,7 +28,9 @@ from aiogram.utils.chat_action import ChatActionSender
 from aiogram.utils.formatting import Text, as_list
 
 from lostfound.config import Settings
+from lostfound.core.service import LimitExceeded
 from lostfound.domain import Actor, Draft, IntakeReply
+from lostfound.intake.messages import message as intake_text
 from lostfound.llm import ModelError
 from lostfound.services import Services
 
@@ -127,12 +129,12 @@ async def _show_reply(bot: Bot, actor: Actor, reply: IntakeReply, services: Serv
         )
         attrs = fields.attributes
         details = ", ".join(filter(None, [*attrs.colors, attrs.brand, attrs.model, *attrs.marks]))
-        head = as_list(*filter(None, [
+        # The fields are the summary; the student's whole conversation stays out of the card.
+        held = draft.photo_keys and draft.review_reason in ("photo_private", "photo_unchecked")
+        text = as_list(*filter(None, [
             tr(lang, "confirm"), summary, f"{tr(lang, 'details')}: {details}" if details else "",
+            intake_text(lang, draft.review_reason) if held else "",
         ]), sep="\n\n")
-        # The student's text goes last and is the part cut to fit Telegram's caption/message limit.
-        room = (1024 if draft.photo_keys else 4096) - len(head.render()[0]) - 2
-        text = as_list(head, draft.original_text[:room], sep="\n\n") if draft.original_text and room > 0 else head
         markup = _draft_buttons(services.settings, lang, draft)
         if draft.photo_keys:
             image = BufferedInputFile(await services.photos.get(draft.photo_keys[0]), "draft.jpg")
@@ -425,6 +427,12 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     text = (badge(services.community, lang, "returned") or text) if closed else tr(lang, "waiting")
             elif action in {"t:y", "t:n"}:
                 await tickets.answer_still_looking(actor, ident, action == "t:y")
+        except LimitExceeded:  # the card keeps its buttons: Save works again once a ticket is closed
+            limits = services.community.limits
+            await bot.send_message(actor.tg_id, tr(lang, "limit_reached").format(
+                count=limits.open_tickets_per_user, hours=limits.recreate_cooldown_hours,
+            ))
+            return
         except _STATE_ERRORS:
             text = tr(lang, "invalid")
         await edit_buttons()
