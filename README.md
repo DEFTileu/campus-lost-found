@@ -12,15 +12,15 @@ The bot was built for SDU in Kazakhstan and speaks Russian, Kazakh and English. 
 
 ## Features
 
-- **Chat or form.** People describe the item in free text in the bot or fill in a form in the Telegram Mini App. A LangGraph agent extracts the kind, item, place, date and time, asks follow-up questions and never saves anything without confirmation.
-- **Photos.** A vision model describes the photo for matching and warns when the photo and the text disagree, such as a thermos in the text and a charger in the photo.
-- **Matching.** Postgres with pgvector finds similar posts. A vision model judges each candidate pair, and the bot notifies the owner.
-- **Contact exchange with consent.** Contacts reach the other person only after the finder agrees. A finder who declines picks a reason: a different item, already returned, or left at the desk. The owner is told which.
-- **Channel.** Optionally publishes each post to a Telegram channel and marks it when the item is returned. Posts from the channel are read back into the bot.
-- **Lost and found desk.** Finders are offered to leave items at your desk. Admins record what is stored on which shelf and hand it out to the owner.
-- **Admin tab.** A Mini App tab for admins with a review queue, moderation, desk custody, broadcasts, analytics and an action log.
-- **Privacy.** Posts with documents, faces or contact details wait for an admin. Before anything goes to a cloud model, a local model can check text and photos (see [Privacy](#privacy)). `/terms` and `/privacy` show your terms of use and privacy policy in every language.
-- **Any model backend.** Runs on local [Ollama](https://ollama.com) models by default. It can also use Claude or any OpenAI-compatible API, such as Gemini.
+- People describe the item in free text in the bot or fill in a form in the Telegram Mini App. A LangGraph agent extracts the kind, item, place, date and time, asks follow-up questions and never saves anything without confirmation.
+- A vision model describes each photo for matching and warns when the photo and the text disagree, such as a thermos in the text and a charger in the photo.
+- Postgres with pgvector finds similar posts, a vision model judges each candidate pair, and the bot notifies the owner.
+- Contacts reach the other person only after the finder agrees. A finder who declines picks a reason (a different item, already returned, or left at the desk), and the owner is told which.
+- Each post can also go to a Telegram channel, and the post is marked when the item is returned. Posts written in the channel are read back into the bot.
+- Finders are offered to leave items at your desk. Admins record what is stored on which shelf and hand it out to the owner.
+- Admins get their own Mini App tab with a review queue, moderation, desk custody, broadcasts, analytics and an action log.
+- Posts with documents, faces or contact details wait for an admin. Before anything goes to a cloud model, a local model can check text and photos (see [Privacy](#privacy)). `/terms` and `/privacy` show your terms of use and privacy policy in every language.
+- It runs on local [Ollama](https://ollama.com) models by default and can also use Claude or any OpenAI-compatible API, such as Gemini.
 
 ## Quick start
 
@@ -105,8 +105,8 @@ List admin Telegram IDs in `ADMIN_TG_IDS=123456789,987654321`. They get an Admin
 
 Decide where the models run before you launch, and tell people. `/privacy` shows them what happens to their data in your setup.
 
-- **Local Ollama.** Texts and photos stay on your server.
-- **Cloud model (Claude or an OpenAI-compatible API).** Texts and photos go to that provider. With `PRIVACY_MODEL` set, a local model checks every photo first. A photo that shows a document, a face or a signature never leaves your server: it is not described or compared, the person is warned on the confirmation card, and an admin reviews it. The local model also checks the text for personal data, and phone numbers, emails, links and document numbers are cut from all text sent to the cloud model. Names without a cue like "my name is" are not cut.
+- With local Ollama, texts and photos stay on your server.
+- With a cloud model (Claude or an OpenAI-compatible API), texts and photos go to that provider. With `PRIVACY_MODEL` set, a local model checks every photo first. A photo that shows a document, a face or a signature never leaves your server: it is not described or compared, the person is warned on the confirmation card, and an admin reviews it. The local model also checks the text for personal data, and phone numbers, emails, links and document numbers are cut from all text sent to the cloud model. Names without a cue like "my name is" are not cut.
 
 In the channel, posts show the item, place, date and photos of ordinary items. Photos of documents, authors' names and contact details are kept out. Contacts go only to the two people in a match, and only after the finder agrees.
 

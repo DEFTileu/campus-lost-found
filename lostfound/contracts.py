@@ -18,7 +18,7 @@ from .domain import (
 
 
 class LLMClient(Protocol):
-    """lostfound.llm — Ollama or any OpenAI-compatible endpoint."""
+    """lostfound.llm: Ollama or any OpenAI-compatible endpoint."""
 
     embed_model: str
 
@@ -28,14 +28,14 @@ class LLMClient(Protocol):
 
 
 class PhotoStore(Protocol):
-    """lostfound.core.photos — bytes on disk under PHOTO_DIR; keys are opaque strings."""
+    """lostfound.core.photos: bytes on disk under PHOTO_DIR; keys are opaque strings."""
 
     async def put(self, data: bytes) -> str: ...  # re-encodes to JPEG, strips metadata
     async def get(self, key: str) -> bytes: ...
 
 
 class TicketService(Protocol):
-    """lostfound.core.service — the only writer of tickets, drafts, matches after creation, users."""
+    """lostfound.core.service: the only writer of tickets, drafts, matches after creation, users."""
 
     async def upsert_user(self, actor: Actor) -> None: ...
     async def student_language(self, tg_id: int) -> str | None: ...  # language of the latest request
@@ -62,7 +62,7 @@ class TicketService(Protocol):
 
 
 class IntakeService(Protocol):
-    """lostfound.intake — LangGraph intake agent for chat, Mini App form and channel posts."""
+    """lostfound.intake: LangGraph intake agent for chat, Mini App form and channel posts."""
 
     async def on_message(self, actor: Actor, text: str | None, photos: list[bytes]) -> IntakeReply: ...
     async def on_action(self, actor: Actor, draft_id: UUID, action: Literal["save", "fix"],
