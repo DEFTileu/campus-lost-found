@@ -28,6 +28,7 @@ from aiogram.utils.chat_action import ChatActionSender
 from aiogram.utils.formatting import Text, as_list
 
 from lostfound.config import Settings
+from lostfound.core.service import LimitExceeded
 from lostfound.domain import Actor, Draft, IntakeReply
 from lostfound.intake.messages import message as intake_text
 from lostfound.llm import ModelError
@@ -426,6 +427,12 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     text = (badge(services.community, lang, "returned") or text) if closed else tr(lang, "waiting")
             elif action in {"t:y", "t:n"}:
                 await tickets.answer_still_looking(actor, ident, action == "t:y")
+        except LimitExceeded:  # the card keeps its buttons: Save works again once a ticket is closed
+            limits = services.community.limits
+            await bot.send_message(actor.tg_id, tr(lang, "limit_reached").format(
+                count=limits.open_tickets_per_user, hours=limits.recreate_cooldown_hours,
+            ))
+            return
         except _STATE_ERRORS:
             text = tr(lang, "invalid")
         await edit_buttons()
