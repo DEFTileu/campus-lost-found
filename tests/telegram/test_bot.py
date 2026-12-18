@@ -193,6 +193,7 @@ async def test_help_and_my_use_localized_copy_and_web_app(services):
     dispatcher, bot = make_dispatcher(services), Bot()
     await feed(dispatcher, bot, message=message(text="/help"))
     assert "what you lost or found" in bot.send_message.await_args.args[1]
+    assert "By using the bot you accept the rules" in bot.send_message.await_args.args[1]
     await feed(dispatcher, bot, 2, message=message(text="/my"))
     markup = bot.send_message.await_args.kwargs["reply_markup"]
     assert markup.inline_keyboard[0][0].web_app.url == "https://demo.test/app/"
@@ -401,6 +402,7 @@ async def test_privacy_names_the_model_limits_and_desk(services, provider, ai):
     dispatcher, bot = make_dispatcher(services), Bot()
     await feed(dispatcher, bot, message=message(text="/privacy"))
     text = bot.send_message.await_args.args[1]
+    assert text.startswith("Rules and privacy\n\nBy using the bot you agree to these rules.")
     assert ai in text and f"for {services.community.limits.ttl_days} days" in text
     assert "lost & found desk: room F101." in text and "{" not in text
 
