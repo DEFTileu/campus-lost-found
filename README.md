@@ -19,7 +19,7 @@ The bot was built for SDU in Kazakhstan and speaks Russian, Kazakh and English. 
 - Each post can also go to a Telegram channel, and the post is marked when the item is returned. Posts written in the channel are read back into the bot.
 - Finders are offered to leave items at your desk. Admins record what is stored on which shelf and hand it out to the owner.
 - Admins get their own Mini App tab with a review queue, moderation, desk custody, broadcasts, analytics and an action log.
-- Posts with documents, faces or contact details wait for an admin. Before anything goes to a cloud model, a local model can check text and photos (see [Privacy](#privacy)). `/terms` and `/privacy` show your terms of use and privacy policy in every language.
+- Posts with documents, faces or contact details wait for an admin. Before a photo goes to the model, the bot asks whether it shows personal data (see [Privacy](#privacy)). `/terms` and `/privacy` show your terms of use and privacy policy in every language.
 - It runs on local [Ollama](https://ollama.com) models by default and can also use Claude or any OpenAI-compatible API, such as Gemini.
 
 ## Quick start
@@ -63,7 +63,7 @@ You need Docker with Compose, a Telegram account and a public HTTPS address. A f
      ```
 
    - **Ollama on a Mac.** Docker on macOS can't reach the GPU, so [install Ollama](https://ollama.com/download/mac) on the Mac itself and run the three `ollama pull` commands there. Set `LLM_BASE_URL=http://host.docker.internal:11434` and run `docker compose up -d --build`.
-   - **Claude.** Set `LLM_PROVIDER=anthropic`, `LLM_API_KEY=<Claude API key>`, `TEXT_MODEL=claude-opus-5-5`, `VISION_MODEL=claude-opus-5-5` and `LLM_REASONING_EFFORT=low`. Claude has no embeddings API, so `EMBED_MODEL` still runs on Ollama at `LLM_BASE_URL`. Set `PRIVACY_MODEL=qwen3-vl:8b-instruct` so the local model checks texts and photos first.
+   - **Claude.** Set `LLM_PROVIDER=anthropic`, `LLM_API_KEY=<Claude API key>`, `TEXT_MODEL=claude-opus-5-5`, `VISION_MODEL=claude-opus-5-5` and `LLM_REASONING_EFFORT=low`. Claude has no embeddings API, so `EMBED_MODEL` still runs on Ollama at `LLM_BASE_URL`.
    - **An OpenAI-compatible API.** Set `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, `LLM_API_KEY` and the three model names. `.env.example` has a Gemini example. On Gemini's free tier, Google may use your requests to improve its products, and the rate limits are too low for a busy bot.
 
 6. **Check the setup and register the webhook.**
@@ -116,7 +116,9 @@ List admin Telegram IDs in `ADMIN_TG_IDS=123456789,987654321`. They get an Admin
 Decide where the models run before you launch, and tell people. `/privacy` shows them what happens to their data in your setup.
 
 - With local Ollama, texts and photos stay on your server.
-- With a cloud model (Claude or an OpenAI-compatible API), texts and photos go to that provider. With `PRIVACY_MODEL` set, a local model checks every photo first. A photo that shows a document, a face or a signature never leaves your server: it is not described or compared, the person is warned on the confirmation card, and an admin reviews it. The local model also checks the text for personal data, and phone numbers, emails, links and document numbers are cut from all text sent to the cloud model. Names without a cue like "my name is" are not cut.
+- With a cloud model (Claude or an OpenAI-compatible API), texts and photos go to that provider.
+
+Either way, personal data is checked by code, not by a model. Before a photo reaches the model, the bot asks whether it shows documents, faces or phone numbers, and the person can send the text without the photo. Phone numbers, emails, links, @usernames, document numbers and a name after "my name is" are cut from all text sent to the model. Posts that mention a passport, a student ID or a bank card wait for an admin.
 
 In the channel, posts show the item, place, date and photos of ordinary items. Photos of documents, authors' names and contact details are kept out. Contacts go only to the two people in a match, and only after the finder agrees.
 

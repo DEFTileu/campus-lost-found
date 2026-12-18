@@ -5,7 +5,8 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 _VERSIONED = {"d:s", "d:f", "p:0", "p:1"}
 # m:d shows the decline reasons: m:w another item, m:g already returned, m:k left at the desk, m:b back.
-_UNVERSIONED = {"m:n", "m:c", "m:a", "m:d", "m:w", "m:g", "m:k", "m:b", "t:r", "t:R", "t:y", "t:n", "t:x"}
+# f:y the photo shows no personal data, f:n send without the photo.
+_UNVERSIONED = {"f:y", "f:n", "m:n", "m:c", "m:a", "m:d", "m:w", "m:g", "m:k", "m:b", "t:r", "t:R", "t:y", "t:n", "t:x"}
 _HEX = re.compile(r"[0-9a-fA-F]{32}")
 
 

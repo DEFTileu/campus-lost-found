@@ -91,13 +91,38 @@ async def test_album_is_one_intake_message(services):
         feed(dispatcher, bot, 2, message=message(2, media_group_id="g", photo=photo("second"))),
         feed(dispatcher, bot, 1, message=message(1, media_group_id="g", photo=photo("first"), caption="Hat")),
     )
+    # The album is one question, and nothing reaches the model before the answer.
+    services.intake.on_message.assert_not_awaited()
+    question = bot.send_message.await_args
+    assert question.args[1].startswith("Does the photo show any personal data")
+    yes, no = (row[0].callback_data for row in question.kwargs["reply_markup"].inline_keyboard)
+    assert yes.startswith("f:y:") and no.startswith("f:n:")
+    await click(dispatcher, bot, yes, 3)
     actor, text, photos = services.intake.on_message.await_args.args
     assert (actor.tg_id, text, photos) == (123, "Hat", [b"first", b"second"])
-    assert services.tickets.upsert_user.await_count == 2
     assert services.intake.on_message.await_count == 1
     # One "looking at the photo" notice for the album, removed once the reply is ready.
     assert len([c for c in bot.send_message.await_args_list if "30" in str(c.args[1])]) == 1
     bot.delete_message.assert_awaited_once()
+    await click(dispatcher, bot, yes, 4)  # answered questions are gone
+    assert services.intake.on_message.await_count == 1
+
+
+@pytest.mark.parametrize(("caption", "sent"), [("Hat", True), (None, False)])
+async def test_photo_with_personal_data_is_dropped(services, caption, sent):
+    from lostfound.telegram.bot import make_dispatcher
+
+    dispatcher, bot = make_dispatcher(services), Bot()
+    photo = [{"file_id": "id", "file_unique_id": "id", "width": 64, "height": 64}]
+    await feed(dispatcher, bot, message=message(photo=photo, caption=caption))
+    no = bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard[1][0].callback_data
+    await click(dispatcher, bot, no, 2)
+    if sent:
+        assert services.intake.on_message.await_args.args[1:] == ("Hat", [])
+        bot.download.assert_not_awaited()
+    else:
+        services.intake.on_message.assert_not_awaited()
+        assert bot.send_message.await_args.args[1].startswith("The photo was not sent")
 
 
 async def test_contact_uses_telegram_contact_user_id(services):
@@ -408,20 +433,19 @@ async def test_decline_asks_for_a_reason_and_back_restores_the_claim(services, d
     bot.send_message.assert_not_awaited()
 
 
-@pytest.mark.parametrize(("provider", "privacy_model", "ai"), [
-    ("anthropic", "qwen3-vl:8b-instruct", "never leaves the server"),
-    ("anthropic", "", "Text and photos are processed by Claude by Anthropic (USA)"),
-    ("ollama", "", "They don't leave it."),
+@pytest.mark.parametrize(("provider", "ai"), [
+    ("anthropic", "Text and photos are processed by Claude by Anthropic (USA)"),
+    ("ollama", "They don't leave it."),
 ])
-async def test_privacy_says_where_texts_and_photos_go(services, provider, privacy_model, ai):
+async def test_privacy_says_where_texts_and_photos_go(services, provider, ai):
     from lostfound.telegram.bot import make_dispatcher
 
-    services.settings = services.settings.model_copy(update={"llm_provider": provider, "privacy_model": privacy_model})
+    services.settings = services.settings.model_copy(update={"llm_provider": provider})
     dispatcher, bot = make_dispatcher(services), Bot()
     await feed(dispatcher, bot, message=message(text="/privacy"))
     text = bot.send_message.await_args.args[1]
     assert text.startswith("Privacy policy\n\n") and ai in text and "{" not in text
-    assert ("Claude by Anthropic (USA) help" in text) == bool(privacy_model)
+    assert ("asks whether a photo shows personal data" in text) == (provider != "ollama")
 
 
 @pytest.mark.parametrize("desk", [DESK, {}])

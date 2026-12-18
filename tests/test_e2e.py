@@ -15,8 +15,6 @@ class FakeLLM:
     embed_model = "fake-embed"
 
     async def chat_json(self, system, user, schema):
-        if schema["title"] == "TextPrivacy":
-            return {"personal_data": getattr(self, "text_private", False)}
         title = schema.get("title")
         if title == "Extraction":
             kind = "found" if "нашла" in json.loads(user).get("text", "") else "lost"
