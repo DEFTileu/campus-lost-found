@@ -26,7 +26,10 @@ from .fields import (
     Extraction,
     Normalization,
     PhotoCheck,
+    campus_place,
     canonical_place,
+    clock_time,
+    explicit_kind,
     is_grounded,
     is_kind_verb,
     language_for,
@@ -329,6 +332,8 @@ class _Intake:
         if other.status == "closed":
             return IntakeReply(kind="error", text=message(draft.original_lang, "post_closed"))
         kind: Kind = "found" if other.kind == "lost" else "lost"
+        # Channel buttons are rendered in the community language.
+        draft.original_lang = self.community.default_language
         draft.fields.kind = kind
         reply = IntakeReply(
             kind="question", draft=draft, text=message(draft.original_lang, f"counter_{kind}"),
@@ -387,9 +392,10 @@ class _Intake:
         draft = _draft(state)
         previous = draft.fields
         today = datetime.now(self.timezone).date()
+        text = redact(state["text"])
         payload = json.dumps({
             # Contacts and document numbers are cut before the text leaves for the model.
-            "channel": draft.channel, "text": redact(state["text"]), "conversation": redact(draft.original_text),
+            "channel": draft.channel, "text": text, "conversation": redact(draft.original_text),
             "previous_fields": previous.model_dump(mode="json"), "photos": draft.photo_description,
             "today": today.isoformat(), "language_hint": draft.original_lang,
             "places": list(self.community.places), "explicit_form_fields": state["form_fields"],
@@ -399,7 +405,11 @@ class _Intake:
             DATA_ONLY + "Extract the latest correct facts about a lost or found item. Keep prior "
             "facts unless corrected. For channel posts require a clear lost/found announcement "
             "and otherwise return null kind. Return the item as a short phrase in the student's "
-            "own language (it is shown in posts next to their words) and a category from the schema. Keep missing facts null. Prefer configured canonical places. Detect the "
+            "own language (it is shown in posts next to their words) and a category from the schema. "
+            "Keep missing facts null. "
+            "Prefer configured canonical places in place_text. Copy the exact location phrase "
+            "from the current text into place_quote, including nicknames or room codes. "
+            "If the current message gives no location, leave place_quote null. Detect the "
             "student's language from the schema, using the language hint when unclear. Do not include "
             "private identifiers. Copy a "
             "relative date phrase in date_text and use ISO bounds relative to today; last week "
@@ -414,7 +424,10 @@ class _Intake:
             extracted = extraction.model_dump(
                 exclude_none=True, exclude_unset=True,
                 # Dates are merged below: the model marks a missing date as "unknown" on its own.
-                exclude={"original_lang", "date_text", "date_asked", "date_from", "date_to", "date_status"},
+                exclude={
+                    "original_lang", "place_quote", "date_text", "date_asked",
+                    "date_from", "date_to", "date_status",
+                },
             )
             fields = DraftFields.model_validate({
                 **previous.model_dump(), **extracted, **state["form_fields"],
@@ -423,6 +436,8 @@ class _Intake:
             conversation, form = draft.original_text, state["form_fields"]
             if "kind" not in form and fields.kind != previous.kind and not names_kind(conversation):
                 fields.kind = previous.kind
+            if draft.channel == "bot" and not fields.kind:
+                fields.kind = explicit_kind(text)
             if state["locked_kind"]:
                 fields.kind = state["locked_kind"]
             if fields.item_category and fields.item_category not in self.community.categories:
@@ -434,13 +449,19 @@ class _Intake:
                 or is_kind_verb(fields.item)
             ):
                 fields.item = previous.item
-            if "time_text" not in form and not mentions_time(state["text"]):
-                fields.time_text = previous.time_text  # the model invents times too
+            if "time_text" not in form:
+                if not mentions_time(text):
+                    fields.time_text = previous.time_text
+                elif not extraction.time_text:
+                    fields.time_text = clock_time(text) or previous.time_text
             fields.place_text = canonical_place(fields.place_text, self.community)
-            if "place_text" not in form and not place_is_grounded(
-                fields.place_text, conversation, self.community,
-            ):
-                fields.place_text = previous.place_text
+            if "place_text" not in form:
+                if not place_is_grounded(fields.place_text, conversation, self.community):
+                    fields.place_text = previous.place_text
+                if not fields.place_text:
+                    quote = (extraction.place_quote or "").strip()
+                    place = quote if quote and quote in text else campus_place(text)
+                    fields.place_text = canonical_place(place, self.community)
             date_text = extraction.date_text if is_grounded(extraction.date_text, state["text"]) else None
             phrase = f"{date_text or ''} {state['text']}"  # the model rewrites "кеше" as "өткен кеш"
             if form.keys() & {"date_from", "date_to", "date_status"}:
@@ -523,7 +544,8 @@ class _Intake:
         elif reason == "conflicts":
             # Fixed wording: the model's own questions came out rude ("how do you explain this?").
             text = f"{draft.fields.conflicts[0].rstrip('. ')}. {message(draft.original_lang, 'conflicts')}"
-        reply = IntakeReply(kind="question", draft=draft, text=text or message(draft.original_lang, reason))
+        key = f"{reason}_{draft.fields.kind}" if reason in ("date", "item") else reason
+        reply = IntakeReply(kind="question", draft=draft, text=text or message(draft.original_lang, key))
         return {
             "draft": draft.model_dump(mode="json"), "questions": state["questions"] + 1,
             "reply": reply.model_dump(mode="json"),
