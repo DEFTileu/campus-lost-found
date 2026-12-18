@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "openai_compatible", "anthropic"] = "ollama"
     llm_base_url: str = "http://localhost:11434"
     llm_api_key: str = ""
+    # A local Ollama vision model that checks texts and photos for personal data before anything goes
+    # to a cloud model; a photo it flags never leaves the server.
+    privacy_model: str = ""
     llm_log: bool = False  # print every model request and answer to the app log
     llm_reasoning_effort: str = ""  # sent to cloud APIs when set: "low" for Gemini, Claude's effort level
     text_model: str = "qwen3:4b-instruct"

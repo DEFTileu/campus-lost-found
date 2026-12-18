@@ -52,6 +52,7 @@ Report an item through the bot or Mini App and get notified about possible match
    - **Ollama на macOS.** Docker на macOS не даёт Ollama доступ к видеокарте. Запустите Ollama прямо на Mac и выполните те же три команды `ollama pull` на машине. Укажите `LLM_BASE_URL=http://host.docker.internal:11434`, затем запустите Compose. [Ollama для macOS](https://ollama.com/download/mac)
    - **OpenAI-совместимый сервер.** Задайте `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, ключ при необходимости и имена трёх моделей. Запустите Compose без профиля Ollama. При работе с облачным сервером тексты и фото студентов уходят стороннему сервису.
    - **Claude.** Задайте `LLM_PROVIDER=anthropic`, ключ Claude API в `LLM_API_KEY`, `TEXT_MODEL` и `VISION_MODEL` равными `claude-opus-5-5`, `LLM_REASONING_EFFORT=low`. Тексты и фото уходят в Anthropic. Эмбеддинги остаются в локальной Ollama по `LLM_BASE_URL`, поэтому Ollama с моделью эмбеддингов нужна и здесь.
+   - **Проверка до облака.** С облачной моделью задайте `PRIVACY_MODEL`, например `qwen3-vl:8b-instruct` в той же Ollama. Тогда тексты и фото сначала проверяет локальная модель: фото с документом, лицом или подписью не покидает сервер, а из текста до отправки убираются телефоны, почты, ссылки и номера документов.
 
    Для моделей вне Compose:
 

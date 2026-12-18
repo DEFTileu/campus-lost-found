@@ -84,11 +84,19 @@ def _help_keyboard(settings: Settings, lang: str) -> InlineKeyboardMarkup | None
 
 
 def _privacy(services: Services, lang: str) -> str:
-    ai = {"anthropic": "ai_anthropic", "openai_compatible": "ai_cloud"}.get(services.settings.llm_provider, "ai_local")
+    settings = services.settings
+    if settings.llm_provider == "ollama":
+        ai = tr(lang, "ai_local")
+    else:
+        cloud = tr(lang, "ai_anthropic" if settings.llm_provider == "anthropic" else "ai_external")
+        ai = tr(lang, "ai_checked" if settings.privacy_model else "ai_cloud").format(ai=cloud)
+    return tr(lang, "privacy").format(ai=ai)
+
+
+def _terms(services: Services, lang: str) -> str:
     desk = services.community.desk_text(lang)
-    return tr(lang, "privacy").format(
-        ai=tr(lang, ai), days=services.community.limits.ttl_days,
-        desk=tr(lang, "desk_rule").format(desk=desk) if desk else "",
+    return tr(lang, "terms").format(
+        days=services.community.limits.ttl_days, desk=tr(lang, "desk_rule").format(desk=desk) if desk else "",
     )
 
 
@@ -260,6 +268,10 @@ def make_dispatcher(services: Services) -> Dispatcher:
     @dispatcher.message(Command("privacy"))
     async def privacy(message: Message, bot: Bot, actor: Actor, lang: str):
         await bot.send_message(actor.tg_id, _privacy(services, lang))
+
+    @dispatcher.message(Command("terms"))
+    async def terms(message: Message, bot: Bot, actor: Actor, lang: str):
+        await bot.send_message(actor.tg_id, _terms(services, lang))
 
     @dispatcher.message(Command("my"))
     async def my_tickets(message: Message, bot: Bot, actor: Actor, lang: str):

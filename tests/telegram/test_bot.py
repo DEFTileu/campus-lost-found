@@ -193,7 +193,8 @@ async def test_help_and_my_use_localized_copy_and_web_app(services):
     dispatcher, bot = make_dispatcher(services), Bot()
     await feed(dispatcher, bot, message=message(text="/help"))
     assert "what you lost or found" in bot.send_message.await_args.args[1]
-    assert "By using the bot you accept the rules" in bot.send_message.await_args.args[1]
+    assert "you accept the terms of use (/terms) and the privacy policy (/privacy)" in bot.send_message.await_args.args[1]
+    assert "Don't send personal data" in bot.send_message.await_args.args[1]
     await feed(dispatcher, bot, 2, message=message(text="/my"))
     markup = bot.send_message.await_args.kwargs["reply_markup"]
     assert markup.inline_keyboard[0][0].web_app.url == "https://demo.test/app/"
@@ -393,18 +394,33 @@ async def test_decline_asks_for_a_reason_and_back_restores_the_claim(services, d
     bot.send_message.assert_not_awaited()
 
 
-@pytest.mark.parametrize(("provider", "ai"), [("anthropic", "Claude by Anthropic"), ("ollama", "on the desk's server")])
-async def test_privacy_names_the_model_limits_and_desk(services, provider, ai):
+@pytest.mark.parametrize(("provider", "privacy_model", "ai"), [
+    ("anthropic", "qwen3-vl:8b-instruct", "never leaves the server"),
+    ("anthropic", "", "Text and photos are processed by Claude by Anthropic (USA)"),
+    ("ollama", "", "They don't leave it."),
+])
+async def test_privacy_says_where_texts_and_photos_go(services, provider, privacy_model, ai):
     from lostfound.telegram.bot import make_dispatcher
 
-    services.settings = services.settings.model_copy(update={"llm_provider": provider})
-    services.community = services.community.model_copy(update={"desk": DESK})
+    services.settings = services.settings.model_copy(update={"llm_provider": provider, "privacy_model": privacy_model})
     dispatcher, bot = make_dispatcher(services), Bot()
     await feed(dispatcher, bot, message=message(text="/privacy"))
     text = bot.send_message.await_args.args[1]
-    assert text.startswith("Rules and privacy\n\nBy using the bot you agree to these rules.")
-    assert ai in text and f"for {services.community.limits.ttl_days} days" in text
-    assert "lost & found desk: room F101." in text and "{" not in text
+    assert text.startswith("Privacy policy\n\n") and ai in text and "{" not in text
+    assert ("Claude by Anthropic (USA) help" in text) == bool(privacy_model)
+
+
+@pytest.mark.parametrize("desk", [DESK, {}])
+async def test_terms_give_the_limits_and_the_desk(services, desk):
+    from lostfound.telegram.bot import make_dispatcher
+
+    services.community = services.community.model_copy(update={"desk": desk})
+    dispatcher, bot = make_dispatcher(services), Bot()
+    await feed(dispatcher, bot, message=message(text="/terms"))
+    text = bot.send_message.await_args.args[1]
+    assert text.startswith("Terms of use\n\nBy using the bot you accept these terms and the privacy policy")
+    assert f"for {services.community.limits.ttl_days} days" in text and "{" not in text
+    assert text.endswith("lost & found desk: room F101.") == bool(desk)
 
 
 @pytest.mark.parametrize("kind", ["found", "lost"])

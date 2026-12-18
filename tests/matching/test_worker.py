@@ -391,3 +391,14 @@ def test_post_url_for_username_and_numeric_channel():
     assert post_url("@campus", 42) == "https://t.me/campus/42"
     assert post_url("-1005824576485", 7) == "https://t.me/c/5824576485/7"
     assert post_url("", 7) is None and post_url("@campus", None) is None
+
+
+@pytest.mark.parametrize(("keys", "reason", "shared"), [
+    (["p1"], None, True), (["p1"], "text_private", True), ([], None, False),
+    (["p1"], "photo_private", False), (["p1"], "photo_unchecked", False),
+])
+def test_held_photos_stay_on_the_server(keys, reason, shared):
+    from lostfound.domain import Ticket
+    from lostfound.matching.worker import _shareable_photo
+
+    assert _shareable_photo(Ticket.model_construct(photo_keys=keys, review_reason=reason)) is shared

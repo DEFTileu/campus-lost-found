@@ -30,6 +30,9 @@ _MESSAGES = {
         "details": "Приметы",
         "photos": "Фото",
         "review": "Проверьте",
+        "photo_private": "⚠️ На фото, похоже, есть личные данные: документ, лицо или подпись. В ИИ я его не "
+                         "отправлял. Перед публикацией фото посмотрит администратор.",
+        "photo_unchecked": "⚠️ Фото не удалось проверить. Перед публикацией его посмотрит администратор.",
     },
     "kk": {
         "slow": "Қазір баяу жауап беріп тұрмын, бір минуттан кейін қайталап көріңіз.",
@@ -59,6 +62,9 @@ _MESSAGES = {
         "details": "Белгілері",
         "photos": "Сурет",
         "review": "Тексеріңіз",
+        "photo_private": "⚠️ Фотода жеке деректер бар сияқты: құжат, бет-әлпет не қолтаңба. Оны ЖИ-ге "
+                         "жібермедім. Жарияламас бұрын фотоны әкімші қарайды.",
+        "photo_unchecked": "⚠️ Фотоны тексеру мүмкін болмады. Жарияламас бұрын оны әкімші қарайды.",
     },
     "en": {
         "slow": "I'm thinking slowly right now. Please try again in a minute.",
@@ -88,6 +94,9 @@ _MESSAGES = {
         "details": "Details",
         "photos": "Photos",
         "review": "Please check",
+        "photo_private": "⚠️ The photo seems to show personal data: a document, a face or a signature. I did "
+                         "not send it to the AI. An admin will look at it before it is published.",
+        "photo_unchecked": "⚠️ The photo could not be checked. An admin will look at it before it is published.",
     },
 }
 
@@ -119,6 +128,8 @@ def confirmation(draft: Draft, token: str) -> IntakeReply:
     if draft.photo_keys:
         lines.append(f'{strings["photos"]} · {len(draft.photo_keys)}')
     lines.extend(f'{strings["review"]} · {conflict}' for conflict in fields.conflicts)
+    if draft.photo_keys and draft.review_reason in ("photo_private", "photo_unchecked"):
+        lines.append(strings[draft.review_reason])
     suffix = f"{draft.id.hex}:{draft.version}"
     buttons = [
         Button(text=strings["save"], action=f"d:s:{suffix}"),

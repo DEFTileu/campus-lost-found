@@ -16,67 +16,116 @@ _TEXT = {
         "Did you receive your item? If you don't answer, it counts as returned in a week.",
     ),
     "help": (
-        ("Напишите, что потеряли или нашли, и пришлите фото, если оно есть. /my покажет ваши тикеты. "
-        "Пользуясь ботом, вы принимаете правила и соглашаетесь, что мы храним ваши данные: /privacy."),
-        ("Нені жоғалтқаныңызды не тапқаныңызды жазыңыз. Фото болса, жіберіңіз. /my өтінімдеріңізді көрсетеді. "
-        "Ботты пайдалану арқылы сіз ережелерді қабылдап, деректеріңізді сақтауымызға келісесіз: /privacy."),
-        ("Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets. "
-        "By using the bot you accept the rules and agree that we store your data: /privacy."),
+        ("Напишите, что потеряли или нашли, и пришлите фото, если оно есть. /my покажет ваши тикеты.\n\n"
+         "Не присылайте личные данные: телефон, ИИН, адрес, фото документов и лиц.\n\n"
+         "Пользуясь ботом, вы принимаете правила использования (/terms) и политику конфиденциальности (/privacy)."),
+        ("Нені жоғалтқаныңызды не тапқаныңызды жазыңыз. Фото болса, жіберіңіз. /my өтінімдеріңізді көрсетеді.\n\n"
+         "Жеке деректерді жібермеңіз: телефон, ЖСН, мекенжай, құжаттар мен адамдардың фотосы.\n\n"
+         "Ботты пайдалана отырып, сіз пайдалану ережелерін (/terms) және құпиялылық саясатын (/privacy) қабылдайсыз."),
+        ("Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets.\n\n"
+         "Don't send personal data: phone numbers, ID numbers, addresses, photos of documents or faces.\n\n"
+         "By using the bot you accept the terms of use (/terms) and the privacy policy (/privacy)."),
+    ),
+    "terms": (
+        ("Правила использования\n\n"
+         "Пользуясь ботом, вы принимаете эти правила и политику конфиденциальности (/privacy).\n\n"
+         "Что делает бот. Принимает объявления о потерянных и найденных вещах, публикует их в канале и "
+         "сообщает о совпадениях. Бот помогает найти вещь, но не гарантирует её возврат. Встречу и "
+         "передачу участники договариваются провести сами.\n\n"
+         "Честность. Описывайте вещь так, как есть, и не заявляйте права на чужие вещи. При передаче "
+         "владельца могут попросить назвать приметы или показать документ.\n\n"
+         "Запрещено. Объявления не о потерях и находках, реклама, оскорбления и чужие личные данные.\n\n"
+         "Администраторы бюро проверяют объявления и могут скрыть любое из них. Чтобы вещь вернулась "
+         "к владельцу, они могут сами связать владельца и нашедшего и передать им контакты.\n\n"
+         "Сроки. Если {days} дней объявление не обновлялось, бот спросит, актуально ли оно, и без "
+         "ответа закроет его.{desk}"),
+        ("Пайдалану ережелері\n\n"
+         "Ботты пайдалана отырып, сіз осы ережелерді және құпиялылық саясатын (/privacy) қабылдайсыз.\n\n"
+         "Бот не істейді. Жоғалған және табылған заттар туралы хабарландыруларды қабылдап, арнада "
+         "жариялайды және сәйкестік табылса хабарлайды. Бот затты табуға көмектеседі, бірақ оның "
+         "қайтарылуына кепілдік бермейді. Кездесу мен затты беруді қатысушылар өздері келіседі.\n\n"
+         "Адалдық. Затты бар күйінде сипаттаңыз, бөтен затқа иелік етпеңіз. Беру кезінде иесінен "
+         "белгілерін айтуды не құжатын көрсетуді сұрауы мүмкін.\n\n"
+         "Тыйым салынады. Жоғалған не табылған затқа қатысы жоқ хабарландырулар, жарнама, балағат "
+         "сөздер және басқа адамдардың жеке деректері.\n\n"
+         "Бюро әкімшілері хабарландыруларды тексереді және кез келгенін жасыра алады. Зат иесіне "
+         "қайтуы үшін олар иесі мен тапқан адамды өздері байланыстырып, байланыс деректерін бере алады.\n\n"
+         "Мерзім. Хабарландыру {days} күн жаңартылмаса, бот оның өзекті екенін сұрайды, жауап болмаса "
+         "жабады.{desk}"),
+        ("Terms of use\n\n"
+         "By using the bot you accept these terms and the privacy policy (/privacy).\n\n"
+         "What the bot does. It takes posts about lost and found items, publishes them in the channel and "
+         "tells you about matches. The bot helps find items but does not guarantee their return. The "
+         "people involved arrange the meeting and the handover themselves.\n\n"
+         "Honesty. Describe items as they are and don't claim things that aren't yours. At handover the "
+         "owner may be asked to name details or show an ID.\n\n"
+         "Not allowed. Posts that are not about lost or found items, ads, abuse and other people's "
+         "personal data.\n\n"
+         "Desk admins review posts and can hide any of them. To get an item back to its owner, they can "
+         "connect the owner and the finder themselves and pass on contacts.\n\n"
+         "Time limits. If a post is not updated for {days} days, the bot asks whether it is still current "
+         "and closes it without an answer.{desk}"),
     ),
     "privacy": (
-        ("Правила и конфиденциальность\n\n"
-        "Пользуясь ботом, вы соглашаетесь с этими правилами.\n\n"
-        "Что бот хранит на сервере бюро. Ваш Telegram ID, username и язык, тексты и фото ваших объявлений. Номер телефона, "
-        "только если вы сами им поделились.\n\n"
-        "Кто что видит. В канале публикуются вещь, место, дата и фото. Имена, телефоны и документы в тексте "
-        "и на фото бот старается скрыть. Ваше имя, username или номер получает только второй участник "
-        "совпадения, когда нашедший согласился поделиться контактом. Администраторы бюро видят все "
-        "объявления и журнал действий. Чтобы вернуть вещь, они могут сами связать владельца и нашедшего "
-        "и передать контакты.\n\n"
-        "ИИ. Тексты и фото обрабатывает {ai}: так бот понимает, что за вещь, скрывает личные данные и ищет "
-        "совпадения.\n\n"
-        "Сроки. Если {days} дней объявление не обновлялось, бот спросит, актуально ли оно, и без ответа "
-        "закроет его.\n\n"
-        "Правила. Описывайте вещь честно и не заявляйте права на чужие вещи. При передаче владельца могут попросить "
-        "назвать приметы или показать документ. {desk}Чтобы удалить свои данные, напишите администраторам бюро."),
-        ("Ережелер және құпиялылық\n\n"
-        "Ботты пайдалану арқылы сіз осы ережелерге келісесіз.\n\n"
-        "Бот бюро серверінде не сақтайды. Telegram ID, username және тіліңіз, хабарландыруларыңыздың мәтіні мен фотосы. "
-        "Телефон нөмірі өзіңіз бөліскен жағдайда ғана.\n\n"
-        "Кім не көреді. Арнада зат, орын, күн және фото жарияланады. Мәтін мен фотодағы есімдерді, "
-        "телефондарды және құжаттарды бот жасыруға тырысады. Есіміңізді, username не нөміріңізді тек "
-        "сәйкестіктің екінші қатысушысы алады, онда да тапқан адам байланыс дерегін бөлісуге келіскенде. "
-        "Бюро әкімшілері барлық хабарландыру мен әрекеттер журналын көреді. Затты қайтару үшін олар иесі "
-        "мен тапқан адамды өздері байланыстырып, байланыс деректерін бере алады.\n\n"
-        "ЖИ. Мәтін мен фотоны {ai} өңдейді: осылай бот заттың не екенін түсінеді, жеке деректерді жасырады "
-        "және сәйкестік іздейді.\n\n"
-        "Мерзім. Хабарландыру {days} күн жаңартылмаса, бот оның өзекті екенін сұрайды, жауап болмаса "
-        "жабады.\n\n"
-        "Ережелер. Затты шынайы сипаттаңыз, бөтен затқа иелік етпеңіз. Беру кезінде иесінен белгілерін айтуды "
-        "не құжатын көрсетуді сұрауы мүмкін. {desk}Деректеріңізді өшіру үшін бюро әкімшілеріне жазыңыз."),
-        ("Rules and privacy\n\n"
-        "By using the bot you agree to these rules.\n\n"
-        "What the bot stores on the desk's server. Your Telegram ID, username and language, and the text and photos of your "
-        "posts. Your phone number only if you share it.\n\n"
-        "Who sees what. The channel shows the item, place, date and photo. The bot tries to hide names, "
-        "phone numbers and documents in text and photos. Only the other person in a match gets your name, "
-        "username or number, and only after the finder agrees to share contacts. Desk admins see every "
-        "post and the action log. To return an item, they can connect the owner and the finder themselves "
-        "and pass on contacts.\n\n"
-        "AI. Text and photos are processed by {ai} so the bot can understand the item, hide personal "
-        "details and find matches.\n\n"
-        "Time limits. If a post is not updated for {days} days, the bot asks whether it is still current "
-        "and closes it without an answer.\n\n"
-        "Rules. Describe items honestly and don't claim things that aren't yours. At handover the owner "
-        "may be asked to name details or show an ID. {desk}To delete your data, message the desk admins."),
+        ("Политика конфиденциальности\n\n"
+         "Что бот хранит на сервере бюро. Ваш Telegram ID, username и язык, тексты и фото ваших "
+         "объявлений. Номер телефона, только если вы сами им поделились.\n\n"
+         "Кто что видит. В канале публикуются вещь, место, дата и фото. Ваше имя, username или номер "
+         "получает только второй участник совпадения, когда нашедший согласился поделиться контактом. "
+         "Администраторы бюро видят все объявления и журнал действий и могут сами передать контакты, "
+         "чтобы вернуть вещь.\n\n"
+         "ИИ. {ai}\n\n"
+         "Удаление. Чтобы удалить свои данные, напишите администраторам бюро."),
+        ("Құпиялылық саясаты\n\n"
+         "Бот бюро серверінде не сақтайды. Telegram ID, username және тіліңіз, хабарландыруларыңыздың "
+         "мәтіні мен фотосы. Телефон нөмірі өзіңіз бөліскен жағдайда ғана.\n\n"
+         "Кім не көреді. Арнада зат, орын, күн және фото жарияланады. Есіміңізді, username не нөміріңізді "
+         "тек сәйкестіктің екінші қатысушысы алады, онда да тапқан адам байланыс дерегін бөлісуге "
+         "келіскенде. Бюро әкімшілері барлық хабарландыру мен әрекеттер журналын көреді және затты "
+         "қайтару үшін байланыс деректерін өздері бере алады.\n\n"
+         "ЖИ. {ai}\n\n"
+         "Өшіру. Деректеріңізді өшіру үшін бюро әкімшілеріне жазыңыз."),
+        ("Privacy policy\n\n"
+         "What the bot stores on the desk's server. Your Telegram ID, username and language, and the text "
+         "and photos of your posts. Your phone number only if you share it.\n\n"
+         "Who sees what. The channel shows the item, place, date and photo. Only the other person in a "
+         "match gets your name, username or number, and only after the finder agrees to share contacts. "
+         "Desk admins see every post and the action log and can pass on contacts themselves to return an "
+         "item.\n\n"
+         "AI. {ai}\n\n"
+         "Deletion. To delete your data, message the desk admins."),
+    ),
+    # The AI paragraph of /privacy, by setup: everything local, local checks before the cloud, or cloud only.
+    "ai_local": (
+        "Тексты и фото обрабатывает языковая модель на сервере бюро. Наружу они не уходят.",
+        "Мәтін мен фотоны бюро серверіндегі тілдік модель өңдейді. Олар сыртқа шықпайды.",
+        "Text and photos are processed by a language model on the desk's server. They don't leave it.",
+    ),
+    "ai_checked": (
+        ("Сначала текст и фото проверяет модель на сервере бюро. Если на фото документ, лицо или подпись, "
+         "оно не покидает сервер: бот предупредит вас, и фото посмотрит администратор. Телефоны, почты, "
+         "ссылки и номера документов бот убирает из текста. Только после этого {ai} помогает понять, что "
+         "за вещь, и найти совпадения."),
+        ("Алдымен мәтін мен фотоны бюро серверіндегі модель тексереді. Фотода құжат, бет-әлпет не "
+         "қолтаңба болса, ол серверден шықпайды: бот сізге ескертеді, фотоны әкімші қарайды. Телефондарды, "
+         "поштаны, сілтемелерді және құжат нөмірлерін бот мәтіннен алып тастайды. Содан кейін ғана {ai} "
+         "заттың не екенін түсінуге және сәйкестік табуға көмектеседі."),
+        ("First a model on the desk's server checks the text and photos. A photo with a document, a face "
+         "or a signature never leaves the server: the bot warns you and an admin looks at it. The bot removes "
+         "phone numbers, emails, links and document numbers from the text. Only then does {ai} help "
+         "understand the item and find matches."),
+    ),
+    "ai_cloud": (
+        "Тексты и фото обрабатывает {ai}: так бот понимает, что за вещь, и ищет совпадения.",
+        "Мәтін мен фотоны {ai} өңдейді: осылай бот заттың не екенін түсініп, сәйкестік іздейді.",
+        "Text and photos are processed by {ai} so the bot can understand the item and find matches.",
     ),
     "ai_anthropic": ("Claude от Anthropic (США)", "Anthropic компаниясының Claude моделі (АҚШ)", "Claude by Anthropic (USA)"),
-    "ai_cloud": ("внешний сервис языковых моделей", "сыртқы тілдік модель сервисі", "an external language model service"),
-    "ai_local": ("языковая модель на сервере бюро", "бюро серверіндегі тілдік модель", "a language model on the desk's server"),
+    "ai_external": ("внешний сервис языковых моделей", "сыртқы тілдік модель сервисі", "an external language model service"),
     "desk_rule": (
-        "Найденную вещь можно сдать в бюро находок: {desk}. ",
-        "Табылған затты бюроға тапсыруға болады: {desk}. ",
-        "You can leave a found item at the lost & found desk: {desk}. ",
+        "\n\nНайденную вещь можно сдать в бюро находок: {desk}.",
+        "\n\nТабылған затты бюроға тапсыруға болады: {desk}.",
+        "\n\nYou can leave a found item at the lost & found desk: {desk}.",
     ),
     "desk_offer": (
         "Если удобно, сдайте вещь в бюро находок: {desk}. Владелец заберёт её там, и вам не придётся встречаться.",
