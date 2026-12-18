@@ -2,6 +2,8 @@
 
 import base64
 import json
+import sys
+import time
 from math import isfinite
 from urllib.parse import urlsplit
 
@@ -97,6 +99,7 @@ class _HttpLLM:
             self._claude = anthropic.AsyncAnthropic(api_key=settings.llm_api_key or None, timeout=120)
         self._base_url = settings.llm_base_url.rstrip("/")
         self._reasoning_effort = settings.llm_reasoning_effort
+        self._log = settings.llm_log
         self._headers = {}
         if not self._ollama:
             self._base_url = openai_base(self._base_url)
@@ -132,8 +135,26 @@ class _HttpLLM:
     async def _chat(
         self, model: str, system: str, user: str, images: list[bytes], schema: dict,
     ) -> dict:
-        if self._claude:
-            return _parse(await self._claude_text(model, system, user, images, schema), schema)
+        started, content, outcome = time.monotonic(), None, "ok"
+        try:
+            ask = self._claude_text if self._claude else self._http_text
+            content = await ask(model, system, user, images, schema)
+            return _parse(content, schema)
+        except ModelError as exc:
+            outcome = str(exc)
+            raise
+        finally:
+            if self._log:  # LLM_LOG=1: every exchange in `docker compose logs app`, students' words included
+                photos = ", ".join(f"{_mime(image)} {len(image) // 1024} KB" for image in images) or "none"
+                print(
+                    f"=== LLM {model} {schema.get('title', '')} {time.monotonic() - started:.1f}s {outcome}\n"
+                    f"SYSTEM: {system}\nUSER: {user}\nPHOTOS: {photos}\nANSWER: {content}\n",
+                    file=sys.stderr, flush=True,
+                )
+
+    async def _http_text(
+        self, model: str, system: str, user: str, images: list[bytes], schema: dict,
+    ) -> str | None:
         message = {"role": "user", "content": user}
         payload = {
             "model": model, "stream": False,
@@ -158,10 +179,9 @@ class _HttpLLM:
                 payload["reasoning_effort"] = self._reasoning_effort
             response = await self._post("/chat/completions", payload)
         try:
-            content = (response["message"] if self._ollama else response["choices"][0]["message"])["content"]
+            return (response["message"] if self._ollama else response["choices"][0]["message"])["content"]
         except (KeyError, IndexError, TypeError):
-            content = None
-        return _parse(content, schema)
+            return None
 
     async def _claude_text(
         self, model: str, system: str, user: str, images: list[bytes], schema: dict,

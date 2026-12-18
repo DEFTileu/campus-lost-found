@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     llm_provider: Literal["ollama", "openai_compatible", "anthropic"] = "ollama"
     llm_base_url: str = "http://localhost:11434"
     llm_api_key: str = ""
+    llm_log: bool = False  # print every model request and answer to the app log
     llm_reasoning_effort: str = ""  # sent to cloud APIs when set: "low" for Gemini, Claude's effort level
     text_model: str = "qwen3:4b-instruct"
     embed_model: str = "qwen3-embedding:4b"
