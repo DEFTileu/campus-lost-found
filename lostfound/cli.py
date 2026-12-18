@@ -14,6 +14,7 @@ import psycopg
 
 from .config import Settings, load_community
 from .core.db import make_pool, migrate
+from .llm import openai_base
 from .telegram.buttons import channel_url
 
 
@@ -90,12 +91,33 @@ async def _check_database(settings: Settings, report) -> None:
         report("Postgres", False, "проверьте DATABASE_URL, доступность и права пользователя Postgres")
 
 
+async def _check_claude(settings: Settings, report) -> None:
+    import anthropic
+
+    client = anthropic.AsyncAnthropic(api_key=settings.llm_api_key or None, max_retries=0, timeout=10)
+    model = settings.text_model
+    try:
+        for model in dict.fromkeys((settings.text_model, settings.vision_model)):
+            await client.models.retrieve(model)
+    except anthropic.NotFoundError:
+        report("Claude", False, f"нет модели {model}. Проверьте TEXT_MODEL и VISION_MODEL")
+    except anthropic.APIStatusError as exc:
+        report("Claude", False, f"HTTP {exc.status_code}. Проверьте LLM_API_KEY")
+    except anthropic.APIError:
+        report("Claude", False, "API Anthropic недоступен")
+    else:
+        report("Claude", True, "ключ и модели работают")
+
+
 async def _check_models(client: httpx.AsyncClient, settings: Settings, report) -> None:
     base = settings.llm_base_url.rstrip("/")
     required = {settings.text_model, settings.embed_model, settings.vision_model}
+    if settings.llm_provider == "anthropic":  # chat goes to Claude, embeddings stay on Ollama
+        await _check_claude(settings, report)
+        required = {settings.embed_model}
     cloud = settings.llm_provider == "openai_compatible"
     if cloud:
-        url = f"{base}/models" if base.endswith("/v1") else f"{base}/v1/models"
+        url = f"{openai_base(base)}/models"
         headers = {"Authorization": f"Bearer {settings.llm_api_key}"} if settings.llm_api_key else {}
     else:
         url = f"{base}/api/tags"
@@ -105,7 +127,7 @@ async def _check_models(client: httpx.AsyncClient, settings: Settings, report) -
         response.raise_for_status()
         data = response.json()
         if cloud:
-            available = {model["id"] for model in data["data"]}
+            available = {model["id"].removeprefix("models/") for model in data["data"]}
         else:
             available = {model.get("name") or model["model"] for model in data["models"]}
             available |= {model.removesuffix(":latest") for model in available}
@@ -120,7 +142,7 @@ async def _check_models(client: httpx.AsyncClient, settings: Settings, report) -
         if missing:
             report("Модели", False, f"отсутствуют модели: {', '.join(missing)}")
         else:
-            report("Модели", True, "все три модели настроены")
+            report("Модели", True, "модели настроены")
 
 
 async def _setup(settings: Settings) -> int:
@@ -131,7 +153,7 @@ async def _setup(settings: Settings) -> int:
         ok &= passed
         print(f"{'OK' if passed else 'ОШИБКА'} {label}. {detail}")
 
-    if settings.llm_provider == "openai_compatible":
+    if settings.llm_provider != "ollama":
         print("ВНИМАНИЕ. Тексты и фото студентов уходят стороннему сервису при работе приложения.")
 
     async with httpx.AsyncClient(timeout=10) as client:

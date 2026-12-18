@@ -1,6 +1,8 @@
 import json
 
+import anthropic
 import httpx
+import httpx2
 import pytest
 
 from lostfound.config import Settings
@@ -59,6 +61,8 @@ async def test_chat_and_vision(respx_mock, provider, path):
     ("openai_compatible", "/v1/embeddings", {
         "data": [{"index": 1, "embedding": [2.0]}, {"index": 0, "embedding": [1.0]}],
     }),
+    # Gemini leaves out "index": 0
+    ("openai_compatible", "/v1/embeddings", {"data": [{"embedding": [1.0]}, {"index": 1, "embedding": [2.0]}]}),
 ])
 async def test_embeddings_in_input_order(respx_mock, provider, path, response):
     route = respx_mock.post(BASE + path).respond(json=response)
@@ -110,3 +114,85 @@ def test_bounded_schema_caps_free_text_and_lists():
     assert out["short"]["maxLength"] == 20
     assert _bounded(schema)["required"] == ["place", "kind", "colors", "short"]
     assert "maxLength" not in schema["properties"]["place"]["anyOf"][0]  # input not mutated
+
+
+async def test_gemini_openai_endpoint_keeps_its_path_and_sends_reasoning_effort(respx_mock):
+    gemini = "https://generativelanguage.googleapis.com/v1beta/openai"
+    route = respx_mock.post(f"{gemini}/chat/completions").respond(
+        json={"choices": [{"message": {"content": json.dumps({"item": "hat"})}}]},
+    )
+    llm = make_llm(Settings(
+        llm_provider="openai_compatible", llm_base_url=gemini + "/", llm_api_key="test-key",
+        llm_reasoning_effort="low",
+    ))
+    assert await llm.chat_json("System", "Text", SCHEMA) == {"item": "hat"}
+    assert json.loads(route.calls.last.request.content)["reasoning_effort"] == "low"
+
+
+def _claude(llm, respond):
+    """Route the client's Claude calls to respond(request) -> httpx2.Response: the SDK sends
+    through httpx2, which respx does not patch, so without this a test would hit the real API."""
+    calls = []
+
+    def handler(request):
+        calls.append(request)
+        return respond(request)
+
+    llm._claude = anthropic.AsyncAnthropic(
+        api_key="test-key", max_retries=0, http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
+    )
+    return calls
+
+
+def _claude_reply(content):
+    return {
+        "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-test",
+        "content": content, "stop_reason": "end_turn", "stop_sequence": None,
+        "usage": {"input_tokens": 1, "output_tokens": 1},
+    }
+
+
+async def test_claude_chat_vision_and_local_embeddings(respx_mock):
+    embed = respx_mock.post(BASE + "/api/embed").respond(json={"embeddings": [[1.0]]})
+    llm = make_llm(Settings(
+        llm_provider="anthropic", llm_base_url=BASE, llm_api_key="test-key",
+        llm_reasoning_effort="low", text_model="claude-text", vision_model="claude-vision",
+    ))
+    calls = _claude(llm, lambda request: httpx2.Response(200, json=_claude_reply([
+        {"type": "thinking", "thinking": "", "signature": "s"},
+        {"type": "text", "text": json.dumps({"item": "hat"})},
+    ])))
+    schema = {"type": "object", "properties": {
+        "item": {"type": "string", "minLength": 1},
+        "place": {"anyOf": [{"type": "string", "maxLength": 9}, {"type": "null"}], "default": None},
+    }, "required": ["item"]}
+    assert await llm.chat_json("System", "Text", schema) == {"item": "hat"}
+    assert await llm.vision_json("System", "Photo", [b"\x89PNG\r\n\x1a\n"], schema) == {"item": "hat"}
+    assert await llm.embed(["hat"]) == [[1.0]]
+
+    chat, vision = [json.loads(call.content) for call in calls]
+    assert calls[-1].headers["authorization"] == "Bearer test-key"
+    assert "authorization" not in embed.calls.last.request.headers  # the key never goes to Ollama
+    assert (chat["model"], vision["model"], chat["system"]) == ("claude-text", "claude-vision", "System")
+    assert chat["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": {
+        "type": "object", "additionalProperties": False, "required": ["item", "place"], "properties": {
+            "item": {"type": "string"},
+            "place": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": None},
+        },
+    }}}
+    assert vision["messages"][0]["content"] == [
+        {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "iVBORw0KGgo="}},
+        {"type": "text", "text": "Photo"},
+    ]
+
+
+@pytest.mark.parametrize("status,body", [
+    (400, {"type": "error", "error": {"type": "invalid_request_error", "message": "x"}}),
+    (200, _claude_reply([])),  # a refusal has no text block
+    (200, _claude_reply([{"type": "text", "text": json.dumps({"item": ""})}])),  # minLength checked here
+])
+async def test_claude_failures_raise_model_error(status, body):
+    llm = make_llm(Settings(llm_provider="anthropic", llm_api_key="test-key"))
+    _claude(llm, lambda request: httpx2.Response(status, json=body))
+    with pytest.raises(ModelError):
+        await llm.chat_json("System", "Text", SCHEMA)

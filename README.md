@@ -51,6 +51,7 @@ Report an item through the bot or Mini App and get notified about possible match
 
    - **Ollama на macOS.** Docker на macOS не даёт Ollama доступ к видеокарте. Запустите Ollama прямо на Mac и выполните те же три команды `ollama pull` на машине. Укажите `LLM_BASE_URL=http://host.docker.internal:11434`, затем запустите Compose. [Ollama для macOS](https://ollama.com/download/mac)
    - **OpenAI-совместимый сервер.** Задайте `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, ключ при необходимости и имена трёх моделей. Запустите Compose без профиля Ollama. При работе с облачным сервером тексты и фото студентов уходят стороннему сервису.
+   - **Claude.** Задайте `LLM_PROVIDER=anthropic`, ключ Claude API в `LLM_API_KEY`, `TEXT_MODEL` и `VISION_MODEL` равными `claude-opus-5-5`, `LLM_REASONING_EFFORT=low`. Тексты и фото уходят в Anthropic. Эмбеддинги остаются в локальной Ollama по `LLM_BASE_URL`, поэтому Ollama с моделью эмбеддингов нужна и здесь.
 
    Для моделей вне Compose:
 
@@ -99,7 +100,7 @@ docker compose run --rm -v "$PWD/eval:/datasets:ro" app lostfound eval /datasets
 
 ## Приватность
 
-При локальной Ollama запросы к модели остаются на вашем сервере. При `LLM_PROVIDER=openai_compatible` Ollama заменяется настроенным сервером, который получает тексты и фотографии. Проверьте, кто управляет этим сервером и как он хранит данные.
+При локальной Ollama запросы к модели остаются на вашем сервере. При `LLM_PROVIDER=openai_compatible` Ollama заменяется настроенным сервером, который получает тексты и фотографии. При `LLM_PROVIDER=anthropic` тексты и фотографии получает Anthropic, а эмбеддинги считает локальная Ollama. Проверьте, кто управляет этим сервером и как он хранит данные.
 
 При включённой публикации в канал попадают описание вещи, место, дата и фото обычных предметов. Фото документов, имена авторов и контактные данные исключаются из публикации. Личные контакты передаются участникам совпадения через бота после согласия нашедшего.
 

@@ -402,8 +402,8 @@ class _Intake:
             "facts unless corrected. For channel posts require a clear lost/found announcement "
             "and otherwise return null kind. Return the item as a short phrase in the student's "
             "own language (it is shown in posts next to their words) and a category from the schema. Keep missing facts null. Prefer configured canonical places. Detect the "
-            "student's language ru, kk or en, using the language hint when unclear. Report genuine "
-            "text/photo conflicts in that language. Do not include private identifiers. Copy a "
+            "student's language ru, kk or en, using the language hint when unclear. Do not include "
+            "private identifiers. Copy a "
             "relative date phrase in date_text and use ISO bounds relative to today; last week "
             "means the preceding Monday through Sunday. An explicit unknown date has no bounds. "
             "Put a clock time or part of the day in time_text as HH:MM or a short phrase in the "
@@ -461,22 +461,24 @@ class _Intake:
             raise ModelError("Invalid extracted fields") from exc
         if state["question_reason"] == "conflicts":
             fields.conflicts = []  # the student just answered which version is right
-        elif state["new_photos"] and draft.photo_description and fields.item and not fields.conflicts:
+        elif state["new_photos"] and draft.photo_description and fields.item:
             fields.conflicts = await self._photo_conflicts(draft, fields, state["new_photos"])
+        else:
+            fields.conflicts = previous.conflicts  # only the photo check raises one
         draft.fields = fields
         return {"draft": draft.model_dump(mode="json")}
 
     async def _photo_conflicts(self, draft: Draft, fields: DraftFields, keys: list[str]) -> list[str]:
-        # The extraction prompt rarely reports conflicts itself; one focused question does.
-        # The model looks at the photo itself: a one-line description names only one object
-        # (sneakers next to a laptop charger came back as "charger").
+        # The only source of conflicts. The model looks at the photo itself: from a one-line
+        # description, extraction called a worn sneaker next to a laptop charger "a charger".
         try:
             raw = await self.llm.vision_json(
-                DATA_ONLY + "Can you see the student's item anywhere in the photos, even next to "
-                "other objects? Judge only the object type: ignore colour, material, brand and "
-                "missing details (a beanie is a hat, a flask is a bottle, AirPods come in their "
-                "charging case). same_item is false only when the item is not in the photos at "
-                "all, such as a thermos instead of a notebook. When false, conflict is one "
+                DATA_ONLY + "Can you see the student's item anywhere in the photos? Judge only the "
+                "object type: ignore colour, material, brand and missing details (a beanie is a "
+                "hat, a flask is a bottle, AirPods come in their charging case). same_item is true "
+                "whenever the item is visible at all, even next to other objects, worn or held by "
+                "someone, partly hidden or not the main subject. It is false only when the item is "
+                "not in the photos at all, such as a thermos instead of a notebook. When false, conflict is one "
                 f"sentence in language {draft.original_lang} naming both objects, like: "
                 "Text: notebook; photo: thermos.",
                 json.dumps({

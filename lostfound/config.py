@@ -21,9 +21,10 @@ class Settings(BaseSettings):
     photo_dir: Path = Path("./photos")
     app_secret: str = ""
 
-    llm_provider: Literal["ollama", "openai_compatible"] = "ollama"
+    llm_provider: Literal["ollama", "openai_compatible", "anthropic"] = "ollama"
     llm_base_url: str = "http://localhost:11434"
     llm_api_key: str = ""
+    llm_reasoning_effort: str = ""  # sent to cloud APIs when set: "low" for Gemini, Claude's effort level
     text_model: str = "qwen3:4b-instruct"
     embed_model: str = "qwen3-embedding:4b"
     vision_model: str = "qwen3-vl:8b-instruct"

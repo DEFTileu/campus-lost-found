@@ -429,7 +429,7 @@ sequenceDiagram
 | `TELEGRAM_CHANNEL_ID` | канал, необязательно |
 | `PUBLIC_BASE_URL` | HTTPS-адрес для Mini App и webhook |
 | `DATABASE_URL` | Postgres |
-| `LLM_PROVIDER` | `ollama` (по умолчанию) или `openai_compatible` |
+| `LLM_PROVIDER` | `ollama` (по умолчанию), `openai_compatible` или `anthropic` (Claude для текста и фото, эмбеддинги в Ollama) |
 | `LLM_BASE_URL`, `LLM_API_KEY` | адрес и ключ модели |
 | `TEXT_MODEL`, `EMBED_MODEL`, `VISION_MODEL` | `qwen3:4b-instruct`, `qwen3-embedding:4b`, `qwen3-vl:8b-instruct` |
 
@@ -447,7 +447,7 @@ sequenceDiagram
 - `reindex` — пересчитывает векторы после смены `EMBED_MODEL`: у разных моделей разная размерность векторов.
 - `eval` — прогон проверки «70%» на своём размеченном наборе.
 
-Облачная модель (`openai_compatible`): тексты и фото студентов уходят стороннему сервису. `setup` и README предупреждают об этом явно.
+Облачная модель (`openai_compatible` или `anthropic`): тексты и фото студентов уходят стороннему сервису. `setup` и README предупреждают об этом явно.
 
 Чистка перед публикацией:
 - Новый репозиторий с чистой историей. Старая история не публикуется.
