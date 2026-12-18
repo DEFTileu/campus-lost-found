@@ -1,46 +1,59 @@
 # campus-lost-found
 
+English · [Русский](README.ru.md)
+
 [![CI](https://github.com/DEFTileu/campus-lost-found/actions/workflows/ci.yml/badge.svg)](https://github.com/DEFTileu/campus-lost-found/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A self-hosted Telegram lost and found for campuses and other communities.
-Report an item through the bot or Mini App and get notified about possible matches.
+A self-hosted Telegram lost and found for campuses, offices, dorms and other communities.
 
-Студент описывает потерю или находку в боте либо в Mini App и проверяет карточку перед сохранением. Агенты на LangGraph извлекают детали, ищут похожие тикеты в Postgres с pgvector и проверяют возможные совпадения. Бот сообщает о совпадении и помогает сторонам обменяться контактами. У каждого сообщества свой бот, база и настройки. [Архитектура](docs/architecture.md)
+People write to a Telegram bot in their own words, such as "lost my black wallet in the library yesterday" or "found AirPods in room F203 around 3pm". They can add a photo. The bot asks what is missing, shows a card to confirm and saves the post. It looks for matching posts and tells the owner. When the owner says "That's mine", the finder chooses whether to share contacts. Each community runs its own bot, database and settings.
 
-## Запуск
+The bot was built for SDU in Kazakhstan and speaks Russian, Kazakh and English. Places, categories, languages and limits live in one YAML file, so you can set it up for your own community without code changes.
 
-1. Создайте бота через [@BotFather](https://t.me/BotFather) командой `/newbot`. Сохраните токен в `TELEGRAM_BOT_TOKEN`.
-2. Если нужна публикация в Telegram, создайте канал и добавьте бота в администраторы с правом «Публикация сообщений». Укажите `@username` канала или его числовой ID в `TELEGRAM_CHANNEL_ID`. Без канала оставьте поле пустым.
-3. Подготовьте публичный HTTPS-адрес, который направляет запросы на порт `8000`. Для демо запустите Quick Tunnel на машине с Docker и оставьте его открытым. Подставьте выданный HTTPS-адрес в `PUBLIC_BASE_URL`. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+## Features
+
+- People describe the item in free text in the bot or fill in a form in the Telegram Mini App. A LangGraph agent extracts the kind, item, place, date and time, asks follow-up questions and never saves anything without confirmation.
+- A vision model describes each photo for matching and warns when the photo and the text disagree, such as a thermos in the text and a charger in the photo.
+- Postgres with pgvector finds similar posts, a vision model judges each candidate pair, and the bot notifies the owner.
+- Contacts reach the other person only after the finder agrees. A finder who declines picks a reason (a different item, already returned, or left at the desk), and the owner is told which.
+- Each post can also go to a Telegram channel, and the post is marked when the item is returned. Posts written in the channel are read back into the bot.
+- Finders are offered to leave items at your desk. Admins record what is stored on which shelf and hand it out to the owner.
+- Admins get their own Mini App tab with a review queue, moderation, desk custody, broadcasts, analytics and an action log.
+- Posts with documents, faces or contact details wait for an admin. Before anything goes to a cloud model, a local model can check text and photos (see [Privacy](#privacy)). `/terms` and `/privacy` show your terms of use and privacy policy in every language.
+- It runs on local [Ollama](https://ollama.com) models by default and can also use Claude or any OpenAI-compatible API, such as Gemini.
+
+## Quick start
+
+You need Docker with Compose, a Telegram account and a public HTTPS address. A free Cloudflare Quick Tunnel is enough for a demo.
+
+1. **Create a bot.** Send `/newbot` to [@BotFather](https://t.me/BotFather) and keep the token.
+2. **Optional: create a channel.** Add the bot as an admin with the "Post messages" right.
+3. **Get an HTTPS address** that forwards to port `8000`. For a demo, keep this running on the Docker machine and copy the `https://…trycloudflare.com` address it prints ([Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)):
 
    ```sh
    cloudflared tunnel --url http://127.0.0.1:8000
    ```
 
-4. Скопируйте файлы конфигурации.
+4. **Configure.**
 
    ```sh
+   git clone https://github.com/DEFTileu/campus-lost-found.git
+   cd campus-lost-found
    cp .env.example .env
    cp community.example.yaml community.yaml
-   ```
-
-   Заполните в `.env` токен, канал и HTTPS-адрес. Сгенерируйте две разные случайные строки для `APP_SECRET` и `TELEGRAM_WEBHOOK_SECRET`. Укажите имя, часовой пояс, языки и места кампуса в `community.yaml`. Секцию `emoji` удалите, если у владельца бота нет Telegram Premium.
-
-   ```sh
    python3 -c 'import secrets; print(secrets.token_hex(32)); print(secrets.token_hex(32))'
    ```
 
-   При запуске с Postgres из Compose замените `localhost` на `postgres` в `DATABASE_URL`. Пример для локального демо:
+   In `.env`:
+   - Set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` (a `@username` or numeric ID, or empty) and `PUBLIC_BASE_URL`.
+   - Put the two random strings into `APP_SECRET` and `TELEGRAM_WEBHOOK_SECRET`.
+   - With the Postgres from Compose, use `DATABASE_URL=postgresql://lostfound:lostfound@postgres:5432/lostfound`. For a real deployment, set `POSTGRES_PASSWORD` and use the same password in `DATABASE_URL`.
 
-   ```dotenv
-   DATABASE_URL=postgresql://lostfound:lostfound@postgres:5432/lostfound
-   ```
+   In `community.yaml`, set your community's name, time zone, languages, places and the desk. Delete the `emoji` section unless the bot owner has Telegram Premium.
 
-   Для своей установки задайте `POSTGRES_PASSWORD` в `.env` и укажите тот же пароль в `DATABASE_URL`. Фото хранятся в томе `photos` при `PHOTO_DIR=./photos`.
+5. **Choose the models and start.** Pick one:
 
-5. Выберите сервер моделей и запустите сервисы.
-
-   - **Ollama в Docker.** Укажите `LLM_BASE_URL=http://ollama:11434` в `.env` и загрузите модели из конфигурации. Ниже команды для тегов по умолчанию.
+   - **Ollama in Docker** (Linux with a GPU, or CPU for a slow demo). Set `LLM_BASE_URL=http://ollama:11434`, then:
 
      ```sh
      docker compose --profile ollama up -d --build
@@ -49,62 +62,102 @@ Report an item through the bot or Mini App and get notified about possible match
      docker compose exec ollama ollama pull qwen3-vl:8b-instruct
      ```
 
-   - **Ollama на macOS.** Docker на macOS не даёт Ollama доступ к видеокарте. Запустите Ollama прямо на Mac и выполните те же три команды `ollama pull` на машине. Укажите `LLM_BASE_URL=http://host.docker.internal:11434`, затем запустите Compose. [Ollama для macOS](https://ollama.com/download/mac)
-   - **OpenAI-совместимый сервер.** Задайте `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, ключ при необходимости и имена трёх моделей. Запустите Compose без профиля Ollama. При работе с облачным сервером тексты и фото студентов уходят стороннему сервису.
-   - **Claude.** Задайте `LLM_PROVIDER=anthropic`, ключ Claude API в `LLM_API_KEY`, `TEXT_MODEL` и `VISION_MODEL` равными `claude-opus-5-5`, `LLM_REASONING_EFFORT=low`. Тексты и фото уходят в Anthropic. Эмбеддинги остаются в локальной Ollama по `LLM_BASE_URL`, поэтому Ollama с моделью эмбеддингов нужна и здесь.
-   - **Проверка до облака.** С облачной моделью задайте `PRIVACY_MODEL`, например `qwen3-vl:8b-instruct` в той же Ollama. Тогда тексты и фото сначала проверяет локальная модель: фото с документом, лицом или подписью не покидает сервер, а из текста до отправки убираются телефоны, почты, ссылки и номера документов.
+   - **Ollama on a Mac.** Docker on macOS can't reach the GPU, so [install Ollama](https://ollama.com/download/mac) on the Mac itself and run the three `ollama pull` commands there. Set `LLM_BASE_URL=http://host.docker.internal:11434` and run `docker compose up -d --build`.
+   - **Claude.** Set `LLM_PROVIDER=anthropic`, `LLM_API_KEY=<Claude API key>`, `TEXT_MODEL=claude-opus-5-5`, `VISION_MODEL=claude-opus-5-5` and `LLM_REASONING_EFFORT=low`. Claude has no embeddings API, so `EMBED_MODEL` still runs on Ollama at `LLM_BASE_URL`. Set `PRIVACY_MODEL=qwen3-vl:8b-instruct` so the local model checks texts and photos first.
+   - **An OpenAI-compatible API.** Set `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, `LLM_API_KEY` and the three model names. `.env.example` has a Gemini example. On Gemini's free tier, Google may use your requests to improve its products, and the rate limits are too low for a busy bot.
 
-   Для моделей вне Compose:
-
-   ```sh
-   docker compose up -d --build
-   ```
-
-6. Проверьте настройки и зарегистрируйте webhook и кнопку Mini App.
+6. **Check the setup and register the webhook.**
 
    ```sh
    docker compose exec app lostfound setup
    docker compose exec app lostfound set-webhook
    ```
 
-   Откройте чат с ботом, нажмите «Старт» и запустите Lost & Found из меню. Если адрес туннеля изменится, обновите `PUBLIC_BASE_URL`, пересоздайте контейнер `app` и снова выполните `set-webhook`.
+   `setup` checks Telegram, the channel, HTTPS, Postgres and the models, and says what to fix. Open the bot in Telegram and press Start. If the tunnel address changes, update `PUBLIC_BASE_URL`, run `docker compose up -d app` and run `set-webhook` again.
 
-## Админка
+## Set it up for your community
 
-Задайте `ADMIN_TG_IDS=123456789,987654321` в конфигурации сервера. Вкладка «Админ» доступна только этим пользователям.
+`community.yaml` holds everything specific to one community:
 
-- «Очередь» показывает заявки на проверке, спорные передачи и ожидание ответа.
-- «Заявки» позволяет искать по предмету, месту или номеру, проверить оригинал и управлять публикацией. Статус `pending` блокирует показ до решения сотрудника. Режим `masked` скрывает исходный текст, место и фото. Для постов, внесённых вручную в Telegram, исходное сообщение нужно менять в самом канале.
-- «Бюро» показывает вещи на хранении. Для приёма откройте заявку о находке и введите место хранения. Для выдачи нужна одна связанная пара. Передача учитывается как возврат только после подтверждения владельца.
-- «Ещё» содержит рассылку с предпросмотром, аналитику, журнал и список администраторов. Рассылка ставится в очередь доставки после подтверждения.
+| Key | What it does |
+|---|---|
+| `name`, `timezone` | Shown in messages; dates such as "yesterday" are read in this time zone. |
+| `languages` | Any of `ru`, `kk`, `en`. The first one is the default for replies and channel posts. |
+| `places` | Canonical place names with aliases in any language, such as `library: [библиотека, кітапхана, library, lib]`. The first alias is how posts show the place. |
+| `categories` | Item categories for filters and statistics. |
+| `brand_synonyms` | Brand spellings that mean the same, such as `apple: [iphone, airpods, айфон]`. |
+| `limits` | Open posts per person, alerts per day, how long posts stay open, reminder timings. |
+| `desk` | Where and when your lost and found desk takes items, per language. Leave it out if you have no desk. |
+| `emoji` | Optional Telegram custom emoji for badges. |
 
-Решение модели о проверке дополняют правила сервера. При изменении схемы ответа модели или её недоступности проверьте очередь вручную. Старые публикации автоматически не проверяются повторно.
+The bot's texts exist in Russian, Kazakh and English. Another language needs its own texts in `lostfound/telegram/i18n.py`, `lostfound/intake/messages.py` and `webapp/strings.js`.
 
-## Обслуживание
+## Admins
 
-Схема базы создаётся при старте приложения. Для отдельного запуска миграции используйте `docker compose exec app lostfound migrate`.
+List admin Telegram IDs in `ADMIN_TG_IDS=123456789,987654321`. They get an Admin tab in the Mini App:
 
-После смены `EMBED_MODEL` загрузите новую модель, пересоздайте контейнер с обновлённой конфигурацией и пересчитайте векторы:
+- **Queue**: posts waiting for review, disputed handovers and unanswered claims.
+- **Reports**: search by item, place or number, see the original, and publish, hold, hide or mask a post.
+- **Desk**: items held at the desk. Receive a found item onto a shelf and hand it to its owner.
+- **More**: broadcasts with a preview, analytics, the action log and the admin list.
 
-```sh
-docker compose up -d --force-recreate app
-docker compose exec app lostfound reindex
+## Privacy
+
+Decide where the models run before you launch, and tell people. `/privacy` shows them what happens to their data in your setup.
+
+- With local Ollama, texts and photos stay on your server.
+- With a cloud model (Claude or an OpenAI-compatible API), texts and photos go to that provider. With `PRIVACY_MODEL` set, a local model checks every photo first. A photo that shows a document, a face or a signature never leaves your server: it is not described or compared, the person is warned on the confirmation card, and an admin reviews it. The local model also checks the text for personal data, and phone numbers, emails, links and document numbers are cut from all text sent to the cloud model. Names without a cue like "my name is" are not cut.
+
+In the channel, posts show the item, place, date and photos of ordinary items. Photos of documents, authors' names and contact details are kept out. Contacts go only to the two people in a match, and only after the finder agrees.
+
+`LLM_LOG=1` prints every model request and answer to `docker compose logs app`. That log includes people's messages, so turn it off when you are done debugging.
+
+Check your local data protection law before launching. A cloud model may count as a cross-border transfer of personal data.
+
+## Commands
+
+Run inside the app container, for example `docker compose exec app lostfound setup`.
+
+| Command | What it does |
+|---|---|
+| `setup` | Checks the configuration and prints what to fix. |
+| `set-webhook` | Registers the webhook, the Mini App menu button and the bot description, and pins a welcome post in the channel. |
+| `migrate` | Creates or updates the database schema. The app also does this on start. |
+| `reindex` | Recomputes all embeddings. Run it after changing `EMBED_MODEL`. |
+| `eval <file.jsonl>` | Measures matching accuracy on labelled pairs. See [eval/README.md](eval/README.md) (in Russian). |
+
+## How it works
+
+```
+Telegram ─► webhook ─► intake agent (LangGraph) ─► confirmation card ─► ticket in Postgres
+                                                                            │
+                     notifications ◄── matching agent: pgvector search + vision judge
 ```
 
-Проверьте качество сопоставления на своём размеченном наборе. Формат набора и метрики описаны в документации оценки.
+Each message goes through the intake agent. It checks the photo, describes it, extracts the fields, asks about anything missing, and saves the post after confirmation. A background worker embeds the new post, finds candidates with pgvector, asks a vision model to judge each pair and queues notifications. An outbox table delivers Telegram messages and channel posts with retries. [docs/architecture.md](docs/architecture.md) (in Russian) covers the components, state machines and edge cases.
+
+| Folder | Contents |
+|---|---|
+| `lostfound/telegram` | Bot handlers, texts, notifications, channel |
+| `lostfound/intake` | The intake agent |
+| `lostfound/matching` | Search, the vision judge, evaluation |
+| `lostfound/core` | Database, business rules, Mini App API, admin |
+| `lostfound/llm` | Clients for Ollama, Claude and OpenAI-compatible APIs |
+| `webapp` | The Mini App (plain HTML, CSS and JavaScript) |
+
+## Development
+
+You need Python 3.12, [uv](https://docs.astral.sh/uv/) and Docker for a test database.
 
 ```sh
-docker compose run --rm -v "$PWD/eval:/datasets:ro" app lostfound eval /datasets/sample.jsonl
+uv sync --extra dev
+docker run -d --rm --name lf-test-pg -p 55432:5432 -e POSTGRES_PASSWORD=pg pgvector/pgvector:pg17
+TEST_DATABASE_URL=postgresql://postgres:pg@localhost:55432/postgres uv run pytest -q
+uv run ruff check
 ```
 
-`sample.jsonl` содержит синтетические пары. Для оценки своей модели замените путь файлом с размеченными парами. При точности ниже 70% команда завершится с кодом `1`. [Документация оценки](eval/README.md)
+Tests mock Telegram and the models, so they need no tokens or GPU. Issues and pull requests are welcome.
 
-## Приватность
+## License
 
-При локальной Ollama запросы к модели остаются на вашем сервере. При `LLM_PROVIDER=openai_compatible` Ollama заменяется настроенным сервером, который получает тексты и фотографии. При `LLM_PROVIDER=anthropic` тексты и фотографии получает Anthropic, а эмбеддинги считает локальная Ollama. Проверьте, кто управляет этим сервером и как он хранит данные.
-
-При включённой публикации в канал попадают описание вещи, место, дата и фото обычных предметов. Фото документов, имена авторов и контактные данные исключаются из публикации. Личные контакты передаются участникам совпадения через бота после согласия нашедшего.
-
-## Лицензия
-
-[MIT](LICENSE).
+[MIT](LICENSE). Use it, change it and run it for your community.
