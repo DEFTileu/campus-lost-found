@@ -221,8 +221,8 @@ async def test_fix_keeps_context_and_invalidates_old_card(build):
 async def test_photo_conflict_and_question_limit(build, community):
     make, llm, _, photos = build
     community.limits.max_intake_questions = 1
-    fields = {"kind": "lost", "item": "hat", "item_category": "clothing",
-              "conflicts": ["Text says blue; photo shows red."], "original_lang": "en"}
+    llm.photo_check = {"same_item": False, "conflict": "Text says blue; photo shows red."}
+    fields = {"kind": "lost", "item": "hat", "item_category": "clothing", "original_lang": "en"}
     llm.steps = [fields, fields]
     svc = make()
     actor = Actor(tg_id=14, language_code="en")
@@ -237,10 +237,8 @@ async def test_photo_conflict_and_question_limit(build, community):
 
 async def test_form_retains_explicit_fields_and_conflicts(build):
     make, llm, _, _ = build
-    llm.steps = [{
-        "kind": "lost", "item": "қалпақ", "item_category": "clothing", "original_lang": "kk",
-        "conflicts": ["Мәтінде көк, суретте қызыл."],
-    }]
+    llm.photo_check = {"same_item": False, "conflict": "Мәтінде көк, суретте қызыл."}
+    llm.steps = [{"kind": "lost", "item": "қалпақ", "item_category": "clothing", "original_lang": "kk"}]
     reply = await make().prepare_form(Actor(tg_id=15, language_code="kk"), {
         "kind": "found", "text": "Көк қалпақ", "place_text": "кітапхана",
         "date_from": "2026-01-01", "date_to": "2026-01-01", "publish_to_channel": False,
@@ -582,3 +580,12 @@ async def test_photo_hold_records_its_reason(build):
         Actor(tg_id=34, language_code="en"), {"kind": "lost", "text": "Blue hat"}, [b"face"],
     )
     assert reply.draft.review_reason == "photo_private"
+
+
+async def test_only_the_photo_check_raises_a_conflict(build):
+    make, llm, _, _ = build
+    llm.photo_check = {"same_item": True, "conflict": None}
+    llm.steps = [{"kind": "found", "item": "кроссовки", "item_category": "clothing", "original_lang": "ru",
+                  "conflicts": ["На фото зарядное устройство."]}]  # extraction read only the description
+    reply = await make().on_message(Actor(tg_id=34, language_code="ru"), "Нашел кроссовки", [b"sneaker"])
+    assert reply.draft.fields.conflicts == []

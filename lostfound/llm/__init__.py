@@ -5,6 +5,7 @@ import json
 from math import isfinite
 from urllib.parse import urlsplit
 
+import anthropic
 import httpx
 
 from lostfound.config import Settings
@@ -33,6 +34,32 @@ def _bounded(schema):
         bounded["required"] = list(bounded["properties"])
     return bounded
 
+# Claude's structured outputs reject these; matches_schema still checks them on the answer.
+_CLAUDE_UNSUPPORTED = {
+    "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+    "minLength", "maxLength", "minItems", "maxItems", "pattern",
+}
+
+
+def _claude_schema(schema):
+    """Copy of a JSON schema Claude accepts: every object closed with all properties required
+    (null stays allowed) and unsupported limits dropped."""
+    if isinstance(schema, list):
+        return [_claude_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {}
+    for key, value in schema.items():
+        if key in ("properties", "$defs") and isinstance(value, dict):
+            out[key] = {name: _claude_schema(item) for name, item in value.items()}
+        elif key not in _CLAUDE_UNSUPPORTED:
+            out[key] = _claude_schema(value)
+    if isinstance(out.get("properties"), dict):
+        out["required"] = list(out["properties"])
+        out["additionalProperties"] = False
+    return out
+
+
 def openai_base(url: str) -> str:
     """API root of an OpenAI-compatible server: a bare host gets /v1, a path such as
     Gemini's https://generativelanguage.googleapis.com/v1beta/openai is kept."""
@@ -48,16 +75,14 @@ def _invalid_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant: {value}")
 
 
-def _data_uri(image: bytes, encoded: str) -> str:
+def _mime(image: bytes) -> str:
     if image.startswith(b"\x89PNG\r\n\x1a\n"):
-        mime = "png"
-    elif image.startswith((b"GIF87a", b"GIF89a")):
-        mime = "gif"
-    elif image.startswith(b"RIFF") and image[8:12] == b"WEBP":
-        mime = "webp"
-    else:
-        mime = "jpeg"
-    return f"data:image/{mime};base64,{encoded}"
+        return "image/png"
+    if image.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if image.startswith(b"RIFF") and image[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
 
 
 class _HttpLLM:
@@ -65,7 +90,11 @@ class _HttpLLM:
         self.embed_model = settings.embed_model
         self._text_model = settings.text_model
         self._vision_model = settings.vision_model
-        self._ollama = settings.llm_provider == "ollama"
+        # Claude has no embeddings API, so with it the embeddings stay on Ollama at LLM_BASE_URL.
+        self._ollama = settings.llm_provider != "openai_compatible"
+        self._claude = None
+        if settings.llm_provider == "anthropic":
+            self._claude = anthropic.AsyncAnthropic(api_key=settings.llm_api_key or None, timeout=120)
         self._base_url = settings.llm_base_url.rstrip("/")
         self._reasoning_effort = settings.llm_reasoning_effort
         self._headers = {}
@@ -103,6 +132,8 @@ class _HttpLLM:
     async def _chat(
         self, model: str, system: str, user: str, images: list[bytes], schema: dict,
     ) -> dict:
+        if self._claude:
+            return _parse(await self._claude_text(model, system, user, images, schema), schema)
         message = {"role": "user", "content": user}
         payload = {
             "model": model, "stream": False,
@@ -117,7 +148,7 @@ class _HttpLLM:
         else:
             if encoded:
                 message["content"] = [{"type": "text", "text": user}] + [
-                    {"type": "image_url", "image_url": {"url": _data_uri(image, data)}}
+                    {"type": "image_url", "image_url": {"url": f"data:{_mime(image)};base64,{data}"}}
                     for image, data in zip(images, encoded, strict=True)
                 ]
             payload.update(temperature=0, max_tokens=_MAX_TOKENS, response_format={
@@ -127,13 +158,35 @@ class _HttpLLM:
                 payload["reasoning_effort"] = self._reasoning_effort
             response = await self._post("/chat/completions", payload)
         try:
-            message = response["message"] if self._ollama else response["choices"][0]["message"]
-            value = json.loads(message["content"], parse_constant=_invalid_constant)
-            if isinstance(value, dict) and matches_schema(value, schema, schema):
-                return value
-        except (KeyError, IndexError, ValueError, TypeError, RecursionError):
-            pass
-        raise ModelError("Model output did not satisfy the JSON schema")
+            content = (response["message"] if self._ollama else response["choices"][0]["message"])["content"]
+        except (KeyError, IndexError, TypeError):
+            content = None
+        return _parse(content, schema)
+
+    async def _claude_text(
+        self, model: str, system: str, user: str, images: list[bytes], schema: dict,
+    ) -> str | None:
+        content = [
+            {"type": "image", "source": {
+                "type": "base64", "media_type": _mime(image), "data": base64.b64encode(image).decode("ascii"),
+            }}
+            for image in images
+        ] + [{"type": "text", "text": user}]
+        output_config = {"format": {"type": "json_schema", "schema": _claude_schema(schema)}}
+        if self._reasoning_effort:
+            output_config["effort"] = self._reasoning_effort
+        try:
+            response = await self._claude.beta.messages.create(
+                model=model, system=system, messages=[{"role": "user", "content": content}],
+                max_tokens=8 * _MAX_TOKENS,  # thinking is always on and spends the same budget
+                output_config=output_config,
+                betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # a declined request reruns on another model
+            )
+        except anthropic.APIStatusError as exc:
+            raise ModelError(f"Model HTTP request failed ({exc.status_code})") from None
+        except anthropic.APIError:
+            raise ModelError("Model connection failed after retry") from None
+        return next((block.text for block in response.content if block.type == "text"), None)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         if not texts:
@@ -160,6 +213,16 @@ class _HttpLLM:
             return [[float(value) for value in vector] for vector in vectors]
         except (KeyError, TypeError, ValueError, OverflowError):
             raise ModelError("Invalid model embeddings") from None
+
+
+def _parse(content, schema: dict) -> dict:
+    try:
+        value = json.loads(content, parse_constant=_invalid_constant)
+        if isinstance(value, dict) and matches_schema(value, schema, schema):
+            return value
+    except (ValueError, TypeError, RecursionError):
+        pass
+    raise ModelError("Model output did not satisfy the JSON schema")
 
 
 def make_llm(settings: Settings) -> LLMClient:
