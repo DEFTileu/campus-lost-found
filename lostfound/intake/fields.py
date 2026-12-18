@@ -4,12 +4,13 @@ from datetime import date, timedelta
 from pydantic import BaseModel, Field
 
 from lostfound.config import Community
-from lostfound.domain import Actor, DraftFields
+from lostfound.domain import Actor, DraftFields, Kind
 
 
 class Extraction(DraftFields):
     original_lang: str  # one of community.languages, enforced by the extraction schema
     date_text: str | None = None
+    place_quote: str | None = None
 
 
 class PhotoCheck(BaseModel):
@@ -30,8 +31,9 @@ DATE_PHRASES = (
 )
 # A clock time or part of the day with no date ("в 14:00", "утром") means today,
 # unless the phrase names a date the rules can't read ("5 декабря", "last Friday", "12.11").
+CLOCK = r"(?:[01]?\d|2[0-3]):[0-5]\d"
 TODAY_TIME = (
-    r"(?:[01]?\d|2[0-3]):[0-5]\d|утром|днём|днем|вечером|this morning|this afternoon|this evening"
+    CLOCK + r"|утром|днём|днем|вечером|this morning|this afternoon|this evening"
     r"|таңертең|түсте|кешке"
 )
 EXPLICIT_DATE = (
@@ -109,6 +111,31 @@ def is_kind_verb(item: str) -> bool:
 
 def names_kind(text: str) -> bool:
     return re.search(_KIND_WORDS, text.casefold()) is not None
+
+
+def explicit_kind(text: str) -> Kind | None:
+    verbs = re.findall(r"\bi (lost|found)\b", text.casefold())
+    if len(verbs) == 1:
+        return "lost" if verbs[0] == "lost" else "found"
+    return None
+
+
+def clock_time(text: str) -> str | None:
+    if mentions_unknown(text):
+        return None
+    times = re.findall(rf"\b{CLOCK}\b(?!\s*(?:am|pm)\b)", text.casefold())
+    return times[0] if len(times) == 1 else None
+
+
+def campus_place(text: str) -> str | None:
+    places = re.findall(
+        r"(?:^|[,;\n])\s*([a-z]\d{3})\s*(?=$|[,;\n.!?])", text, re.IGNORECASE,
+    )
+    places.extend(re.findall(
+        r"\b(?:[a-z] block|блок[еа]? [a-z]|(?:room|in|at|в|аудитории) [a-z]\d{3})\b",
+        text, re.IGNORECASE,
+    ))
+    return places[0] if len(places) == 1 else None
 
 
 def is_grounded(value: str | None, text: str) -> bool:
