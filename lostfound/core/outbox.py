@@ -18,6 +18,8 @@ def _dumps(obj) -> str:
 
 # Which consumers get which event type. Adding a consumer = one line here.
 ROUTES: dict[str, tuple[str, ...]] = {
+    "ticket.stored": ("channel",),
+    "ticket.released": ("channel",),
     "ticket.created": ("matcher", "channel"),
     "ticket.updated": ("matcher", "channel"),
     "ticket.closed": ("matcher", "channel"),

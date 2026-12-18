@@ -212,3 +212,21 @@ async def test_mask_photo_republishes_or_replaces_media(pool, community, deletab
 
     await wait_for(run_channel_consumer(pool, Bot(), tickets, None, community, settings, stop), 2)
     assert (await tickets.get_ticket(ticket)).channel_message_id == (92 if deletable else 91)
+
+
+async def test_storage_update_keeps_claim_link_and_hides_shelf(community):
+    from unittest.mock import AsyncMock
+
+    from lostfound.telegram.channel import _refresh_post
+
+    bot = AsyncMock()
+    bot.me.return_value = SimpleNamespace(username="fixture")
+    ticket = SimpleNamespace(
+        kind="found", id=uuid4(), item="Lamp", item_category="other", moderation="visible",
+        place_text=None, date_from=None, date_to=None, time_text=None, original_text="Lamp",
+        shelf="Private shelf", status="open", close_reason=None, channel_message_id=7,
+    )
+    await _refresh_post(bot, "@fixture", ticket, "ru", community)
+    sent = bot.edit_message_text.await_args.kwargs
+    assert "бюро" in sent["text"] and ticket.shelf not in sent["text"]
+    assert sent["reply_markup"].inline_keyboard[0][0].url.endswith("c_" + ticket.id.hex)

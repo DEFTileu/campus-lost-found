@@ -40,6 +40,23 @@ def render_notification(
     if template == "broadcast":
         return Text(payload["text"]), None
     text = tr(lang, template)
+    if template in {"desk_request", "desk_request_reminder"}:
+        claim_id = UUID(str(payload["claim_id"]))
+        yes, no = ("b:y", "b:n") if payload["direct"] else ("b:a", "b:d")
+        return Text(text.format(ticket=payload["ticket"], code=claim_id.hex[:6])), keyboard([
+            button(tr(lang, "desk_accept"), yes, claim_id), button(tr(lang, "decline"), no, claim_id),
+        ])
+    if template in {"desk_ready", "desk_declined", "desk_stored"}:
+        body = text.format(**payload)
+        if template == "desk_ready" and (desk := community.desk_text(lang)):
+            body += "\n" + desk
+        return Text(body), None
+    if template == "direct_receipt":
+        claim_id = UUID(str(payload["claim_id"]))
+        return Text(text.format(ticket=payload["ticket"])), keyboard([
+            button(tr(lang, "received"), "c:R", claim_id),
+            button(tr(lang, "dispute"), "c:x", claim_id),
+        ])
     if template == "confirm_receipt":
         return Text(text, " ", payload["item"]), keyboard([
             button(tr(lang, "received"), "t:R", UUID(str(payload["ticket_id"]))),
@@ -80,7 +97,11 @@ def render_notification(
             url = f"https://t.me/{username.lstrip('@')}"
         elif user_id:
             url = f"tg://user?id={int(user_id)}"
-        return Text(text), keyboard([InlineKeyboardButton(text=tr(lang, "contact_link"), url=url)]) if url else None
+        rows = [[InlineKeyboardButton(text=tr(lang, "contact_link"), url=url)]] if url else []
+        if template == "direct_contact" and payload.get("claim_id"):
+            claim_id = UUID(str(payload["claim_id"]))
+            rows.append([button(f"{tr(lang, 'handed')} · {claim_id.hex[:6]}", "c:h", claim_id)])
+        return Text(text), keyboard(*rows) if rows else None
     if template == "ask_phone":
         return Text(text), ReplyKeyboardMarkup(
             keyboard=[[KeyboardButton(text=tr(lang, "phone"), request_contact=True)]],

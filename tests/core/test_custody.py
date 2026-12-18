@@ -121,3 +121,40 @@ async def test_found_reply_reaches_selected_loss_before_worker(tickets, pool):
     [notice] = await messages(pool)
     assert notice["template"] == "match_card" and notice["to_tg_id"] == owner.tg_id
     assert (await tickets.my_tickets(owner)).matches[0][0].found_id == found.id
+
+
+@pytest.mark.parametrize("dispute", [False, True])
+async def test_direct_return_timer_and_dispute(tickets, pool, dispute):
+    found = await posted_find(tickets, finder)
+    await tickets.claim_post(owner, found.id)
+    claim = (await messages(pool))[0]["payload"]["claim_id"]
+    await tickets.respond_post_claim(finder, claim, True)
+    await tickets.finish_post_claim(finder, claim, "handed")
+    if dispute:
+        await tickets.finish_post_claim(owner, claim, "dispute")
+    await tickets.run_timeouts(datetime.now(UTC) + timedelta(days=40))
+    if dispute:
+        assert (await tickets.get_ticket(found.id)).status == "open"
+        [row] = await admin.workspace(pool, "queue", "", 0)
+        assert row["attention"] == "disputed"
+        await admin.manage(pool, staff, found.id, DeskCommand(
+            version=1, action="resolve", resolution="returned", **row["handover"],
+        ))
+    assert (await tickets.get_ticket(found.id)).close_reason == "returned"
+
+
+async def test_desk_refusal_and_withdrawn_buttons(tickets, pool):
+    found = await posted_find(tickets, finder)
+    await tickets.claim_post(owner, found.id)
+    await receive(pool, found)
+    async with pool.connection() as conn:
+        pending = await (await conn.execute(
+            "SELECT template FROM outbox_messages WHERE status='pending'",
+        )).fetchall()
+    assert {row["template"] for row in pending} == {"desk_stored", "desk_request"}
+    claim = (await messages(pool))[0]["payload"]["claim_id"]
+    await tickets.answer_desk_claim(staff, claim, True, False)
+    assert (await messages(pool))[-1]["template"] == "desk_declined"
+    with pytest.raises(Conflict):
+        await tickets.answer_desk_claim(staff, claim, True, True)
+    assert (await tickets.get_ticket(found.id)).shelf == "D4"

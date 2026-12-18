@@ -42,24 +42,28 @@ def _post_text(ticket: Ticket, lang: str, community: Community, returned: bool =
     # The first line is the student's own description; later lines are answers like "не знаю".
     first = "" if id_card else redact(ticket.original_text.split("\n", 1)[0])[:200].rstrip(" ,;:-–—")
     quote = f"«{first}»" if len(first.split()) >= 2 else ""
-    footer = ""
+    footer = tr(lang, "desk_label") if ticket.shelf and ticket.status != "closed" else ""
     if returned:
         day = (ticket.closed_at or datetime.now(UTC)).astimezone(ZoneInfo(community.timezone)).date()
         footer = f"✅ {tr(lang, 'returned_owner')} {human_dates(lang, day, day)}"
     return "\n\n".join(filter(None, (f"{header}\n{title[:1].upper()}{title[1:]}", facts, quote, footer)))
 
 
-async def _publish(
-    bot: Bot, chat: int | str, tickets: TicketService, photos: PhotoStore,
-    ticket: Ticket, lang: str, community: Community,
-) -> None:
+async def _post_buttons(bot: Bot, ticket: Ticket, lang: str):
     is_found = ticket.kind == "found"
     prefix = "c" if is_found else "f"
     username = (await bot.me()).username
     if not username:
         raise ValueError("Telegram bot has no username")
     link = f"https://t.me/{username}?start={prefix}_{ticket.id.hex}"
-    markup = keyboard([InlineKeyboardButton(text=tr(lang, "mine" if is_found else "i_found"), url=link)])
+    return keyboard([InlineKeyboardButton(text=tr(lang, "mine" if is_found else "i_found"), url=link)])
+
+
+async def _publish(
+    bot: Bot, chat: int | str, tickets: TicketService, photos: PhotoStore,
+    ticket: Ticket, lang: str, community: Community,
+) -> None:
+    markup = await _post_buttons(bot, ticket, lang)
     text = _post_text(ticket, lang, community)
     if ticket.photo_keys and ticket.item_category != "id_card" and ticket.moderation == "visible":
         photo = BufferedInputFile(await photos.get(ticket.photo_keys[0]), filename="ticket.jpg")
@@ -72,13 +76,14 @@ async def _publish(
     await tickets.set_channel_message(ticket.id, message.message_id)
 
 
-async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, community: Community) -> None:
+async def _refresh_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, community: Community) -> None:
     text = _post_text(ticket, lang, community, returned=ticket.close_reason == "returned")
+    markup = None if ticket.status == "closed" else await _post_buttons(bot, ticket, lang)
     try:
         try:
             await bot.edit_message_text(
                 chat_id=chat, message_id=ticket.channel_message_id, text=text[:4096],
-                reply_markup=None, link_preview_options=LinkPreviewOptions(is_disabled=True),
+                reply_markup=markup, link_preview_options=LinkPreviewOptions(is_disabled=True),
             )
         except TelegramBadRequest as error:
             if "no text" not in error.message.lower():
@@ -86,7 +91,7 @@ async def _close_post(bot: Bot, chat: int | str, ticket: Ticket, lang: str, comm
             # The ticket's photos can change after the channel post is published.
             await bot.edit_message_caption(
                 chat_id=chat, message_id=ticket.channel_message_id,
-                caption=text[:1024], reply_markup=None,
+                caption=text[:1024], reply_markup=markup,
             )
     except TelegramBadRequest as error:
         if "message is not modified" not in error.message.lower():
@@ -161,8 +166,10 @@ async def run_channel_consumer(
                         ):
                             await _remove_post(pool, bot, chat, ticket, lang)
                         if ticket and ticket.source != "channel" and ticket.moderation in ("visible", "masked"):
-                            if event["type"] == "ticket.closed" and ticket.channel_message_id:
-                                await _close_post(bot, chat, ticket, lang, community)
+                            if ticket.channel_message_id and event["type"] in (
+                                "ticket.closed", "ticket.stored", "ticket.released",
+                            ):
+                                await _refresh_post(bot, chat, ticket, lang, community)
                             elif (
                                 event["type"] != "ticket.closed" and ticket.status != "closed"
                                 and ticket.publish_to_channel and ticket.channel_message_id is None

@@ -105,7 +105,13 @@ async def workspace(pool, section, query, offset, include_closed=False):
                                  THEN 'receipt'
                                 WHEN state='claimed' AND claimed_at < now()-interval '48 hours'
                                  THEN 'claimed' END) AS attention
-                FROM matches WHERE found_id=t.id
+                FROM (
+                    SELECT id,state,handed_at,disputed_at,claimed_at FROM matches WHERE found_id=t.id
+                    UNION ALL
+                    SELECT id,state,handed_at,disputed_at,created_at FROM post_claims
+                    WHERE found_id=t.id AND match_id IS NULL AND state='connected'
+                      AND (found_version=t.version OR handed_at IS NOT NULL)
+                ) AS requests
             ) m ON true
             WHERE (status <> 'closed' OR %s) AND {filters[section]}
               AND strpos(lower(concat_ws(' ', t.item, t.place_text, t.shelf,
@@ -114,8 +120,8 @@ async def workspace(pool, section, query, offset, include_closed=False):
             LIMIT 41 OFFSET %s""", (section == "records" and include_closed, query.strip().lstrip("#"), offset))
 
 
-async def manage(pool, actor, ticket_id, command):
-    from . import outbox
+async def manage(pool, actor, ticket_id, command, admins=None):
+    from . import custody, outbox
     from .service import (
         Conflict,
         _as_actor,
@@ -142,13 +148,24 @@ async def manage(pool, actor, ticket_id, command):
         if action == "resolve":
             if not command.match_id or not command.resolution or not command.handed_at:
                 raise Conflict("Select a handover.")
-            pair, _, found = await _get_match(conn, command.match_id)
+            direct = await (await conn.execute(
+                "SELECT * FROM post_claims WHERE id=%s AND match_id IS NULL FOR UPDATE", (command.match_id,),
+            )).fetchone()
+            if direct:
+                pair, found = direct, await _get_ticket(conn, direct["found_id"])
+            else:
+                pair, _, found = await _get_match(conn, command.match_id)
             if (found.id != ticket_id or pair["state"] != "connected"
                     or pair["handed_at"] != command.handed_at
                     or pair["disputed_at"] != command.disputed_at):
                 raise Conflict("Refresh this handover.")
             reason = command.resolution
-            if reason == "returned":
+            if direct and reason == "returned":
+                await _close_tickets(conn, [ticket_id], "returned", datetime.now(UTC))
+            elif direct:
+                await conn.execute("UPDATE post_claims SET handed_at=NULL, disputed_at=NULL WHERE id=%s",
+                                   (pair["id"],))
+            elif reason == "returned":
                 await confirm_return(conn, pair, datetime.now(UTC))
             else:
                 await conn.execute("""UPDATE matches SET handed_at=NULL, disputed_at=NULL,
@@ -156,20 +173,29 @@ async def manage(pool, actor, ticket_id, command):
         elif action in ("receive", "release"):
             if ticket.kind != "found" or ticket.shelf != command.previous_shelf:
                 raise Conflict("Refresh custody.")
-            pairs = await _all(conn, """SELECT id,lost_id,handed_at FROM matches
-                WHERE found_id=%s AND state='connected'""", (ticket_id,))
+            pairs = await _all(conn, """SELECT id,lost_id,handed_at,NULL::bigint AS claimant_id FROM matches
+                WHERE found_id=%s AND state='connected'
+                UNION ALL SELECT id,NULL,handed_at,claimant_id FROM post_claims
+                WHERE found_id=%s AND match_id IS NULL AND state='connected'
+                  AND (found_version=%s OR handed_at IS NOT NULL)""", (ticket_id, ticket_id, ticket.version))
             if any(p["handed_at"] for p in pairs):
                 raise Conflict("Already handed over.")
             if action == "receive":
                 reason = shelf = command.shelf.strip()
                 if ticket.shelf or not shelf:
                     raise Conflict("Enter a storage location.")
+                await custody.receive(conn, ticket, admins or {actor.tg_id})
             elif not ticket.shelf or len(pairs) > 1:
                 raise Conflict("Refresh custody.")
             elif not pairs:
                 reason = command.reason.strip()
                 if not reason:
                     raise Conflict("Enter a reason for walk-in release.")
+                shelf = None
+            elif pairs[0]["claimant_id"] is not None:
+                if pairs[0]["claimant_id"] == actor.tg_id:
+                    raise Conflict("Cannot issue to yourself.")
+                await custody.handoff(conn, pairs[0], ticket)
                 shelf = None
             else:
                 pair = pairs[0]
@@ -180,6 +206,9 @@ async def manage(pool, actor, ticket_id, command):
                 shelf = None
             await conn.execute("""UPDATE tickets SET shelf=%s, status='open', stale_since=NULL,
                 last_confirmed_at=now(), updated_at=now() WHERE id=%s""", (shelf, ticket_id))
+            if ticket.channel_message_id and (action == "receive" or pairs):
+                event = "ticket.stored" if action == "receive" else "ticket.released"
+                await outbox.emit(conn, event, ticket_id, ticket.version)
             if action == "release" and not pairs:
                 await _close_tickets(conn, [ticket_id], "returned", datetime.now(UTC))
         else:

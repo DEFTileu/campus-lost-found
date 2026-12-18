@@ -249,7 +249,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
             try:
                 state = await tickets.claim_post(actor, ident)
                 text = tr(lang, {
-                    "pending": "direct_sent", "connected": "direct_connected",
+                    "desk": "desk_sent", "pending": "direct_sent", "connected": "direct_connected",
                     "declined": "claim_declined", "expired": "claim_expired",
                 }[state])
             except PermissionError:
@@ -319,7 +319,11 @@ def make_dispatcher(services: Services) -> Dispatcher:
             if ticket.status == "closed":
                 line += f" ({tr(lang, 'closed')})"
             else:
-                buttons = [button(tr(lang, "close"), "t:x", ticket.id)]
+                buttons = [] if ticket.shelf else [button(tr(lang, "close"), "t:x", ticket.id)]
+                if ticket.kind == "found" and not ticket.shelf and settings.admin_ids:
+                    buttons.append(button(tr(lang, "desk_route"), "b:i", ticket.id))
+                if ticket.shelf:
+                    line += " · " + tr(lang, "desk_label")
                 for match, _ in [*view.matches, *view.incoming_claims]:
                     if match.state != "connected":
                         continue
@@ -327,8 +331,15 @@ def make_dispatcher(services: Services) -> Dispatcher:
                         buttons.insert(0, button(tr(lang, "handed"), "t:r", ticket.id))
                     if ticket.id == match.lost_id and match.handed_at:
                         buttons.insert(0, button(tr(lang, "received"), "t:r", ticket.id))
-                rows.append(buttons)
+                if buttons:
+                    rows.append(buttons)
             lines.append(line)
+        for direct in view.direct_returns:
+            action = "c:h" if direct.action == "handed" else "c:r"
+            label = f"{tr(lang, direct.action)} · {direct.item[:30]} · {direct.id.hex[:6]}"
+            rows.append([button(label, action, direct.id)])
+            if not summary:
+                lines.append(direct.item[:80])
         if row := _app_button(settings, lang, "app"):
             rows.append(row)
         await bot.send_message(
@@ -446,9 +457,31 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 await tickets.dispute(actor, ident)
             elif action in {"c:y", "c:n"}:
                 await tickets.respond_post_claim(actor, ident, action == "c:y")
+            elif action == "b:i":
+                ticket = await tickets.get_ticket(ident)
+                if not ticket or ticket.owner_tg_id != actor.tg_id or ticket.kind != "found" or ticket.shelf:
+                    raise ValueError("No current drop-off")
+                text = tr(lang, "desk_guide").format(ticket=ident.hex[:8])
+                if desk := services.community.desk_text(lang):
+                    text += "\n" + desk
+                await bot.send_message(actor.tg_id, text)
+                return
+            elif action in {"b:y", "b:n", "b:a", "b:d"}:
+                await tickets.answer_desk_claim(actor, ident, action in {"b:y", "b:n"}, action in {"b:y", "b:a"})
+            elif action in {"c:h", "c:r"}:
+                text = tr(lang, "handover_question" if action == "c:h" else "return_question")
+                markup = keyboard([button(tr(lang, "return_yes"), "c:H" if action == "c:h" else "c:R", ident)])
+            elif action in {"c:H", "c:R", "c:x"}:
+                task = {"c:H": "handed", "c:R": "received", "c:x": "dispute"}[action]
+                await tickets.finish_post_claim(actor, ident, task)
+                if action == "c:H":
+                    text = tr(lang, "waiting")
             elif action == "m:c":
-                await tickets.claim_match(actor, ident)
-                text = tr(lang, "claim_sent")
+                state = await tickets.claim_match(actor, ident)
+                text = tr(lang, {
+                    "desk": "desk_sent", "connected": "direct_connected", "declined": "claim_declined",
+                    "expired": "claim_expired",
+                }.get(state, "claim_sent"))
             elif action in {"m:d", "m:b"}:  # show the decline reasons, or go back; links such as "Open post" stay
                 current = query.message.reply_markup.inline_keyboard if query.message.reply_markup else []
                 links = [row for row in current if all(b.url for b in row)]
