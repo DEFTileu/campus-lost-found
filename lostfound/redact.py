@@ -9,10 +9,16 @@ _CONTACTS = re.compile(
     re.IGNORECASE,
 )
 # "phone"/"телефон" alone is the most common lost item, so it counts only as a label ("телефон: ...").
+_CONTACT_LABEL = (
+    r"\b(?:contact(?: me)?|call me|whatsapp|связь|контакты?|звоните|номер телефона|байланыс|телефон нөмірі)\b"
+    r"|\b(?:phone|телефон)\s*[:=]"
+)
+_NAME_CUE = r"\b(?:my name is|name|меня зовут|имя|фио|менің атым|аты-жөні)\b"
+# The rest of the text goes to the model too, so a cue never takes the item story with it:
+# a contact label runs to the end of its clause, a name is at most three words.
 _IDENTIFYING_TEXT = re.compile(
-    r"(?:\b(?:contact(?: me)?|call me|whatsapp|my name is|name"
-    r"|связь|контакты?|звоните|номер телефона|меня зовут|имя|фио"
-    r"|байланыс|телефон нөмірі|менің атым|аты-жөні)\b|\b(?:phone|телефон)\s*[:=])\s*[:=]?[^.!?\n]*",
+    rf"(?:{_CONTACT_LABEL})\s*[:=]?[^.,;!?\n]*"
+    rf"|(?:{_NAME_CUE})\s*[:=]?(?:\s*[^\s.,;!?\n]+){{1,3}}",
     re.IGNORECASE,
 )
 
