@@ -207,6 +207,9 @@ async def _set_webhook(settings: Settings) -> int:
     return 0
 
 
+_COMMANDS = ("start", "my", "help", "terms", "privacy")
+
+
 async def _link_bot_and_channel(client: httpx.AsyncClient, settings: Settings) -> None:
     token, channel = settings.telegram_bot_token, settings.telegram_channel_id
     community = load_community(settings.community_file)
@@ -219,6 +222,13 @@ async def _link_bot_and_channel(client: httpx.AsyncClient, settings: Settings) -
         if lang == community.default_language:
             await _telegram(client, token, "setMyDescription", description=description)
     print("Описание бота обновлено.")
+    # The command list Telegram suggests after "/"; without it the commands work but nobody sees them.
+    for lang in community.languages:
+        menu = [{"command": name, "description": tr(lang, f"command_{name}")} for name in _COMMANDS]
+        await _telegram(client, token, "setMyCommands", commands=menu, language_code=lang)
+        if lang == community.default_language:
+            await _telegram(client, token, "setMyCommands", commands=menu)
+    print("Команды бота добавлены в меню.")
     if not channel:
         return
     # One pinned post leads channel readers to the bot; skip it if anything is already pinned.

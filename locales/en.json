@@ -87,7 +87,12 @@
       "October",
       "November",
       "December"
-    ]
+    ],
+    "command_start": "Start",
+    "command_my": "My posts and matches",
+    "command_help": "How to use the bot",
+    "command_terms": "Terms of use",
+    "command_privacy": "Privacy policy"
   },
   "intake": {
     "slow": "I'm thinking slowly right now. Please try again in a minute.",
