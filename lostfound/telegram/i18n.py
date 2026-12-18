@@ -17,10 +17,13 @@ _TEXT = {
     ),
     "help": (
         ("Напишите, что потеряли или нашли, и пришлите фото, если оно есть. /my покажет ваши тикеты.\n\n"
+         "Не присылайте личные данные: телефон, ИИН, адрес, фото документов и лиц.\n\n"
          "Пользуясь ботом, вы принимаете правила использования (/terms) и политику конфиденциальности (/privacy)."),
         ("Нені жоғалтқаныңызды не тапқаныңызды жазыңыз. Фото болса, жіберіңіз. /my өтінімдеріңізді көрсетеді.\n\n"
+         "Жеке деректерді жібермеңіз: телефон, ЖСН, мекенжай, құжаттар мен адамдардың фотосы.\n\n"
          "Ботты пайдалана отырып, сіз пайдалану ережелерін (/terms) және құпиялылық саясатын (/privacy) қабылдайсыз."),
         ("Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets.\n\n"
+         "Don't send personal data: phone numbers, ID numbers, addresses, photos of documents or faces.\n\n"
          "By using the bot you accept the terms of use (/terms) and the privacy policy (/privacy)."),
     ),
     "terms": (

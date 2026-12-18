@@ -194,6 +194,7 @@ async def test_help_and_my_use_localized_copy_and_web_app(services):
     await feed(dispatcher, bot, message=message(text="/help"))
     assert "what you lost or found" in bot.send_message.await_args.args[1]
     assert "you accept the terms of use (/terms) and the privacy policy (/privacy)" in bot.send_message.await_args.args[1]
+    assert "Don't send personal data" in bot.send_message.await_args.args[1]
     await feed(dispatcher, bot, 2, message=message(text="/my"))
     markup = bot.send_message.await_args.kwargs["reply_markup"]
     assert markup.inline_keyboard[0][0].web_app.url == "https://demo.test/app/"
