@@ -3,7 +3,7 @@ from uuid import UUID
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-_VERSIONED = {"d:s", "d:f", "p:0", "p:1"}
+_VERSIONED = {"d:s", "d:f"}
 # m:d shows the decline reasons: m:w another item, m:g already returned, m:k left at the desk, m:b back.
 # f:y the photo shows no personal data, f:n send without the photo.
 _UNVERSIONED = {"c:y", "c:n", "f:y", "f:n", "m:n", "m:c", "m:a", "m:d", "m:w", "m:g", "m:k", "m:b", "t:r", "t:R", "t:y", "t:n", "t:x"}

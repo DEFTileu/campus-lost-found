@@ -265,7 +265,6 @@ class _Intake:
         except ValueError:
             return IntakeReply(kind="error", text=message(draft.original_lang, "form_invalid"))
         draft.fields = fields
-        draft.publish_to_channel = form.get("publish_to_channel", draft.publish_to_channel)
         state.update(
             draft=draft.model_dump(mode="json"), text=(form.get("text") or "").strip(),
             form_fields=fields.model_dump(mode="json", exclude_unset=True),

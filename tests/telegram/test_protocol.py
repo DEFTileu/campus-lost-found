@@ -3,7 +3,7 @@ from uuid import uuid4
 import pytest
 
 
-@pytest.mark.parametrize('action', ['d:s', 'd:f', 'p:0', 'p:1', 'm:c', 'm:a', 'm:d',
+@pytest.mark.parametrize('action', ['d:s', 'd:f', 'm:c', 'm:a', 'm:d',
                                     't:r', 't:R', 't:y', 't:n', 't:x'])
 def test_callback_round_trip(action):
     from lostfound.telegram.buttons import callback_data, parse_callback
