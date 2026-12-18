@@ -19,6 +19,7 @@ from ..domain import (
     PublicCard,
     Ticket,
 )
+from ..locales import texts
 from ..services import Services
 from . import admin
 from .auth import verify_init_data
@@ -100,6 +101,12 @@ class StillLooking(BaseModel):
 
 class ClaimResponse(BaseModel):
     accept: bool
+
+
+@router.get("/texts")
+async def app_texts(services: ServicesDep) -> dict:
+    """Mini App texts in the community languages, default first. Public: the app shows them before sign-in."""
+    return {lang: texts(lang, "webapp") for lang in services.community.languages}
 
 
 @router.get("/me")

@@ -84,7 +84,7 @@ def test_app_serves_both_routers_and_static_files(components, caplog):
         page = client.get("/app/")
         assert page.status_code == 200
         assert "telegram-web-app.js" in page.text
-        for asset in ("app.js", "styles.css", "strings.js"):
+        for asset in ("app.js", "styles.css"):
             assert client.get(f"/app/{asset}").status_code == 200
         assert client.get("/api/example").json() == {"example": True}
         assert client.post("/telegram/webhook").json() == {"update": True}

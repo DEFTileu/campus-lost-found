@@ -16,6 +16,7 @@ from .config import Settings, load_community
 from .core.db import make_pool, migrate
 from .llm import openai_base
 from .telegram.buttons import channel_url
+from .telegram.i18n import tr
 
 
 def _https_base(settings: Settings) -> str:
@@ -206,29 +207,16 @@ async def _set_webhook(settings: Settings) -> int:
     return 0
 
 
-# Shown on the bot's empty chat ("What can this bot do?"). {channel} is the channel link line.
-_DESCRIPTIONS = {
-    "ru": "Бюро находок кампуса SDU. Напишите, что потеряли или нашли, и бот сам найдёт совпадения.{channel}",
-    "kk": "SDU кампусының табылған заттар бюросы. Нені жоғалтқаныңызды не тапқаныңызды жазыңыз, бот "
-          "сәйкестіктерді өзі табады.{channel}",
-    "en": "SDU campus lost and found. Tell the bot what you lost or found and it will look for matches.{channel}",
-}
-_CHANNEL_LINE = {"ru": "\n\nВсе объявления: {url}", "kk": "\n\nБарлық хабарландыру: {url}", "en": "\n\nAll posts: {url}"}
-_WELCOME = (
-    "Бюро находок SDU. Потеряли или нашли вещь? Напишите боту, он сам найдёт совпадения.\n\n"
-    "SDU табылған заттар бюросы. Зат жоғалттыңыз ба, әлде таптыңыз ба? Ботқа жазыңыз, "
-    "сәйкестіктерді өзі табады.\n\n"
-    "SDU lost and found. Lost or found something? Message the bot and it will look for matches."
-)
-
-
 async def _link_bot_and_channel(client: httpx.AsyncClient, settings: Settings) -> None:
     token, channel = settings.telegram_bot_token, settings.telegram_channel_id
-    for lang, text in _DESCRIPTIONS.items():
-        url = channel_url(channel)
-        description = text.format(channel=_CHANNEL_LINE[lang].format(url=url) if url else "")
+    community = load_community(settings.community_file)
+    url = channel_url(channel)
+    # Shown on the bot's empty chat ("What can this bot do?"); the default language also covers everyone else.
+    for lang in community.languages:
+        line = tr(lang, "channel_line").format(url=url) if url else ""
+        description = tr(lang, "description").format(name=community.name, channel=line)
         await _telegram(client, token, "setMyDescription", description=description, language_code=lang)
-        if lang == "ru":
+        if lang == community.default_language:
             await _telegram(client, token, "setMyDescription", description=description)
     print("Описание бота обновлено.")
     if not channel:
@@ -237,9 +225,10 @@ async def _link_bot_and_channel(client: httpx.AsyncClient, settings: Settings) -
     if "pinned_message" in await _telegram(client, token, "getChat", chat_id=channel):
         return
     bot = f"https://t.me/{(await _telegram(client, token, 'getMe'))['username']}"
-    post = await _telegram(client, token, "sendMessage", chat_id=channel, text=_WELCOME, reply_markup={
+    welcome = "\n\n".join(tr(lang, "welcome").format(name=community.name) for lang in community.languages)
+    post = await _telegram(client, token, "sendMessage", chat_id=channel, text=welcome, reply_markup={
         "inline_keyboard": [
-            [{"text": "Написать боту · Ботқа жазу · Message the bot", "url": bot}],
+            [{"text": " · ".join(tr(lang, "message_bot") for lang in community.languages), "url": bot}],
             [{"text": "Mini App", "url": f"{bot}?start=app"}],
         ],
     })

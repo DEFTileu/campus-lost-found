@@ -1,10 +1,11 @@
-import { strings } from "./strings.js";
+// Texts live in locales/<language>.json; the server sends the community languages, default first.
+const strings = await fetch("/api/texts").then((response) => response.json());
 
 const telegram = window.Telegram?.WebApp;
 const initData = telegram?.initData || "";
 const languageOf = (code) => code?.toLowerCase().split(/[-_]/)[0];
 let language = languageOf(telegram?.initDataUnsafe?.user?.language_code || navigator.language);
-if (!Object.hasOwn(strings, language)) language = "ru";
+if (!Object.hasOwn(strings, language)) language = Object.keys(strings)[0];
 const t = (key) => strings[language][key];
 const screen = document.querySelector("#screen");
 const feedback = document.querySelector("#feedback");

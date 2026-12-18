@@ -82,7 +82,7 @@ You need Docker with Compose, a Telegram account and a public HTTPS address. A f
 | Key | What it does |
 |---|---|
 | `name`, `timezone` | Shown in messages; dates such as "yesterday" are read in this time zone. |
-| `languages` | Any of `ru`, `kk`, `en`. The first one is the default for replies and channel posts. |
+| `languages` | Language codes, each with a file in `locales/`, such as `[ru, kk, en]`. The first one is the default for replies and channel posts. |
 | `places` | Canonical place names with aliases in any language, such as `library: [библиотека, кітапхана, library, lib]`. The first alias is how posts show the place. |
 | `categories` | Item categories for filters and statistics. |
 | `brand_synonyms` | Brand spellings that mean the same, such as `apple: [iphone, airpods, айфон]`. |
@@ -90,7 +90,17 @@ You need Docker with Compose, a Telegram account and a public HTTPS address. A f
 | `desk` | Where and when your lost and found desk takes items, per language. Leave it out if you have no desk. |
 | `emoji` | Optional Telegram custom emoji for badges. |
 
-The bot's texts exist in Russian, Kazakh and English. Another language needs its own texts in `lostfound/telegram/i18n.py`, `lostfound/intake/messages.py` and `webapp/strings.js`.
+### Add a language
+
+All texts of the bot and the Mini App live in `locales/`, one JSON file per language. Russian, Kazakh and English come with the repository.
+
+1. Copy `locales/en.json` to `locales/<code>.json`, using the two-letter code Telegram reports for that language, such as `uz.json`.
+2. Translate the values. Keep the keys and the `{placeholders}` as they are. A text you leave out is shown in English.
+3. Add the code to `languages` in `community.yaml`, restart the app and run `set-webhook` to update the bot description.
+
+`uv run pytest tests/test_locales.py` checks that your file has every key and placeholder. Pull requests with new languages are welcome.
+
+Before the model reads a message, the bot guesses its language from the letters. That guess knows only Russian, Kazakh and English, so for other languages the bot starts with the person's Telegram language and the model picks the language once it reads the text.
 
 ## Admins
 
@@ -144,6 +154,7 @@ Each message goes through the intake agent. It checks the photo, describes it, e
 | `lostfound/core` | Database, business rules, Mini App API, admin |
 | `lostfound/llm` | Clients for Ollama, Claude and OpenAI-compatible APIs |
 | `webapp` | The Mini App (plain HTML, CSS and JavaScript) |
+| `locales` | All texts, one JSON file per language |
 
 ## Development
 

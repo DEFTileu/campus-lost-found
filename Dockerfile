@@ -11,6 +11,7 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY lostfound/ ./lostfound/
 COPY community.example.yaml ./
 COPY webapp/ ./webapp/
+COPY locales/ ./locales/
 RUN uv sync --locked --no-dev && \
     useradd --uid 10001 --user-group --no-create-home lostfound && \
     install -d -o lostfound -g lostfound /app/photos

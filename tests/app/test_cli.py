@@ -184,6 +184,8 @@ def test_set_webhook_links_bot_and_channel(configured, respx_mock, monkeypatch, 
         return
     buttons = json.loads(sent.calls.last.request.content)["reply_markup"]["inline_keyboard"]
     assert [row[0]["url"] for row in buttons] == ["https://t.me/sdu_bot", "https://t.me/sdu_bot?start=app"]
+    assert buttons[0][0]["text"] == "Написать боту · Ботқа жазу · Message the bot"
+    assert json.loads(sent.calls.last.request.content)["text"].startswith("SDU Lost & Found. Потеряли")
     assert json.loads(pin.calls.last.request.content) == {
         "chat_id": "@sdu_lf", "message_id": 7, "disable_notification": True,
     }
