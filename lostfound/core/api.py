@@ -316,7 +316,7 @@ async def inspect_ticket(ticket_id: UUID, _: AdminDep, services: ServicesDep):
 
 @router.post("/admin/tickets/{ticket_id}")
 async def manage_ticket(ticket_id: UUID, body: DeskCommand, actor: AdminDep, services: ServicesDep):
-    await _call(admin.manage(services.pool, actor, ticket_id, body, services.settings.admin_ids))
+    await _call(admin.manage(services.pool, actor, ticket_id, body))
     return {}
 
 

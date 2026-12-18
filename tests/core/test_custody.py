@@ -30,36 +30,31 @@ async def release(pool, found):
 
 @pytest.mark.parametrize("direct", [True, False])
 @pytest.mark.parametrize("first", [True, False])
-async def test_custody_routes_requests_to_staff_only(tickets, pool, direct, first):
+async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
     found = await posted_find(tickets, finder)
     if first:
         await receive(pool, found)
     if direct:
-        await tickets.claim_post(owner, found.id)
-        respond = tickets.respond_post_claim
+        state = await tickets.claim_post(owner, found.id)
     else:
         lost = await create(tickets, owner)
         match = await insert_pair(pool, lost, found)
-        await tickets.claim_match(owner, match)
-        respond = tickets.respond_claim
+        state = await tickets.claim_match(owner, match)
     if not first:
         await receive(pool, found)
-    requests = [m for m in await messages(pool) if m["template"] == "desk_request"]
-    assert [r["to_tg_id"] for r in requests] == [staff.tg_id]
-    claim = requests[0]["payload"]["claim_id"]
-    with pytest.raises((Conflict, Forbidden)):
-        await respond(finder, claim, True)
-    with pytest.raises(Forbidden):
-        await tickets.answer_desk_claim(owner, claim, direct, True)
-    await tickets.answer_desk_claim(staff, claim, direct, True)
-    assert (await messages(pool))[-1]["template"] == "desk_ready"
+        assert state == "pending"
+        sent = [(m["template"], m["to_tg_id"]) for m in await messages(pool)]
+        assert ("desk_ready", owner.tg_id) in sent and ("desk_stored", finder.tg_id) in sent
+    # At the desk nobody approves: a press returns the desk state, the finder and staff get nothing.
+    before = len(await messages(pool))
+    again = await (tickets.claim_post(owner, found.id) if direct else tickets.claim_match(owner, match))
+    assert again == "desk"
+    assert len(await messages(pool)) == before
+    assert not any(m["to_tg_id"] == staff.tg_id for m in await messages(pool))
     assert not any(m["template"] in ("contacts", "direct_contact") for m in await messages(pool))
-    await release(pool, found)
-    assert (await messages(pool))[-1]["to_tg_id"] == owner.tg_id
-    if direct:
-        await tickets.finish_post_claim(owner, claim, "received")
-    else:
-        await tickets.close_ticket(owner, lost.id, "returned")
+    await admin.manage(pool, staff, found.id, DeskCommand(
+        action="release", previous_shelf="D4", version=1, reason="owner named the marks",
+    ))
     assert (await tickets.get_ticket(found.id)).close_reason == "returned"
 
 
@@ -103,12 +98,12 @@ async def test_one_dialog_per_person_and_find(tickets, pool, order):
     assert len(await tickets.close_ticket(owner, lost.id, "returned")) == 2
 
 
-async def test_staff_reminders_do_not_go_to_finder(tickets, pool):
+async def test_desk_claims_wait_for_nobody(tickets, pool):
     found = await posted_find(tickets, finder)
     await receive(pool, found)
     await tickets.claim_post(owner, found.id)
     await tickets.run_timeouts(datetime.now(UTC) + timedelta(hours=49))
-    assert [m["to_tg_id"] for m in await messages(pool) if m["template"].startswith("desk_request")] == [103, 103]
+    assert [m["template"] for m in await messages(pool)] == ["desk_stored"]
 
 
 async def test_found_reply_reaches_selected_loss_before_worker(tickets, pool):
@@ -142,7 +137,7 @@ async def test_direct_return_timer_and_dispute(tickets, pool, dispute):
     assert (await tickets.get_ticket(found.id)).close_reason == "returned"
 
 
-async def test_desk_refusal_and_withdrawn_buttons(tickets, pool):
+async def test_receipt_withdraws_queued_finder_buttons(tickets, pool):
     found = await posted_find(tickets, finder)
     await tickets.claim_post(owner, found.id)
     await receive(pool, found)
@@ -150,10 +145,5 @@ async def test_desk_refusal_and_withdrawn_buttons(tickets, pool):
         pending = await (await conn.execute(
             "SELECT template FROM outbox_messages WHERE status='pending'",
         )).fetchall()
-    assert {row["template"] for row in pending} == {"desk_stored", "desk_request"}
-    claim = (await messages(pool))[0]["payload"]["claim_id"]
-    await tickets.answer_desk_claim(staff, claim, True, False)
-    assert (await messages(pool))[-1]["template"] == "desk_declined"
-    with pytest.raises(Conflict):
-        await tickets.answer_desk_claim(staff, claim, True, True)
+    assert {row["template"] for row in pending} == {"desk_stored", "desk_ready"}
     assert (await tickets.get_ticket(found.id)).shelf == "D4"
