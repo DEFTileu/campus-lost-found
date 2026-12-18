@@ -86,6 +86,19 @@ CREATE TABLE IF NOT EXISTS matches (
     UNIQUE (lost_id, found_id)
 );
 
+-- A channel reply has a claimant but no lost ticket or matcher verdict.
+CREATE TABLE IF NOT EXISTS post_claims (
+    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    found_id       uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    found_version  int NOT NULL,
+    claimant_id    bigint NOT NULL REFERENCES users(tg_id) ON DELETE CASCADE,
+    state          text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','declined','connected','expired')),
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    reminded_at    timestamptz,
+    UNIQUE (found_id, found_version, claimant_id)
+);
+CREATE INDEX IF NOT EXISTS pending_post_claims ON post_claims(created_at) WHERE state='pending';
+
 CREATE TABLE IF NOT EXISTS alert_quota (
     ticket_id  uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
     day        date NOT NULL,                     -- in community.timezone

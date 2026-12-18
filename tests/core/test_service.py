@@ -347,3 +347,80 @@ async def test_ticket_keeps_the_review_reason(service):
     agent = draft_for(actor, item="umbrella", needs_review=True, review_reason="photo_private")
     assert (await create(service, actor, agent)).review_reason == "photo_private"
     assert (await create(service, actor, draft_for(actor, item="blue umbrella"))).review_reason is None
+
+
+async def posted_find(service, finder):
+    found = await create(service, finder, draft_for(finder, "found", publish_to_channel=True))
+    await service.set_channel_message(found.id, 73)
+    return found
+
+
+async def test_direct_claim_needs_only_found_post_and_finder_consent(service, pool):
+    finder, owner = Actor(tg_id=51, username="finder_example"), Actor(tg_id=52)
+    found = await posted_find(service, finder)
+    await asyncio.gather(*(service.claim_post(owner, found.id) for _ in range(2)))
+    [request] = await messages(pool)
+    assert request["template"] == "direct_request" and request["to_tg_id"] == finder.tg_id
+    assert set(request["payload"]) == {"claim_id", "item", "channel_message_id"}
+    assert request["payload"]["channel_message_id"] == 73
+    assert not (await service.my_tickets(owner)).tickets
+    async with pool.connection() as conn:
+        assert not await (await conn.execute("SELECT 1 FROM drafts WHERE owner_tg_id=52")).fetchone()
+        assert not await (await conn.execute("SELECT 1 FROM matches")).fetchone()
+    claim = request["payload"]["claim_id"]
+    with pytest.raises(Forbidden):
+        await service.respond_post_claim(owner, claim, True)
+    assert await messages(pool) == [request]
+    await asyncio.gather(*(service.respond_post_claim(finder, claim, True) for _ in range(2)))
+    _, to_owner, to_finder = await messages(pool)
+    assert to_owner["to_tg_id"] == owner.tg_id and to_owner["payload"]["username"] == finder.username
+    assert to_finder["to_tg_id"] == finder.tg_id and to_finder["payload"]["tg_id"] == owner.tg_id
+    assert to_owner["template"] == to_finder["template"] == "direct_contact"
+    assert (await service.get_ticket(found.id)).status == "open"
+
+
+async def test_direct_decline_blocks_replay_and_closed_post_blocks_approval(service, pool):
+    finder, owner = Actor(tg_id=53), Actor(tg_id=54)
+    found = await posted_find(service, finder)
+    await service.claim_post(owner, found.id)
+    claim = (await messages(pool))[0]["payload"]["claim_id"]
+    await service.respond_post_claim(finder, claim, False)
+    with pytest.raises(Conflict):
+        await service.respond_post_claim(finder, claim, True)
+    assert await service.claim_post(owner, found.id) == "declined"
+    await service.claim_post(Actor(tg_id=55), found.id)
+    other = (await messages(pool))[-1]["payload"]["claim_id"]
+    await service.close_ticket(finder, found.id, "owner_closed")
+    with pytest.raises(Conflict):
+        await service.respond_post_claim(finder, other, True)
+    assert [m["template"] for m in await messages(pool)] == [
+        "direct_request", "claim_declined", "direct_request",
+    ]
+
+
+async def test_direct_claim_requires_someone_elses_published_find(service, pool):
+    finder, owner = Actor(tg_id=56), Actor(tg_id=57)
+    found = await posted_find(service, finder)
+    private = await create(service, owner, draft_for(owner, "found"))
+    lost = await create(service, finder, draft_for(finder, "lost", item="belt", publish_to_channel=True))
+    await service.set_channel_message(lost.id, 74)
+    with pytest.raises(Forbidden):
+        await service.claim_post(finder, found.id)
+    for actor, ticket in [(finder, private), (owner, lost)]:
+        with pytest.raises(Conflict):
+            await service.claim_post(actor, ticket.id)
+    assert not await messages(pool)
+
+
+async def test_direct_request_reminder_and_expiry(service, pool):
+    finder, owner = Actor(tg_id=58), Actor(tg_id=59)
+    found = await posted_find(service, finder)
+    await service.claim_post(owner, found.id)
+    now = datetime.now(UTC)
+    await service.run_timeouts(now + timedelta(hours=49))
+    await service.run_timeouts(now + timedelta(hours=74))
+    request, reminder, expired = await messages(pool)
+    assert reminder["template"] == "direct_reminder" and reminder["payload"] == request["payload"]
+    assert expired["template"] == "claim_expired" and expired["to_tg_id"] == owner.tg_id
+    with pytest.raises(Conflict):
+        await service.respond_post_claim(finder, request["payload"]["claim_id"], True)

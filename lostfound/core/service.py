@@ -12,7 +12,17 @@ from psycopg_pool import AsyncConnectionPool
 
 from ..config import Community, Settings
 from ..contracts import TicketService
-from ..domain import Actor, CloseReason, Draft, Kind, Match, MyTickets, PublicCard, Ticket
+from ..domain import (
+    Actor,
+    CloseReason,
+    Draft,
+    Kind,
+    Match,
+    MyTickets,
+    PostClaimState,
+    PublicCard,
+    Ticket,
+)
 from ..redact import redact
 from . import outbox
 
@@ -287,6 +297,30 @@ _STUDENT_LANGUAGE = """
         SELECT body->>'original_lang', created_at FROM drafts WHERE owner_tg_id = %(tg_id)s
     ) requests ORDER BY created_at DESC LIMIT 1
 """
+
+
+def _can_claim_post(ticket: Ticket) -> bool:
+    return (
+        ticket.kind == "found" and ticket.status != "closed" and ticket.owner_tg_id is not None
+        and ticket.publish_to_channel and ticket.channel_message_id is not None
+        and ticket.moderation in ("visible", "masked")
+    )
+
+
+async def _posted_find(conn: AsyncConnection, ticket_id: UUID) -> Ticket:
+    row = await (await conn.execute(
+        "SELECT * FROM tickets WHERE id=%s FOR UPDATE", (ticket_id,),
+    )).fetchone()
+    if not row or not _can_claim_post(found := Ticket.model_validate(row)):
+        raise Conflict("This find is no longer published.")
+    return found
+
+
+async def _notify_finder(conn: AsyncConnection, found: Ticket, claim_id: UUID, template: str) -> None:
+    await outbox.send_msg(conn, found.owner_tg_id, template, {
+        "claim_id": claim_id, "item": _public_card(found).item,
+        "channel_message_id": found.channel_message_id,
+    }, f"{template}:{claim_id}")
 
 
 def _message_key(match: dict, to: int, template: str) -> str:
@@ -666,6 +700,62 @@ class _TicketService:
             )).fetchone()
             return Ticket.model_validate(row)
 
+    async def claim_post(self, actor: Actor, ticket_id: UUID) -> PostClaimState:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
+            found = await _posted_find(conn, ticket_id)
+            if actor.tg_id == found.owner_tg_id:
+                raise Forbidden("Cannot claim your own find.")
+            await _upsert_user(conn, actor)
+            key = (found.id, found.version, actor.tg_id)
+            existing = await (await conn.execute(
+                """SELECT state FROM post_claims
+                   WHERE found_id=%s AND found_version=%s AND claimant_id=%s""", key,
+            )).fetchone()
+            if existing:
+                return existing["state"]
+            claim = await (await conn.execute(
+                """INSERT INTO post_claims (found_id, found_version, claimant_id)
+                   VALUES (%s, %s, %s) RETURNING id""", key,
+            )).fetchone()
+            await _notify_finder(conn, found, claim["id"], "direct_request")
+            return "pending"
+
+    async def respond_post_claim(self, actor: Actor, claim_id: UUID, accept: bool) -> None:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _as_actor(conn, actor)
+            await _lock_lifecycle(conn)
+            claim = await (await conn.execute(
+                "SELECT * FROM post_claims WHERE id=%s FOR UPDATE", (claim_id,),
+            )).fetchone()
+            if not claim:
+                raise NotFound("No such request.")
+            found = await _posted_find(conn, claim["found_id"])
+            if found.owner_tg_id != actor.tg_id:
+                raise Forbidden("Only the finder can answer.")
+            state = "connected" if accept else "declined"
+            if claim["state"] == state:
+                return
+            if claim["state"] != "pending" or claim["found_version"] != found.version:
+                raise Conflict("This request is no longer active.")
+            await conn.execute("UPDATE post_claims SET state=%s WHERE id=%s", (state, claim_id))
+            owner = claim["claimant_id"]
+            if not accept:
+                await outbox.send_msg(conn, owner, "claim_declined", {}, f"direct_declined:{claim_id}")
+                return
+            # A channel claim shares Telegram profiles only, never a stored phone number.
+            claimant = await (await conn.execute(
+                "SELECT username FROM users WHERE tg_id=%s", (owner,),
+            )).fetchone()
+            for recipient, peer, username in (
+                (owner, actor.tg_id, actor.username), (actor.tg_id, owner, claimant["username"]),
+            ):
+                profile = {"username": username} if username else {"tg_id": peer}
+                await outbox.send_msg(
+                    conn, recipient, "direct_contact", {"item": _public_card(found).item, **profile},
+                    f"direct_contact:{claim_id}:{recipient}",
+                )
+
     async def claim_match(self, actor: Actor, match_id: UUID) -> None:
         async with self.pool.connection() as conn, conn.transaction():
             await _as_actor(conn, actor)
@@ -835,7 +925,30 @@ class _TicketService:
         for match in expired:
             if match["reminded_at"] is not None and match["accepted_at"] is None:
                 await _match_message(conn, match, match["lost_owner"], "claim_expired")
-        return len(reminded) + len(expired)
+        return len(reminded) + len(expired) + await self._post_claim_timeouts(conn, now)
+
+    async def _post_claim_timeouts(self, conn: AsyncConnection, now: datetime) -> int:
+        due = await (await conn.execute(
+            """SELECT c.*, to_jsonb(t) AS ticket FROM post_claims c JOIN tickets t ON t.id=c.found_id
+               WHERE c.state='pending' AND (
+                   (c.reminded_at IS NULL AND c.created_at <= %s) OR c.reminded_at <= %s)
+               FOR UPDATE OF c""",
+            (now - timedelta(hours=self.limits.claim_reminder_hours),
+             now - timedelta(hours=self.limits.claim_expire_after_reminder_hours)),
+        )).fetchall()
+        for claim in due:
+            found = Ticket.model_validate(claim["ticket"])
+            if (
+                claim["reminded_at"] is None and found.version == claim["found_version"]
+                and _can_claim_post(found)
+            ):
+                await conn.execute("UPDATE post_claims SET reminded_at=%s WHERE id=%s", (now, claim["id"]))
+                await _notify_finder(conn, found, claim["id"], "direct_reminder")
+            else:
+                await conn.execute("UPDATE post_claims SET state='expired' WHERE id=%s", (claim["id"],))
+                await outbox.send_msg(conn, claim["claimant_id"], "claim_expired", {},
+                                      f"direct_expired:{claim['id']}")
+        return len(due)
 
 
 def make_ticket_service(
