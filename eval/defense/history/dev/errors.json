@@ -1,0 +1,2760 @@
+[
+  {
+    "case": "Q002",
+    "group": "Wrong item",
+    "query": "После обеда пропал мой карманный накопитель в резиновой оболочке.",
+    "expected": [
+      "r002"
+    ],
+    "returned": [
+      "r052"
+    ],
+    "reference": "Сыртқы диск · Столовая",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "После обеда пропал мой карманный накопитель в резиновой оболочке.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r052"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r052"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r052"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r052"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q003",
+    "group": "Missing alternative",
+    "query": "I can't remember whether the external SSD had its protective sleeve on.",
+    "expected": [
+      "r001",
+      "r002"
+    ],
+    "returned": [
+      "r001"
+    ],
+    "reference": "External SSD / Сыртқы диск",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I can't remember whether the external SSD had its protective sleeve on.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r001",
+          "r002",
+          "r038",
+          "r044",
+          "r051",
+          "r039"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r001",
+          "r002",
+          "r038",
+          "r044",
+          "r051",
+          "r039"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r001"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r001"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q004",
+    "group": "Wrong item",
+    "query": "Алмадай дөңгелек сары колонкамды көргендер бар ма?",
+    "expected": [
+      "r003"
+    ],
+    "returned": [
+      "r050"
+    ],
+    "reference": "Беспроводная колонка · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Алмадай дөңгелек сары колонкамды көргендер бар ма?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q005",
+    "group": "Missed an available item",
+    "query": "Ищу портативную акустику, она тёмно-синяя и обтянута тканью.",
+    "expected": [
+      "r004"
+    ],
+    "returned": [],
+    "reference": "Portable speaker · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу портативную акустику, она тёмно-синяя и обтянута тканью.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q006",
+    "group": "Missed an available item",
+    "query": "Блютуз колонкам жоғалды, түсін айтсам қателесуім мүмкін.",
+    "expected": [
+      "r003",
+      "r004"
+    ],
+    "returned": [],
+    "reference": "Беспроводная колонка / Portable speaker",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Блютуз колонкам жоғалды, түсін айтсам қателесуім мүмкін.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q007",
+    "group": "Missed an available item",
+    "query": "I misplaced the white pen I draw on my tablet with.",
+    "expected": [
+      "r005"
+    ],
+    "returned": [],
+    "reference": "Сурет салатын қалам · Учебный корпус",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I misplaced the white pen I draw on my tablet with.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q008",
+    "group": "Missed an available item",
+    "query": "Планшетімнің қара электрондық қаламын жоғалтып алдым.",
+    "expected": [
+      "r006"
+    ],
+    "returned": [],
+    "reference": "Стилус для планшета · Медиалаборатория",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Планшетімнің қара электрондық қаламын жоғалтып алдым.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q009",
+    "group": "Wrong item",
+    "query": "Has anyone turned in a digital pen for a tablet?",
+    "expected": [
+      "r005",
+      "r006"
+    ],
+    "returned": [
+      "r051"
+    ],
+    "reference": "Сурет салатын қалам / Стилус для планшета",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Has anyone turned in a digital pen for a tablet?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r051",
+          "r024"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r051",
+          "r024"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r051"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r051"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q011",
+    "group": "Missed an available item",
+    "query": "Серый коротыш для зарядки телефона, тайп-си с обоих концов.",
+    "expected": [
+      "r008"
+    ],
+    "returned": [],
+    "reference": "Type C кабелі · Главный вход",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Серый коротыш для зарядки телефона, тайп-си с обоих концов.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q012",
+    "group": "Missing alternative",
+    "query": "Зарядтайтын USB-C сымымды іздеп жүрмін.",
+    "expected": [
+      "r007",
+      "r008"
+    ],
+    "returned": [
+      "r008"
+    ],
+    "reference": "Зарядный провод / Type C кабелі",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Зарядтайтын USB-C сымымды іздеп жүрмін.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r008",
+          "r007"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r008",
+          "r007"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r008"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r008"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q013",
+    "group": "Missed an available item",
+    "query": "На защите пользовался чёрной указкой с тремя кнопками, потом оставил её.",
+    "expected": [
+      "r009"
+    ],
+    "returned": [],
+    "reference": "Wireless presenter · Студенческий центр",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "На защите пользовался чёрной указкой с тремя кнопками, потом оставил её.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q014",
+    "group": "Missed an available item",
+    "query": "I need the white two-button device for advancing presentation slides.",
+    "expected": [
+      "r010"
+    ],
+    "returned": [],
+    "reference": "Слайд ауыстырғыш · Учебный корпус",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I need the white two-button device for advancing presentation slides.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q015",
+    "group": "Missing alternative",
+    "query": "Слайдтарды алмасатын шағын пульт кімде?",
+    "expected": [
+      "r009",
+      "r010"
+    ],
+    "returned": [
+      "r010"
+    ],
+    "reference": "Wireless presenter / Слайд ауыстырғыш",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Слайдтарды алмасатын шағын пульт кімде?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r010",
+          "r013",
+          "r040"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r010",
+          "r013",
+          "r040"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r010"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r010"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q017",
+    "group": "Missed an available item",
+    "query": "Потерял электронную книжку в коричневом переплёте с кнопкой домой.",
+    "expected": [
+      "r012"
+    ],
+    "returned": [],
+    "reference": "E-reader · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Потерял электронную книжку в коричневом переплёте с кнопкой домой.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q018",
+    "group": "Missing alternative",
+    "query": "Looking for a device for reading ebooks with an e-ink screen.",
+    "expected": [
+      "r011",
+      "r012"
+    ],
+    "returned": [
+      "r012"
+    ],
+    "reference": "Электронная читалка / E-reader",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Looking for a device for reading ebooks with an e-ink screen.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r012",
+          "r051"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r012",
+          "r051"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r012"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r012"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q021",
+    "group": "Missing alternative",
+    "query": "Tiny spare key for my padlock, can't recall which colour I took.",
+    "expected": [
+      "r013",
+      "r014"
+    ],
+    "returned": [
+      "r014"
+    ],
+    "reference": "Кішкентай аспалы құлыптың кілті / Padlock key",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Tiny spare key for my padlock, can't recall which colour I took.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r014",
+          "r051",
+          "r017",
+          "r015",
+          "r013"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r014",
+          "r051",
+          "r017",
+          "r015",
+          "r013"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r014"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r014"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q023",
+    "group": "Wrong item",
+    "query": "Үйімнің есігін ашатын қызыл жарты дөңгелек электронды кілт табылды ма?",
+    "expected": [
+      "r016"
+    ],
+    "returned": [
+      "r050"
+    ],
+    "reference": "Door entry fob · Учебный корпус",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Үйімнің есігін ашатын қызыл жарты дөңгелек электронды кілт табылды ма?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q024",
+    "group": "Missing alternative",
+    "query": "Ищу ключ-таблетку от домофона.",
+    "expected": [
+      "r015",
+      "r016"
+    ],
+    "returned": [
+      "r015"
+    ],
+    "reference": "Подъездный ключ-таблетка / Door entry fob",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу ключ-таблетку от домофона.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r015",
+          "r014",
+          "r017",
+          "r051",
+          "r013"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r015",
+          "r014",
+          "r017",
+          "r051",
+          "r013"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r015"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r015"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q029",
+    "group": "Missed an available item",
+    "query": "Ищу белый тубус из пластика с плечевым ремнём.",
+    "expected": [
+      "r020"
+    ],
+    "returned": [],
+    "reference": "Drawing tube · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу белый тубус из пластика с плечевым ремнём.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q030",
+    "group": "Missed an available item",
+    "query": "Сызба таситын тубусымды ұмыттым.",
+    "expected": [
+      "r019",
+      "r020"
+    ],
+    "returned": [],
+    "reference": "Рулон с чертежом / Drawing tube",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Сызба таситын тубусымды ұмыттым.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q031",
+    "group": "Wrong item",
+    "query": "I left my dark green quilted sleeveless jacket with snap buttons.",
+    "expected": [
+      "r021"
+    ],
+    "returned": [
+      "r022"
+    ],
+    "reference": "Жилет · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I left my dark green quilted sleeveless jacket with snap buttons.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r039",
+          "r022"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r039",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r022"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r022"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q032",
+    "group": "Wrong item",
+    "query": "Сарғылт түсті жеңсіз кеудешемді іздеймін, сыдырмасы бар.",
+    "expected": [
+      "r022"
+    ],
+    "returned": [
+      "r034"
+    ],
+    "reference": "Sleeveless vest · Студенческий центр",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Сарғылт түсті жеңсіз кеудешемді іздеймін, сыдырмасы бар.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r010",
+          "r047",
+          "r034",
+          "r013",
+          "r050"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r010",
+          "r047",
+          "r034",
+          "r013",
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r034"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r034"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q033",
+    "group": "Missed an available item",
+    "query": "Не могу найти стёганую жилетку.",
+    "expected": [
+      "r021",
+      "r022"
+    ],
+    "returned": [],
+    "reference": "Жилет / Sleeveless vest",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Не могу найти стёганую жилетку.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q034",
+    "group": "Missed an available item",
+    "query": "Фиолетовая зимняя шапочка с помпоном куда-то делась.",
+    "expected": [
+      "r023"
+    ],
+    "returned": [],
+    "reference": "Күлгін бөрік · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Фиолетовая зимняя шапочка с помпоном куда-то делась.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q035",
+    "group": "Missed an available item",
+    "query": "Қайырылған жиегі бар қара тоқылған қысқы бас киімімді таптыңыздар ма?",
+    "expected": [
+      "r024"
+    ],
+    "returned": [],
+    "reference": "Knitted beanie · Главный вход",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Қайырылған жиегі бар қара тоқылған қысқы бас киімімді таптыңыздар ма?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q036",
+    "group": "Missing alternative",
+    "query": "Left my knitted winter hat after class.",
+    "expected": [
+      "r023",
+      "r024"
+    ],
+    "returned": [
+      "r024"
+    ],
+    "reference": "Күлгін бөрік / Knitted beanie",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Left my knitted winter hat after class.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r024"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r024"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r024"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r024"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q037",
+    "group": "Wrong item",
+    "query": "Маған ақ нүктелері бар көк жібек орамал керек, жоғалтып алдым.",
+    "expected": [
+      "r025"
+    ],
+    "returned": [
+      "r010"
+    ],
+    "reference": "Silk neckerchief · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Маған ақ нүктелері бар көк жібек орамал керек, жоғалтып алдым.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r010"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r010"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r010"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r010"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q038",
+    "group": "Missed an available item",
+    "query": "Потеряла розовую шёлковую косынку в цветочек.",
+    "expected": [
+      "r026"
+    ],
+    "returned": [],
+    "reference": "Мойын орамал · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Потеряла розовую шёлковую косынку в цветочек.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q039",
+    "group": "Wrong item",
+    "query": "Кто-нибудь находил маленький квадратный шёлковый шейный платок?",
+    "expected": [
+      "r025",
+      "r026"
+    ],
+    "returned": [
+      "r041"
+    ],
+    "reference": "Silk neckerchief / Мойын орамал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кто-нибудь находил маленький квадратный шёлковый шейный платок?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r041"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r041"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r041"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r041"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q040",
+    "group": "Wrong item",
+    "query": "My olive messenger satchel had a brass buckle. Has it turned up?",
+    "expected": [
+      "r027"
+    ],
+    "returned": [
+      "r028"
+    ],
+    "reference": "Сумка через плечо · Столовая",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "My olive messenger satchel had a brass buckle. Has it turned up?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r028",
+          "r024"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r028",
+          "r024"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r028"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r028"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q042",
+    "group": "Missing alternative",
+    "query": "Сумку-почтальонку оставил в кампусе, цвет чехла не помню.",
+    "expected": [
+      "r027",
+      "r028"
+    ],
+    "returned": [
+      "r027"
+    ],
+    "reference": "Сумка через плечо / Messenger bag",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Сумку-почтальонку оставил в кампусе, цвет чехла не помню.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r027",
+          "r028",
+          "r031"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r027",
+          "r028",
+          "r031"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r027"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r027"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q045",
+    "group": "Wrong item",
+    "query": "Қаламдарым салынған пеналды жоғалттым.",
+    "expected": [
+      "r029",
+      "r030"
+    ],
+    "returned": [
+      "r026"
+    ],
+    "reference": "Қара қарындашсауыт / Pencil pouch",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Қаламдарым салынған пеналды жоғалттым.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r026",
+          "r043"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r026",
+          "r043"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r026"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r026"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q047",
+    "group": "Wrong item",
+    "query": "Black sack for my PE kit with a white number on the front.",
+    "expected": [
+      "r032"
+    ],
+    "returned": [
+      "r031"
+    ],
+    "reference": "Мешок для формы · Столовая",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Black sack for my PE kit with a white number on the front.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r031"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r031"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r031"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r031"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q048",
+    "group": "Missing alternative",
+    "query": "Я оставил мешок на шнурках со спортивной формой.",
+    "expected": [
+      "r031",
+      "r032"
+    ],
+    "returned": [
+      "r032"
+    ],
+    "reference": "Drawstring gym sack / Мешок для формы",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Я оставил мешок на шнурках со спортивной формой.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r032"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r032"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r032"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r032"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q049",
+    "group": "Wrong item",
+    "query": "My steel wrist bracelet with three rectangular links went missing.",
+    "expected": [
+      "r033"
+    ],
+    "returned": [
+      "r009",
+      "r001",
+      "r004"
+    ],
+    "reference": "Браслет · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "My steel wrist bracelet with three rectangular links went missing.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r009",
+          "r001",
+          "r004"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r009",
+          "r001",
+          "r004"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r009",
+          "r001",
+          "r004"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r009",
+          "r001",
+          "r004"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q050",
+    "group": "Wrong item",
+    "query": "Тонкий кожаный браслет красного цвета, с металлической кнопкой.",
+    "expected": [
+      "r034"
+    ],
+    "returned": [
+      "r033"
+    ],
+    "reference": "Білезік · Студенческий центр",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Тонкий кожаный браслет красного цвета, с металлической кнопкой.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r033"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r033"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r033"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r033"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q051",
+    "group": "Missed an available item",
+    "query": "Білезігімді жоғалттым, қайсысын тағып шыққаным есімде жоқ.",
+    "expected": [
+      "r033",
+      "r034"
+    ],
+    "returned": [],
+    "reference": "Браслет / Білезік",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Білезігімді жоғалттым, қайсысын тағып шыққаным есімде жоқ.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q053",
+    "group": "Wrong item",
+    "query": "Soft leather sleeve for eyeglasses, mine was brown.",
+    "expected": [
+      "r036"
+    ],
+    "returned": [
+      "r044"
+    ],
+    "reference": "Көзілдірік футляры · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Soft leather sleeve for eyeglasses, mine was brown.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r044"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r044"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r044"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q054",
+    "group": "Missing alternative",
+    "query": "Көзілдірігім өзімде, тек қабын жоғалттым.",
+    "expected": [
+      "r035",
+      "r036"
+    ],
+    "returned": [
+      "r035"
+    ],
+    "reference": "Eyeglass case / Көзілдірік футляры",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Көзілдірігім өзімде, тек қабын жоғалттым.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r036",
+          "r035",
+          "r030",
+          "r052",
+          "r002",
+          "r008"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r036",
+          "r035",
+          "r030",
+          "r052",
+          "r002",
+          "r008"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r035"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r035"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q057",
+    "group": "Missing alternative",
+    "query": "My small holder for bank cards is missing.",
+    "expected": [
+      "r037",
+      "r038"
+    ],
+    "returned": [
+      "r037"
+    ],
+    "reference": "Картхолдер / Card wallet",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "My small holder for bank cards is missing.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r038",
+          "r037",
+          "r019",
+          "r030"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r038",
+          "r037",
+          "r019",
+          "r030"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r037"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r037"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q058",
+    "group": "Missed an available item",
+    "query": "У меня пропал полевой справочник птиц с цаплей на зелёной обложке.",
+    "expected": [
+      "r039"
+    ],
+    "returned": [],
+    "reference": "Field guide to birds · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "У меня пропал полевой справочник птиц с цаплей на зелёной обложке.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q059",
+    "group": "Wrong item",
+    "query": "Any sign of a brown bird identification guide with an eagle on the cover?",
+    "expected": [
+      "r040"
+    ],
+    "returned": [
+      "r012"
+    ],
+    "reference": "Құстар анықтамалығы · Столовая",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Any sign of a brown bird identification guide with an eagle on the cover?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r012"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r012"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r012"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r012"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q060",
+    "group": "Wrong item",
+    "query": "Құстарды анықтауға арналған кітабымды іздеп жүрмін.",
+    "expected": [
+      "r039",
+      "r040"
+    ],
+    "returned": [
+      "r005"
+    ],
+    "reference": "Field guide to birds / Құстар анықтамалығы",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Құстарды анықтауға арналған кітабымды іздеп жүрмін.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r005"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r005"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r005"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r005"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q062",
+    "group": "Wrong item",
+    "query": "Альбом для набросков с красной обложкой, внутри серая бумага.",
+    "expected": [
+      "r042"
+    ],
+    "returned": [
+      "r018"
+    ],
+    "reference": "Sketch pad · Учебный корпус",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Альбом для набросков с красной обложкой, внутри серая бумага.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r018"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r018"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r018"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r018"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q063",
+    "group": "Missing alternative",
+    "query": "Forgot my sketchbook with blank drawing pages.",
+    "expected": [
+      "r041",
+      "r042"
+    ],
+    "returned": [
+      "r042"
+    ],
+    "reference": "Скетчбук / Sketch pad",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Forgot my sketchbook with blank drawing pages.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r042",
+          "r020"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r042",
+          "r020"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r042"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r042"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q066",
+    "group": "Missing alternative",
+    "query": "Силикон қабы бар шыны су бөтелкемді біреу тапты ма?",
+    "expected": [
+      "r043",
+      "r044"
+    ],
+    "returned": [
+      "r044"
+    ],
+    "reference": "Шыны бөтелке / Glass water bottle",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Силикон қабы бар шыны су бөтелкемді біреу тапты ма?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r043",
+          "r044",
+          "r035",
+          "r034",
+          "r010",
+          "r047",
+          "r002",
+          "r030",
+          "r052"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r043",
+          "r044",
+          "r035",
+          "r034",
+          "r010",
+          "r047"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r044"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q067",
+    "group": "Wrong item",
+    "query": "My purple collapsible cup folds flat like an accordion.",
+    "expected": [
+      "r045"
+    ],
+    "returned": [
+      "r030"
+    ],
+    "reference": "Складной стакан · Главный вход",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "My purple collapsible cup folds flat like an accordion.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r030"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r030"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r030"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r030"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q068",
+    "group": "Missed an available item",
+    "query": "Жиналмалы жасыл силикон стақаным қалды.",
+    "expected": [
+      "r046"
+    ],
+    "returned": [],
+    "reference": "Collapsible cup · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Жиналмалы жасыл силикон стақаным қалды.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q069",
+    "group": "Missing alternative",
+    "query": "Кто видел мой складной стакан, который помещается в карман?",
+    "expected": [
+      "r045",
+      "r046"
+    ],
+    "returned": [
+      "r045"
+    ],
+    "reference": "Складной стакан / Collapsible cup",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кто видел мой складной стакан, который помещается в карман?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r045"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r045"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r045"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r045"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q070",
+    "group": "Missed an available item",
+    "query": "Потерял ракетку для настольного тенниса, красная резина и светлая деревянная ручка.",
+    "expected": [
+      "r047"
+    ],
+    "returned": [],
+    "reference": "Үстел теннисі ракеткасы · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Потерял ракетку для настольного тенниса, красная резина и светлая деревянная ручка.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q071",
+    "group": "Missed an available item",
+    "query": "Үстел теннисіне арналған қара қалақшамның сабы тығыннан жасалған.",
+    "expected": [
+      "r048"
+    ],
+    "returned": [],
+    "reference": "Ping-pong bat · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Үстел теннисіне арналған қара қалақшамның сабы тығыннан жасалған.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q072",
+    "group": "Missing alternative",
+    "query": "Did anyone hand in a table-tennis paddle?",
+    "expected": [
+      "r047",
+      "r048"
+    ],
+    "returned": [
+      "r048"
+    ],
+    "reference": "Үстел теннисі ракеткасы / Ping-pong bat",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Did anyone hand in a table-tennis paddle?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r048"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r048"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r048"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r048"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q075",
+    "group": "Missing alternative",
+    "query": "Фотоаппараттың объектив қақпағын іздеймін.",
+    "expected": [
+      "r049",
+      "r050"
+    ],
+    "returned": [
+      "r050"
+    ],
+    "reference": "Camera lens cap / Объектив қақпағы",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Фотоаппараттың объектив қақпағын іздеймін.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q076",
+    "group": "Wrong item",
+    "query": "Гитараға арналған көк серіппелі капоны ұмытып кеттім.",
+    "expected": [
+      "r051"
+    ],
+    "returned": [
+      "r030"
+    ],
+    "reference": "Guitar capo · Учебный корпус",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Гитараға арналған көк серіппелі капоны ұмытып кеттім.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r030"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r030"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r030"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r030"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q077",
+    "group": "Missed an available item",
+    "query": "Missing the black screw-type capo for my guitar.",
+    "expected": [
+      "r052"
+    ],
+    "returned": [],
+    "reference": "Каподастр · Медиалаборатория",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Missing the black screw-type capo for my guitar.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": []
+      },
+      {
+        "action": "inspect_public",
+        "ids": []
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": []
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "Q078",
+    "group": "Missing alternative",
+    "query": "Ищу каподастр для гитары.",
+    "expected": [
+      "r051",
+      "r052"
+    ],
+    "returned": [
+      "r052"
+    ],
+    "reference": "Guitar capo / Каподастр",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу каподастр для гитары.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r052",
+          "r037",
+          "r006",
+          "r035",
+          "r036",
+          "r002",
+          "r030",
+          "r032",
+          "r008",
+          "r011"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r052",
+          "r037",
+          "r006",
+          "r035",
+          "r036",
+          "r002"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r052"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r052"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q079",
+    "group": "False candidate for absent item",
+    "query": "I left my mint-green roller skates in the corridor.",
+    "expected": [],
+    "returned": [
+      "r046"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I left my mint-green roller skates in the corridor.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r046"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r046"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r046"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r046"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q080",
+    "group": "False candidate for absent item",
+    "query": "Күлгін түсті бір дөңгелекті велосипедімді тапқан бар ма?",
+    "expected": [],
+    "returned": [
+      "r050"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Күлгін түсті бір дөңгелекті велосипедімді тапқан бар ма?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q081",
+    "group": "False candidate for absent item",
+    "query": "Пропал латунный камертон для настройки скрипки.",
+    "expected": [],
+    "returned": [
+      "r052"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Пропал латунный камертон для настройки скрипки.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r052",
+          "r037",
+          "r006",
+          "r032",
+          "r011"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r052",
+          "r037",
+          "r006",
+          "r032",
+          "r011"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r052"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r052"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q082",
+    "group": "False candidate for absent item",
+    "query": "Missing a pink passport cover with a map stamped into it, not a holder for bank cards.",
+    "expected": [],
+    "returned": [
+      "r038"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Missing a pink passport cover with a map stamped into it, not a holder for bank cards.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r038"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r038"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r038"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r038"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q083",
+    "group": "False candidate for absent item",
+    "query": "Караоке микрофонымды ұмытыппын. Ол қызыл түсті.",
+    "expected": [],
+    "returned": [
+      "r050"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Караоке микрофонымды ұмытыппын. Ол қызыл түсті.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r050"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q085",
+    "group": "False candidate for absent item",
+    "query": "I misplaced a bag of three orange juggling balls.",
+    "expected": [],
+    "returned": [
+      "r022"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I misplaced a bag of three orange juggling balls.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r028",
+          "r031",
+          "r027",
+          "r022",
+          "r009"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r028",
+          "r031",
+          "r027",
+          "r022",
+          "r009"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r022"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r022"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q090",
+    "group": "False candidate for absent item",
+    "query": "Потерял шлем для верховой езды.",
+    "expected": [],
+    "returned": [
+      "r032"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Потерял шлем для верховой езды.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r052",
+          "r032",
+          "r037",
+          "r006",
+          "r011"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r052",
+          "r032",
+          "r037",
+          "r006",
+          "r011"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r032"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r032"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "Q094",
+    "group": "False candidate for absent item",
+    "query": "Where is my orange mechanical metronome with a swinging arm?",
+    "expected": [],
+    "returned": [
+      "r022"
+    ],
+    "reference": "No matching open found record.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Where is my orange mechanical metronome with a swinging arm?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r022"
+        ]
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r022"
+        ]
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r022"
+        ]
+      }
+    ]
+  }
+]

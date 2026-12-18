@@ -1,0 +1,8229 @@
+[
+  {
+    "case": "H002",
+    "group": "Extra candidate",
+    "query": "Need the backup brick in the soft black bumper. It plugs into a computer.",
+    "expected": [
+      "r002"
+    ],
+    "returned": [
+      "r002",
+      "r032"
+    ],
+    "reference": "Сыртқы диск · Столовая",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Need the backup brick in the soft black bumper. It plugs into a computer.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r009",
+          "r024",
+          "r048",
+          "r035",
+          "r028",
+          "r049",
+          "r006",
+          "r029",
+          "r052",
+          "r032",
+          "r002",
+          "r041"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Столовая",
+        "date": "2026-10-05",
+        "ids": [
+          "r002",
+          "r009",
+          "r035",
+          "r028",
+          "r032",
+          "r029",
+          "r052",
+          "r024",
+          "r048",
+          "r006",
+          "r041"
+        ],
+        "evidence": {
+          "r009": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r024": {
+            "place_overlap": false,
+            "days_after_loss": 13
+          },
+          "r048": {
+            "place_overlap": false,
+            "days_after_loss": 13
+          },
+          "r035": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r028": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r006": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r029": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r052": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r032": {
+            "place_overlap": true,
+            "days_after_loss": 5
+          },
+          "r002": {
+            "place_overlap": true,
+            "days_after_loss": 2
+          },
+          "r041": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r002",
+          "r009",
+          "r035",
+          "r028",
+          "r032",
+          "r029"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r002",
+          "r032"
+        ],
+        "quotes": {
+          "r002": "Қара резеңке қаптамалы, алақандай сыртқы SSD диск.",
+          "r032": "Рюкзак-мешок на шнурке, плотная чёрная ткань с белым номером."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r002",
+          "r032"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H003",
+    "group": "False candidate for absent item",
+    "query": "My external SSD has a bright purple knitted cover and is triangular.",
+    "expected": [],
+    "returned": [
+      "r001"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "My external SSD has a bright purple knitted cover and is triangular.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r001",
+          "r023",
+          "r022",
+          "r044",
+          "r030",
+          "r050",
+          "r045",
+          "r018",
+          "r007",
+          "r033",
+          "r027",
+          "r002"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-02",
+        "ids": [
+          "r001",
+          "r023",
+          "r022",
+          "r027",
+          "r044",
+          "r030",
+          "r050",
+          "r045",
+          "r018",
+          "r007",
+          "r033",
+          "r002"
+        ],
+        "evidence": {
+          "r001": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r023": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 15
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r027": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r002": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r001",
+          "r023",
+          "r022",
+          "r027",
+          "r044",
+          "r030"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r001"
+        ],
+        "quotes": {
+          "r001": "Silver pocket solid-state drive, rectangular aluminium shell."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r001"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H005",
+    "group": "Extra candidate",
+    "query": "My blue fabric music box is a brick shape, not a round one.",
+    "expected": [
+      "r004"
+    ],
+    "returned": [
+      "r004",
+      "r018"
+    ],
+    "reference": "Portable speaker · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "My blue fabric music box is a brick shape, not a round one.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r004",
+          "r051",
+          "r025",
+          "r029",
+          "r019",
+          "r015",
+          "r012",
+          "r011",
+          "r043",
+          "r018",
+          "r030",
+          "r001"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Библиотека",
+        "date": "2026-10-06",
+        "ids": [
+          "r004",
+          "r015",
+          "r011",
+          "r018",
+          "r019",
+          "r012",
+          "r043",
+          "r030"
+        ],
+        "evidence": {
+          "r004": {
+            "place_overlap": true,
+            "days_after_loss": 2
+          },
+          "r019": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r015": {
+            "place_overlap": true,
+            "days_after_loss": 4
+          },
+          "r012": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r011": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r043": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r018": {
+            "place_overlap": true,
+            "days_after_loss": 9
+          },
+          "r030": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r004",
+          "r015",
+          "r011",
+          "r018",
+          "r019",
+          "r012"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r004",
+          "r018"
+        ],
+        "quotes": {
+          "r004": "Navy fabric-covered rectangular Bluetooth speaker.",
+          "r018": "Burgundy ring binder with visible printed sheet music."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A blue, brick-shaped music box, not round."
+      },
+      {
+        "action": "rank",
+        "query": "My blue fabric music box is a brick shape, not a round one. A blue, brick-shaped music box, not round.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r004",
+          "r051",
+          "r025",
+          "r029",
+          "r019",
+          "r015",
+          "r012",
+          "r011",
+          "r043",
+          "r018",
+          "r030",
+          "r001"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Библиотека",
+        "date": "2026-10-06",
+        "ids": [
+          "r004",
+          "r015",
+          "r011",
+          "r018",
+          "r019",
+          "r012",
+          "r043",
+          "r030"
+        ],
+        "evidence": {
+          "r004": {
+            "place_overlap": true,
+            "days_after_loss": 2
+          },
+          "r019": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r015": {
+            "place_overlap": true,
+            "days_after_loss": 4
+          },
+          "r012": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r011": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r043": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r018": {
+            "place_overlap": true,
+            "days_after_loss": 9
+          },
+          "r030": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r004",
+          "r015",
+          "r011",
+          "r018",
+          "r019",
+          "r012"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r004",
+          "r018"
+        ],
+        "quotes": {
+          "r004": "Navy fabric-covered rectangular Bluetooth speaker.",
+          "r018": "Burgundy ring binder with visible printed sheet music."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r004",
+          "r018"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H006",
+    "group": "False candidate for absent item",
+    "query": "Нужна колонка в форме зелёной груши, не жёлтый шар и не синий прямоугольник.",
+    "expected": [],
+    "returned": [
+      "r003",
+      "r029"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Нужна колонка в форме зелёной груши, не жёлтый шар и не синий прямоугольник.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r003",
+          "r029",
+          "r035",
+          "r013",
+          "r004",
+          "r021",
+          "r046",
+          "r051",
+          "r043",
+          "r014",
+          "r019",
+          "r015"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r003",
+          "r029",
+          "r051",
+          "r035",
+          "r013",
+          "r004",
+          "r021",
+          "r046",
+          "r043",
+          "r014",
+          "r019",
+          "r015"
+        ],
+        "evidence": {
+          "r003": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r051": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r003",
+          "r029",
+          "r051",
+          "r035",
+          "r013",
+          "r004"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r003",
+          "r004"
+        ],
+        "quotes": {
+          "r003": "Жёлтый круглый динамик размером с яблоко.",
+          "r004": "Navy fabric-covered rectangular Bluetooth speaker."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A small green-shaped speaker, not yellow sphere or blue rectangle."
+      },
+      {
+        "action": "rank",
+        "query": "Нужна колонка в форме зелёной груши, не жёлтый шар и не синий прямоугольник. A small green-shaped speaker, not yellow sphere or blue rectangle.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r003",
+          "r004",
+          "r035",
+          "r051",
+          "r014",
+          "r013",
+          "r046",
+          "r029",
+          "r021",
+          "r025",
+          "r043",
+          "r039"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r003",
+          "r051",
+          "r004",
+          "r029",
+          "r025",
+          "r035",
+          "r014",
+          "r013",
+          "r046",
+          "r021",
+          "r043",
+          "r039"
+        ],
+        "evidence": {
+          "r003": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r051": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r025": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r039": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r003",
+          "r051",
+          "r004",
+          "r029",
+          "r025",
+          "r035"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r003",
+          "r029"
+        ],
+        "quotes": {
+          "r003": "Жёлтый круглый динамик размером с яблоко.",
+          "r029": "Қара цилиндр пішінді пенал көк сыдырмамен жабылады."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r003",
+          "r029"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H009",
+    "group": "False candidate for absent item",
+    "query": "Ищу красное перо для планшета в форме кисточки, с ворсом на конце.",
+    "expected": [],
+    "returned": [
+      "r031",
+      "r016",
+      "r042"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу красное перо для планшета в форме кисточки, с ворсом на конце.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r016",
+          "r042",
+          "r019",
+          "r047",
+          "r034",
+          "r031",
+          "r030",
+          "r007",
+          "r001",
+          "r018",
+          "r045",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-04",
+        "ids": [
+          "r031",
+          "r016",
+          "r042",
+          "r019",
+          "r047",
+          "r034",
+          "r007",
+          "r030",
+          "r018",
+          "r045",
+          "r022"
+        ],
+        "evidence": {
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r047": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r031",
+          "r016",
+          "r042",
+          "r019",
+          "r047",
+          "r034"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r031",
+          "r016",
+          "r042"
+        ],
+        "quotes": {
+          "r031": "Red mesh bag with a white drawstring, no logo.",
+          "r016": "Red semicircular plastic fob with a metal contact in the middle.",
+          "r042": "A spiral landscape sketch pad with a red cover and grey drawing paper."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A red pencil with bristle end, for tablet, shape like a brush."
+      },
+      {
+        "action": "rank",
+        "query": "Ищу красное перо для планшета в форме кисточки, с ворсом на конце. A red pencil with bristle end, for tablet, shape like a brush.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r016",
+          "r042",
+          "r047",
+          "r019",
+          "r034",
+          "r031",
+          "r030",
+          "r018",
+          "r022",
+          "r001",
+          "r044",
+          "r007"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-04",
+        "ids": [
+          "r031",
+          "r016",
+          "r042",
+          "r047",
+          "r019",
+          "r034",
+          "r030",
+          "r007",
+          "r018",
+          "r022",
+          "r044"
+        ],
+        "evidence": {
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r047": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r031",
+          "r016",
+          "r042",
+          "r047",
+          "r019",
+          "r034"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r031",
+          "r016",
+          "r042"
+        ],
+        "quotes": {
+          "r031": "Red mesh bag with a white drawstring, no logo.",
+          "r016": "Red semicircular plastic fob with a metal contact in the middle.",
+          "r042": "A spiral landscape sketch pad with a red cover and grey drawing paper."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r031",
+          "r016",
+          "r042"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H012",
+    "group": "False candidate for absent item",
+    "query": "У меня старый micro-USB, плоский чёрный. Ни одного штекера USB-C.",
+    "expected": [],
+    "returned": [
+      "r009",
+      "r029",
+      "r006"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "У меня старый micro-USB, плоский чёрный. Ни одного штекера USB-C.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r006",
+          "r009",
+          "r028",
+          "r024",
+          "r052",
+          "r049",
+          "r037",
+          "r041",
+          "r029",
+          "r048",
+          "r035",
+          "r032"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-05",
+        "ids": [
+          "r009",
+          "r028",
+          "r052",
+          "r029",
+          "r035",
+          "r006",
+          "r024",
+          "r037",
+          "r041",
+          "r048",
+          "r032"
+        ],
+        "evidence": {
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r052": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r037": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r048": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r009",
+          "r028",
+          "r052",
+          "r029",
+          "r035",
+          "r006"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r009",
+          "r029",
+          "r006"
+        ],
+        "quotes": {
+          "r009": "Black slide clicker with three round buttons and a laser dot.",
+          "r029": "Қара цилиндр пішінді пенал көк сыдырмамен жабылады.",
+          "r006": "Чёрный цифровой карандаш с круглым серебристым торцом."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A black slide clicker with three round buttons and a laser dot, a black cylindrical pen with a blue cover, and a black digital stylus with a silver rounded end."
+      },
+      {
+        "action": "rank",
+        "query": "У меня старый micro-USB, плоский чёрный. Ни одного штекера USB-C. A black slide clicker with three round buttons and a laser dot, a black cylindrical pen with a blue cover, and a black digital stylus with a silver rounded end.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r009",
+          "r006",
+          "r049",
+          "r048",
+          "r028",
+          "r051",
+          "r004",
+          "r029",
+          "r012",
+          "r024",
+          "r035",
+          "r017"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-05",
+        "ids": [
+          "r009",
+          "r028",
+          "r004",
+          "r029",
+          "r035",
+          "r006",
+          "r048",
+          "r012",
+          "r024",
+          "r017"
+        ],
+        "evidence": {
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r048": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r012": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r009",
+          "r028",
+          "r004",
+          "r029",
+          "r035",
+          "r006"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r009",
+          "r029",
+          "r006"
+        ],
+        "quotes": {
+          "r009": "Black slide clicker with three round buttons and a laser dot.",
+          "r029": "Қара цилиндр пішінді пенал көк сыдырмамен жабылады.",
+          "r006": "Чёрный цифровой карандаш с круглым серебристым торцом."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r009",
+          "r029",
+          "r006"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H015",
+    "group": "False candidate for absent item",
+    "query": "Моя кликалка для слайдов круглая розовая, кнопок нет, только сенсор.",
+    "expected": [],
+    "returned": [
+      "r026",
+      "r038",
+      "r050"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Моя кликалка для слайдов круглая розовая, кнопок нет, только сенсор.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r038",
+          "r026",
+          "r050",
+          "r001",
+          "r045",
+          "r030",
+          "r044",
+          "r022",
+          "r018",
+          "r007",
+          "r033",
+          "r027"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-06",
+        "ids": [
+          "r026",
+          "r038",
+          "r050",
+          "r030",
+          "r007",
+          "r033",
+          "r045",
+          "r044",
+          "r022",
+          "r018"
+        ],
+        "evidence": {
+          "r038": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r026": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r026",
+          "r038",
+          "r050",
+          "r030",
+          "r007",
+          "r033"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r026",
+          "r038",
+          "r050"
+        ],
+        "quotes": {
+          "r026": "Қызғылт төртбұрышты жібек орамалда ақшыл гүлдер салынған.",
+          "r038": "Pink card sleeve with a clear front pocket. The pocket is empty.",
+          "r050": "Күміс түсті дөңгелек фотоаппарат қақпағына 52 мм деп жазылған."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A round pink slider device with no buttons, only a sensor."
+      },
+      {
+        "action": "rank",
+        "query": "Моя кликалка для слайдов круглая розовая, кнопок нет, только сенсор. A round pink slider device with no buttons, only a sensor.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r038",
+          "r026",
+          "r001",
+          "r050",
+          "r044",
+          "r022",
+          "r045",
+          "r030",
+          "r018",
+          "r009",
+          "r033",
+          "r007"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-06",
+        "ids": [
+          "r026",
+          "r038",
+          "r050",
+          "r030",
+          "r009",
+          "r033",
+          "r007",
+          "r044",
+          "r022",
+          "r045",
+          "r018"
+        ],
+        "evidence": {
+          "r038": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r026": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r026",
+          "r038",
+          "r050",
+          "r030",
+          "r009",
+          "r033"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r026",
+          "r038",
+          "r050"
+        ],
+        "quotes": {
+          "r026": "Қызғылт төртбұрышты жібек орамалда ақшыл гүлдер салынған.",
+          "r038": "Pink card sleeve with a clear front pocket. The pocket is empty.",
+          "r050": "Күміс түсті дөңгелек фотоаппарат қақпағына 52 мм деп жазылған."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r026",
+          "r038",
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H016",
+    "group": "Extra candidate",
+    "query": "Кітап оқимын, қағаз емес: сырты көк, электронды сия.",
+    "expected": [
+      "r011"
+    ],
+    "returned": [
+      "r011",
+      "r045"
+    ],
+    "reference": "Электронная читалка · Главный вход",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кітап оқимын, қағаз емес: сырты көк, электронды сия.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r011",
+          "r012",
+          "r029",
+          "r004",
+          "r001",
+          "r030",
+          "r050",
+          "r022",
+          "r045",
+          "r033",
+          "r005",
+          "r042"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Главный вход",
+        "date": "2026-10-07",
+        "ids": [
+          "r011",
+          "r004",
+          "r012",
+          "r030",
+          "r045",
+          "r050",
+          "r033",
+          "r022",
+          "r042"
+        ],
+        "evidence": {
+          "r011": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r012": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r004": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          },
+          "r030": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r050": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 10
+          },
+          "r045": {
+            "place_overlap": true,
+            "days_after_loss": 6
+          },
+          "r033": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r042": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r011",
+          "r004",
+          "r012",
+          "r030",
+          "r045",
+          "r050"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r011",
+          "r045"
+        ],
+        "quotes": {
+          "r011": "Синяя обложка для книги с экраном на электронных чернилах, устройство внутри.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r011",
+          "r045"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H018",
+    "group": "False candidate for absent item",
+    "query": "Белое устройство для чтения в зелёном пластиковом бампере, отдельной обложки нет.",
+    "expected": [],
+    "returned": [
+      "r035",
+      "r046"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Белое устройство для чтения в зелёном пластиковом бампере, отдельной обложки нет.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r032",
+          "r035",
+          "r020",
+          "r041",
+          "r005",
+          "r010",
+          "r013",
+          "r046",
+          "r031",
+          "r049",
+          "r021",
+          "r039"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-07",
+        "ids": [
+          "r032",
+          "r035",
+          "r013",
+          "r039",
+          "r020",
+          "r041",
+          "r010",
+          "r046",
+          "r021"
+        ],
+        "evidence": {
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r039": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r032",
+          "r035",
+          "r013",
+          "r039",
+          "r020",
+          "r041"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r032",
+          "r039",
+          "r020"
+        ],
+        "quotes": {
+          "r032": "Рюкзак-мешок на шнурке, плотная чёрная ткань с белым номером.",
+          "r039": "Dark green bird field guide, a heron on the cover.",
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A white device for reading with a green plastic bumper, no separate cover."
+      },
+      {
+        "action": "rank",
+        "query": "Белое устройство для чтения в зелёном пластиковом бампере, отдельной обложки нет. A white device for reading with a green plastic bumper, no separate cover.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r020",
+          "r035",
+          "r031",
+          "r039",
+          "r046",
+          "r041",
+          "r032",
+          "r005",
+          "r049",
+          "r013",
+          "r010",
+          "r021"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-07",
+        "ids": [
+          "r035",
+          "r039",
+          "r032",
+          "r013",
+          "r020",
+          "r046",
+          "r041",
+          "r010",
+          "r021"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r039": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r035",
+          "r039",
+          "r032",
+          "r013",
+          "r020",
+          "r046"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r035",
+          "r046"
+        ],
+        "quotes": {
+          "r035": "Hard green hinged spectacle case lined with black felt. Empty.",
+          "r046": "A mint-green pocket cup with telescoping silicone rings."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r035",
+          "r046"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H019",
+    "group": "Missed an available item",
+    "query": "Брелка нет, ұшы жасыл төртбұрыш, кіп-кішкентай құлыптікі.",
+    "expected": [
+      "r013"
+    ],
+    "returned": [],
+    "reference": "Кішкентай аспалы құлыптың кілті · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Брелка нет, ұшы жасыл төртбұрыш, кіп-кішкентай құлыптікі.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r013",
+          "r035",
+          "r021",
+          "r046",
+          "r039",
+          "r033",
+          "r050",
+          "r001",
+          "r030",
+          "r022",
+          "r044",
+          "r027"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Остановка",
+        "date": "2026-10-08",
+        "ids": [
+          "r013",
+          "r035",
+          "r039",
+          "r030",
+          "r021",
+          "r046",
+          "r022",
+          "r044"
+        ],
+        "evidence": {
+          "r013": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r035": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r021": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r046": {
+            "place_overlap": false,
+            "days_after_loss": 9
+          },
+          "r039": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r030": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 9
+          },
+          "r044": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r013",
+          "r035",
+          "r039",
+          "r030",
+          "r021",
+          "r046"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [],
+        "quotes": {}
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "H021",
+    "group": "False candidate for absent item",
+    "query": "От навесного замка один ключ, в форме сердца, розовый пластик.",
+    "expected": [],
+    "returned": [
+      "r016",
+      "r034",
+      "r014"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "От навесного замка один ключ, в форме сердца, розовый пластик.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r014",
+          "r015",
+          "r013",
+          "r026",
+          "r051",
+          "r017",
+          "r050",
+          "r001",
+          "r030",
+          "r045",
+          "r033",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-08",
+        "ids": [
+          "r015",
+          "r013",
+          "r017",
+          "r014",
+          "r030",
+          "r045",
+          "r022"
+        ],
+        "evidence": {
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r015",
+          "r013",
+          "r017",
+          "r014",
+          "r030",
+          "r045"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r015",
+          "r013",
+          "r014"
+        ],
+        "quotes": {
+          "r015": "Синяя круглая контактная таблетка в пластике.",
+          "r013": "Ашық жасыл төртбұрыш басы бар шағын кілт.",
+          "r014": "Tiny key with a yellow oval plastic head, no ring."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A small key shaped like a heart, red plastic, hung on a door."
+      },
+      {
+        "action": "rank",
+        "query": "От навесного замка один ключ, в форме сердца, розовый пластик. A small key shaped like a heart, red plastic, hung on a door.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r016",
+          "r014",
+          "r034",
+          "r042",
+          "r015",
+          "r013",
+          "r026",
+          "r051",
+          "r047",
+          "r017",
+          "r030",
+          "r050"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-08",
+        "ids": [
+          "r016",
+          "r034",
+          "r015",
+          "r013",
+          "r014",
+          "r017",
+          "r042",
+          "r030",
+          "r047"
+        ],
+        "evidence": {
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r047": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r016",
+          "r034",
+          "r015",
+          "r013",
+          "r014",
+          "r017"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r016",
+          "r034",
+          "r014"
+        ],
+        "quotes": {
+          "r016": "Red semicircular plastic fob with a metal contact in the middle.",
+          "r034": "Жіңішке қызыл былғары білезік, металл түймесі бар.",
+          "r014": "Tiny key with a yellow oval plastic head, no ring."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r016",
+          "r034",
+          "r014"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H022",
+    "group": "Extra candidate",
+    "query": "podezd tabletkasy, kogildiр döңgelek",
+    "expected": [
+      "r015"
+    ],
+    "returned": [
+      "r015",
+      "r046"
+    ],
+    "reference": "Подъездный ключ-таблетка · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "podezd tabletkasy, kogildiр döңgelek",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r050",
+          "r016",
+          "r009",
+          "r034",
+          "r014",
+          "r029",
+          "r048",
+          "r015",
+          "r046",
+          "r004",
+          "r013",
+          "r003"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Библиотека",
+        "date": "2026-10-09",
+        "ids": [
+          "r015",
+          "r034",
+          "r046",
+          "r013",
+          "r016",
+          "r014",
+          "r048"
+        ],
+        "evidence": {
+          "r016": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r034": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r014": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r048": {
+            "place_overlap": false,
+            "days_after_loss": 9
+          },
+          "r015": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r046": {
+            "place_overlap": true,
+            "days_after_loss": 8
+          },
+          "r013": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r015",
+          "r034",
+          "r046",
+          "r013",
+          "r016",
+          "r014"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r015",
+          "r046"
+        ],
+        "quotes": {
+          "r015": "Синяя круглая контактная таблетка в пластике.",
+          "r046": "A mint-green pocket cup with telescoping silicone rings."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r015",
+          "r046"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H027",
+    "group": "False candidate for absent item",
+    "query": "У меня ноты в белой плотной папке на завязках, никаких колец или спирали.",
+    "expected": [],
+    "returned": [
+      "r041",
+      "r017"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "У меня ноты в белой плотной папке на завязках, никаких колец или спирали.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r041",
+          "r018",
+          "r017",
+          "r020",
+          "r049",
+          "r005",
+          "r010",
+          "r030",
+          "r045",
+          "r001",
+          "r022",
+          "r033"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-10",
+        "ids": [
+          "r041",
+          "r018",
+          "r017",
+          "r010",
+          "r020",
+          "r045",
+          "r022"
+        ],
+        "evidence": {
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r041",
+          "r018",
+          "r017",
+          "r010",
+          "r020",
+          "r045"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r041",
+          "r017"
+        ],
+        "quotes": {
+          "r041": "Квадратный блокнот с чёрной обложкой и белой бумагой без разлиновки.",
+          "r017": "Спиральная чёрная папка, снаружи скрипичный ключ, внутри ноты."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r041",
+          "r017"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H030",
+    "group": "False candidate for absent item",
+    "query": "Тубус прозрачно-зелёный и треугольный в сечении.",
+    "expected": [],
+    "returned": [
+      "r021",
+      "r045",
+      "r022"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Тубус прозрачно-зелёный и треугольный в сечении.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r035",
+          "r021",
+          "r046",
+          "r013",
+          "r039",
+          "r044",
+          "r050",
+          "r045",
+          "r030",
+          "r033",
+          "r001",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r021",
+          "r046",
+          "r045",
+          "r044",
+          "r022"
+        ],
+        "evidence": {
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r021",
+          "r046",
+          "r045",
+          "r044",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r021",
+          "r045"
+        ],
+        "quotes": {
+          "r021": "Стёганый тёмно-зелёный жилет на кнопках, без рукавов.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A transparent-green, triangular-shaped item, possibly a vest or container, lost on 2026-10-11."
+      },
+      {
+        "action": "rank",
+        "query": "Тубус прозрачно-зелёный и треугольный в сечении. A transparent-green, triangular-shaped item, possibly a vest or container, lost on 2026-10-11.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r035",
+          "r021",
+          "r046",
+          "r013",
+          "r039",
+          "r022",
+          "r030",
+          "r044",
+          "r001",
+          "r045",
+          "r050",
+          "r018"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r021",
+          "r046",
+          "r045",
+          "r022",
+          "r044",
+          "r018"
+        ],
+        "evidence": {
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r021",
+          "r046",
+          "r045",
+          "r022",
+          "r044",
+          "r018"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r021",
+          "r045",
+          "r022"
+        ],
+        "quotes": {
+          "r021": "Стёганый тёмно-зелёный жилет на кнопках, без рукавов.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой.",
+          "r022": "Bright orange padded gilet with a zipper."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r021",
+          "r045",
+          "r022"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H031",
+    "group": "Extra candidate",
+    "query": "Green sleeveless puffy one with those little metal snaps. Not the orange one.",
+    "expected": [
+      "r021"
+    ],
+    "returned": [
+      "r021",
+      "r044"
+    ],
+    "reference": "Жилет · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Green sleeveless puffy one with those little metal snaps. Not the orange one.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r035",
+          "r046",
+          "r022",
+          "r021",
+          "r013",
+          "r039",
+          "r044",
+          "r001",
+          "r050",
+          "r045",
+          "r030",
+          "r018"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Спортзал",
+        "date": "2026-10-12",
+        "ids": [
+          "r021",
+          "r046",
+          "r022",
+          "r044",
+          "r045",
+          "r018"
+        ],
+        "evidence": {
+          "r046": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r021": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r044": {
+            "place_overlap": true,
+            "days_after_loss": 4
+          },
+          "r045": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          },
+          "r018": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r021",
+          "r046",
+          "r022",
+          "r044",
+          "r045",
+          "r018"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r021",
+          "r044"
+        ],
+        "quotes": {
+          "r021": "Стёганый тёмно-зелёный жилет на кнопках, без рукавов.",
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r021",
+          "r044"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H033",
+    "group": "False candidate for absent item",
+    "query": "Моя жилетка белая трикотажная на завязках, без набивки.",
+    "expected": [],
+    "returned": [
+      "r020"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Моя жилетка белая трикотажная на завязках, без набивки.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r041",
+          "r032",
+          "r020",
+          "r031",
+          "r025",
+          "r049",
+          "r010",
+          "r005",
+          "r022",
+          "r001",
+          "r027",
+          "r033"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-12",
+        "ids": [
+          "r020",
+          "r022"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r020",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r020"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H036",
+    "group": "False candidate for absent item",
+    "query": "Потеряна белая меховая ушанка с длинными завязками.",
+    "expected": [],
+    "returned": [
+      "r020"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Потеряна белая меховая ушанка с длинными завязками.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r032",
+          "r020",
+          "r031",
+          "r049",
+          "r041",
+          "r025",
+          "r005",
+          "r010",
+          "r022",
+          "r007",
+          "r018",
+          "r027"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-13",
+        "ids": [
+          "r020",
+          "r018",
+          "r022"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r020",
+          "r018",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r020"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H038",
+    "group": "Wrong item",
+    "query": "Rose silk head square with flowers, left after class.",
+    "expected": [
+      "r026"
+    ],
+    "returned": [
+      "r044"
+    ],
+    "reference": "Мойын орамал · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Rose silk head square with flowers, left after class.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r025",
+          "r014",
+          "r016",
+          "r009",
+          "r024",
+          "r049",
+          "r034",
+          "r035",
+          "r020",
+          "r028",
+          "r044",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Спортзал",
+        "date": "2026-10-05",
+        "ids": [
+          "r009",
+          "r044",
+          "r014",
+          "r035",
+          "r028",
+          "r016",
+          "r024",
+          "r034",
+          "r020",
+          "r022"
+        ],
+        "evidence": {
+          "r014": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          },
+          "r016": {
+            "place_overlap": false,
+            "days_after_loss": 9
+          },
+          "r009": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r024": {
+            "place_overlap": false,
+            "days_after_loss": 13
+          },
+          "r034": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r035": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r020": {
+            "place_overlap": false,
+            "days_after_loss": 11
+          },
+          "r028": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r044": {
+            "place_overlap": true,
+            "days_after_loss": 11
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 12
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r009",
+          "r044",
+          "r014",
+          "r035",
+          "r028",
+          "r016"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044"
+        ],
+        "quotes": {
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r044"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H039",
+    "group": "False candidate for absent item",
+    "query": "Менің мойын орамалым сары түсті, қара жолақтары бар.",
+    "expected": [],
+    "returned": [
+      "r029",
+      "r049",
+      "r003"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Менің мойын орамалым сары түсті, қара жолақтары бар.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r029",
+          "r024",
+          "r014",
+          "r035",
+          "r028",
+          "r009",
+          "r002",
+          "r032",
+          "r049",
+          "r037",
+          "r003",
+          "r006"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-02",
+        "ids": [
+          "r029",
+          "r049",
+          "r003",
+          "r024",
+          "r014",
+          "r035",
+          "r028",
+          "r009",
+          "r002",
+          "r032",
+          "r037",
+          "r006"
+        ],
+        "evidence": {
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 16
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r002": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r049": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r037": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r003": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r029",
+          "r049",
+          "r003",
+          "r024",
+          "r014",
+          "r035"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r029",
+          "r049",
+          "r003"
+        ],
+        "quotes": {
+          "r029": "Қара цилиндр пішінді пенал көк сыдырмамен жабылады.",
+          "r049": "Black round lens cap with a white 49 mm marking.",
+          "r003": "Жёлтый круглый динамик размером с яблоко."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r029",
+          "r049",
+          "r003"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H042",
+    "group": "False candidate for absent item",
+    "query": "Моя сумка-почтальонка из белой кожи, закрывается на деревянную палочку.",
+    "expected": [],
+    "returned": [
+      "r027"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Моя сумка-почтальонка из белой кожи, закрывается на деревянную палочку.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r031",
+          "r027",
+          "r020",
+          "r049",
+          "r005",
+          "r028",
+          "r010",
+          "r030",
+          "r045",
+          "r001",
+          "r022",
+          "r050"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r031",
+          "r027",
+          "r049",
+          "r005",
+          "r020",
+          "r028",
+          "r010",
+          "r001",
+          "r030",
+          "r045",
+          "r022",
+          "r050"
+        ],
+        "evidence": {
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r027": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r049": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r005": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r001": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r031",
+          "r027",
+          "r049",
+          "r005",
+          "r020",
+          "r028"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r027"
+        ],
+        "quotes": {
+          "r027": "Компактная сумка-почтальонка с оливковым клапаном и латунной пряжкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r027"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H044",
+    "group": "Wrong item",
+    "query": "Сызғыш ішінен көрініп тұрады, жайпақ мөлдір қаламсауытты іздеймін.",
+    "expected": [
+      "r030"
+    ],
+    "returned": [
+      "r020"
+    ],
+    "reference": "Pencil pouch · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Сызғыш ішінен көрініп тұрады, жайпақ мөлдір қаламсауытты іздеймін.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r029",
+          "r005",
+          "r043",
+          "r020",
+          "r030",
+          "r013",
+          "r034",
+          "r009",
+          "r014",
+          "r006",
+          "r042",
+          "r035"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Остановка",
+        "date": "2026-10-07",
+        "ids": [
+          "r030",
+          "r013",
+          "r020",
+          "r009",
+          "r006",
+          "r035",
+          "r043",
+          "r034",
+          "r014",
+          "r042"
+        ],
+        "evidence": {
+          "r043": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r020": {
+            "place_overlap": true,
+            "days_after_loss": 9
+          },
+          "r030": {
+            "place_overlap": true,
+            "days_after_loss": 2
+          },
+          "r013": {
+            "place_overlap": true,
+            "days_after_loss": 2
+          },
+          "r034": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r009": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r014": {
+            "place_overlap": false,
+            "days_after_loss": 6
+          },
+          "r006": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r042": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          },
+          "r035": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r030",
+          "r013",
+          "r020",
+          "r009",
+          "r006",
+          "r035"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r030",
+          "r020"
+        ],
+        "quotes": {
+          "r030": "Flat transparent pencil case containing a small ruler.",
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A flat transparent pencil case with a small ruler, and a wide white plastic drawing tube with a shoulder strap."
+      },
+      {
+        "action": "rank",
+        "query": "Сызғыш ішінен көрініп тұрады, жайпақ мөлдір қаламсауытты іздеймін. A flat transparent pencil case with a small ruler, and a wide white plastic drawing tube with a shoulder strap.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r020",
+          "r030",
+          "r005",
+          "r031",
+          "r049",
+          "r041",
+          "r025",
+          "r010",
+          "r032",
+          "r044",
+          "r018",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Остановка",
+        "date": "2026-10-07",
+        "ids": [
+          "r020",
+          "r030",
+          "r032",
+          "r041",
+          "r010",
+          "r044",
+          "r018",
+          "r022"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": true,
+            "days_after_loss": 9
+          },
+          "r030": {
+            "place_overlap": true,
+            "days_after_loss": 2
+          },
+          "r041": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r010": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r032": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r044": {
+            "place_overlap": false,
+            "days_after_loss": 9
+          },
+          "r018": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 10
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r020",
+          "r030",
+          "r032",
+          "r041",
+          "r010",
+          "r044"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r020"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H045",
+    "group": "False candidate for absent item",
+    "query": "Деревянный красный пенал-коробок с выдвижной крышкой.",
+    "expected": [],
+    "returned": [
+      "r019",
+      "r031",
+      "r016"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Деревянный красный пенал-коробок с выдвижной крышкой.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r019",
+          "r016",
+          "r042",
+          "r047",
+          "r031",
+          "r034",
+          "r030",
+          "r027",
+          "r001",
+          "r018",
+          "r045",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-04",
+        "ids": [
+          "r019",
+          "r031",
+          "r016",
+          "r042",
+          "r047",
+          "r034",
+          "r027",
+          "r030",
+          "r018",
+          "r045",
+          "r022"
+        ],
+        "evidence": {
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r047": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r027": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r019",
+          "r031",
+          "r016",
+          "r042",
+          "r047",
+          "r034"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r019",
+          "r031",
+          "r016"
+        ],
+        "quotes": {
+          "r019": "Синий картонный тубус с красной крышкой.",
+          "r031": "Red mesh bag with a white drawstring, no logo.",
+          "r016": "Red semicircular plastic fob with a metal contact in the middle."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r019",
+          "r031",
+          "r016"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H047",
+    "group": "Wrong item",
+    "query": "Mesh emes, qara mata. My PE bag has a white number.",
+    "expected": [
+      "r032"
+    ],
+    "returned": [
+      "r028"
+    ],
+    "reference": "Мешок для формы · Столовая",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Mesh emes, qara mata. My PE bag has a white number.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r031",
+          "r027",
+          "r020",
+          "r049",
+          "r028",
+          "r005",
+          "r010",
+          "r030",
+          "r022",
+          "r001",
+          "r050",
+          "r045"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Столовая",
+        "date": "2026-10-08",
+        "ids": [
+          "r028",
+          "r010",
+          "r020",
+          "r030",
+          "r022",
+          "r045"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          },
+          "r028": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r010": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r030": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 9
+          },
+          "r045": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r028",
+          "r010",
+          "r020",
+          "r030",
+          "r022",
+          "r045"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r028"
+        ],
+        "quotes": {
+          "r028": "Grey canvas messenger bag with a black magnetic clasp."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r028"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H048",
+    "group": "False candidate for absent item",
+    "query": "Синий водонепроницаемый мешок для формы на застёжке-молнии, шнурков нет.",
+    "expected": [],
+    "returned": [
+      "r011",
+      "r004",
+      "r029"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Синий водонепроницаемый мешок для формы на застёжке-молнии, шнурков нет.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r011",
+          "r004",
+          "r019",
+          "r029",
+          "r051",
+          "r043",
+          "r025",
+          "r015",
+          "r012",
+          "r032",
+          "r027",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-05",
+        "ids": [
+          "r011",
+          "r004",
+          "r029",
+          "r019",
+          "r043",
+          "r015",
+          "r012",
+          "r032",
+          "r022"
+        ],
+        "evidence": {
+          "r011": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r012": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r011",
+          "r004",
+          "r029",
+          "r019",
+          "r043",
+          "r015"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r011",
+          "r004",
+          "r029"
+        ],
+        "quotes": {
+          "r011": "Синяя обложка для книги с экраном на электронных чернилах, устройство внутри.",
+          "r004": "Navy fabric-covered rectangular Bluetooth speaker.",
+          "r029": "Қара цилиндр пішінді пенал көк сыдырмамен жабылады."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r011",
+          "r004",
+          "r029"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H049",
+    "group": "Missed an available item",
+    "query": "Metal bilezik, ush jalpaq tikburysh bólіk.",
+    "expected": [
+      "r033"
+    ],
+    "returned": [],
+    "reference": "Браслет · Остановка",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Metal bilezik, ush jalpaq tikburysh bólіk.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r034",
+          "r016",
+          "r014",
+          "r028",
+          "r001",
+          "r029",
+          "r009",
+          "r031",
+          "r013",
+          "r022",
+          "r033",
+          "r050"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Остановка",
+        "date": "2026-10-06",
+        "ids": [
+          "r013",
+          "r033",
+          "r028",
+          "r034",
+          "r016",
+          "r009",
+          "r031",
+          "r050",
+          "r014",
+          "r022"
+        ],
+        "evidence": {
+          "r034": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r016": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          },
+          "r014": {
+            "place_overlap": false,
+            "days_after_loss": 7
+          },
+          "r028": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r009": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          },
+          "r031": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r013": {
+            "place_overlap": true,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 11
+          },
+          "r033": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r050": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r013",
+          "r033",
+          "r028",
+          "r034",
+          "r016",
+          "r009"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [],
+        "quotes": {}
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": false,
+        "ids": []
+      }
+    ]
+  },
+  {
+    "case": "H051",
+    "group": "False candidate for absent item",
+    "query": "На руке носил браслет из синих бусин, металла и кожи нет.",
+    "expected": [],
+    "returned": [
+      "r033"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "На руке носил браслет из синих бусин, металла и кожи нет.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r004",
+          "r011",
+          "r051",
+          "r029",
+          "r019",
+          "r025",
+          "r015",
+          "r043",
+          "r033",
+          "r012",
+          "r044",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-06",
+        "ids": [
+          "r004",
+          "r011",
+          "r033",
+          "r019",
+          "r015",
+          "r043",
+          "r012",
+          "r044",
+          "r022"
+        ],
+        "evidence": {
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r011": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r012": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r004",
+          "r011",
+          "r033",
+          "r019",
+          "r015",
+          "r043"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r033"
+        ],
+        "quotes": {
+          "r033": "Стальной браслет, три плоских прямоугольных звена."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r033"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H054",
+    "group": "False candidate for absent item",
+    "query": "Футляр очков ярко-жёлтый и плетёный, закрывается шнурком.",
+    "expected": [],
+    "returned": [
+      "r036",
+      "r030",
+      "r050"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Футляр очков ярко-жёлтый и плетёный, закрывается шнурком.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r003",
+          "r036",
+          "r030",
+          "r045",
+          "r022",
+          "r050",
+          "r001",
+          "r033",
+          "r035",
+          "r014",
+          "r016",
+          "r020"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-07",
+        "ids": [
+          "r036",
+          "r030",
+          "r050",
+          "r033",
+          "r045",
+          "r022",
+          "r035",
+          "r014",
+          "r016",
+          "r020"
+        ],
+        "evidence": {
+          "r036": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r036",
+          "r030",
+          "r050",
+          "r033",
+          "r045",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r036",
+          "r030",
+          "r050"
+        ],
+        "quotes": {
+          "r036": "Іші бос жұмсақ қоңыр былғары көзілдірік қапшығы.",
+          "r030": "Flat transparent pencil case containing a small ruler.",
+          "r050": "Күміс түсті дөңгелек фотоаппарат қақпағына 52 мм деп жазылған."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r036",
+          "r030",
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H057",
+    "group": "False candidate for absent item",
+    "query": "Бирюзовый тканевый картхолдер с белой вышивкой и молнией.",
+    "expected": [],
+    "returned": [
+      "r037",
+      "r038"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Бирюзовый тканевый картхолдер с белой вышивкой и молнией.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r037",
+          "r020",
+          "r049",
+          "r005",
+          "r010",
+          "r038",
+          "r019",
+          "r022",
+          "r030",
+          "r045",
+          "r001",
+          "r050"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-08",
+        "ids": [
+          "r037",
+          "r010",
+          "r020",
+          "r038",
+          "r019",
+          "r030",
+          "r022",
+          "r045"
+        ],
+        "evidence": {
+          "r037": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r038": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r037",
+          "r010",
+          "r020",
+          "r038",
+          "r019",
+          "r030"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r037",
+          "r038"
+        ],
+        "quotes": {
+          "r037": "Тонкий чёрный бумажник с оранжевой строчкой и слотами для карт.",
+          "r038": "Pink card sleeve with a clear front pocket. The pocket is empty."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r037",
+          "r038"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H058",
+    "group": "Extra candidate",
+    "query": "Кітаптың сыртында көкқұтан, түсі жасыл, құс түрлерін анықтайтын.",
+    "expected": [
+      "r039"
+    ],
+    "returned": [
+      "r039",
+      "r046",
+      "r012"
+    ],
+    "reference": "Field guide to birds · Библиотека",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кітаптың сыртында көкқұтан, түсі жасыл, құс түрлерін анықтайтын.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r011",
+          "r039",
+          "r029",
+          "r035",
+          "r004",
+          "r046",
+          "r021",
+          "r012",
+          "r022",
+          "r050",
+          "r030",
+          "r001"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Библиотека",
+        "date": "2026-10-09",
+        "ids": [
+          "r039",
+          "r046",
+          "r012",
+          "r021",
+          "r030",
+          "r022"
+        ],
+        "evidence": {
+          "r039": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r046": {
+            "place_overlap": true,
+            "days_after_loss": 8
+          },
+          "r021": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r012": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 8
+          },
+          "r030": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r039",
+          "r046",
+          "r012",
+          "r021",
+          "r030",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r039",
+          "r046",
+          "r012"
+        ],
+        "quotes": {
+          "r039": "Dark green bird field guide, a heron on the cover.",
+          "r046": "A mint-green pocket cup with telescoping silicone rings.",
+          "r012": "An e-ink reader in a brown folding cover, with a single physical home button."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r039",
+          "r046",
+          "r012"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H060",
+    "group": "False candidate for absent item",
+    "query": "Мой атлас птиц фиолетовый, на обложке пингвин.",
+    "expected": [],
+    "returned": [
+      "r039"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Мой атлас птиц фиолетовый, на обложке пингвин.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r023",
+          "r018",
+          "r030",
+          "r022",
+          "r045",
+          "r027",
+          "r044",
+          "r001",
+          "r050",
+          "r033",
+          "r007",
+          "r039"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-09",
+        "ids": [
+          "r023",
+          "r030",
+          "r018",
+          "r022",
+          "r045",
+          "r044",
+          "r039"
+        ],
+        "evidence": {
+          "r023": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r039": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r023",
+          "r030",
+          "r018",
+          "r022",
+          "r045",
+          "r044"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r023",
+          "r030",
+          "r018"
+        ],
+        "quotes": {
+          "r023": "Күлгін тоқылған бас киім, төбесінде помпон.",
+          "r030": "Flat transparent pencil case containing a small ruler.",
+          "r018": "Burgundy ring binder with visible printed sheet music."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A violet atlas of birds with a penguin on the cover."
+      },
+      {
+        "action": "rank",
+        "query": "Мой атлас птиц фиолетовый, на обложке пингвин. A violet atlas of birds with a penguin on the cover.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r023",
+          "r018",
+          "r030",
+          "r022",
+          "r044",
+          "r001",
+          "r045",
+          "r027",
+          "r050",
+          "r039",
+          "r007",
+          "r033"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-09",
+        "ids": [
+          "r030",
+          "r023",
+          "r039",
+          "r018",
+          "r022",
+          "r044",
+          "r045"
+        ],
+        "evidence": {
+          "r023": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r039": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r030",
+          "r023",
+          "r039",
+          "r018",
+          "r022",
+          "r044"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r039"
+        ],
+        "quotes": {
+          "r039": "Dark green bird field guide, a heron on the cover."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r039"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H063",
+    "group": "False candidate for absent item",
+    "query": "Жёлтый треугольный детский скетчбук с чёрными листами.",
+    "expected": [],
+    "returned": [
+      "r041"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Жёлтый треугольный детский скетчбук с чёрными листами.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r041",
+          "r017",
+          "r003",
+          "r037",
+          "r029",
+          "r006",
+          "r014",
+          "r009",
+          "r028",
+          "r035",
+          "r011",
+          "r032"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-10",
+        "ids": [
+          "r041",
+          "r017",
+          "r014",
+          "r032"
+        ],
+        "evidence": {
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r041",
+          "r017",
+          "r014",
+          "r032"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r041",
+          "r032"
+        ],
+        "quotes": {
+          "r041": "Квадратный блокнот с чёрной обложкой и белой бумагой без разлиновки.",
+          "r032": "Рюкзак-мешок на шнурке, плотная чёрная ткань с белым номером."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A square notebook with black cover and white paper, no grid. A backpack-style bag with dense black fabric and a white number."
+      },
+      {
+        "action": "rank",
+        "query": "Жёлтый треугольный детский скетчбук с чёрными листами. A square notebook with black cover and white paper, no grid. A backpack-style bag with dense black fabric and a white number.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r041",
+          "r031",
+          "r028",
+          "r032",
+          "r027",
+          "r020",
+          "r009",
+          "r049",
+          "r029",
+          "r035",
+          "r048",
+          "r024"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-10",
+        "ids": [
+          "r041",
+          "r032",
+          "r020",
+          "r048",
+          "r024"
+        ],
+        "evidence": {
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r048": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r041",
+          "r032",
+          "r020",
+          "r048",
+          "r024"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r041"
+        ],
+        "quotes": {
+          "r041": "Квадратный блокнот с чёрной обложкой и белой бумагой без разлиновки."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r041"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H066",
+    "group": "False candidate for absent item",
+    "query": "Фиолетовая стеклянная бутылка с серебряной цепочкой вокруг, без силикона.",
+    "expected": [],
+    "returned": [
+      "r044",
+      "r043"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Фиолетовая стеклянная бутылка с серебряной цепочкой вокруг, без силикона.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r044",
+          "r043",
+          "r023",
+          "r045",
+          "r050",
+          "r001",
+          "r022",
+          "r033",
+          "r030",
+          "r021",
+          "r046",
+          "r034"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r044",
+          "r043",
+          "r023",
+          "r045",
+          "r022",
+          "r021",
+          "r034",
+          "r046"
+        ],
+        "evidence": {
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r023": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r044",
+          "r043",
+          "r023",
+          "r045",
+          "r022",
+          "r021"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044",
+          "r043"
+        ],
+        "quotes": {
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve.",
+          "r043": "Көк силикон тысқа салынған мөлдір шыны су құтысы."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A clear glass bottle with a peach-coloured silicone sleeve."
+      },
+      {
+        "action": "rank",
+        "query": "Фиолетовая стеклянная бутылка с серебряной цепочкой вокруг, без силикона. A clear glass bottle with a peach-coloured silicone sleeve.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r044",
+          "r043",
+          "r023",
+          "r045",
+          "r022",
+          "r001",
+          "r030",
+          "r050",
+          "r033",
+          "r046",
+          "r016",
+          "r035"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r044",
+          "r043",
+          "r023",
+          "r045",
+          "r022",
+          "r016",
+          "r046"
+        ],
+        "evidence": {
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r023": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r044",
+          "r043",
+          "r023",
+          "r045",
+          "r022",
+          "r016"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044",
+          "r043"
+        ],
+        "quotes": {
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve.",
+          "r043": "Көк силикон тысқа салынған мөлдір шыны су құтысы."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r044",
+          "r043"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H070",
+    "group": "Extra candidate",
+    "query": "Qyzyl rezinke, aǵash tutqa; kishkene tennis raketkasy.",
+    "expected": [
+      "r047"
+    ],
+    "returned": [
+      "r044",
+      "r047",
+      "r045"
+    ],
+    "reference": "Үстел теннисі ракеткасы · Спортзал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Qyzyl rezinke, aǵash tutqa; kishkene tennis raketkasy.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r048",
+          "r047",
+          "r031",
+          "r034",
+          "r029",
+          "r016",
+          "r013",
+          "r020",
+          "r009",
+          "r004",
+          "r014",
+          "r044"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Спортзал",
+        "date": "2026-10-13",
+        "ids": [
+          "r047",
+          "r044",
+          "r048",
+          "r016",
+          "r020",
+          "r014"
+        ],
+        "evidence": {
+          "r048": {
+            "place_overlap": false,
+            "days_after_loss": 5
+          },
+          "r047": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r016": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": false,
+            "days_after_loss": 3
+          },
+          "r014": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          },
+          "r044": {
+            "place_overlap": true,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r047",
+          "r044",
+          "r048",
+          "r016",
+          "r020",
+          "r014"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r047",
+          "r044",
+          "r048"
+        ],
+        "quotes": {
+          "r047": "Қызыл беті бар қалақшаның тұтқасы ашық ағаштан.",
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve.",
+          "r048": "Table tennis racket with black rubber and a dark cork grip."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A lost object described as a red handle with an open wood shaft, found in a sports hall. Also considered: a clear glass bottle with a peach silicone sleeve, and a table tennis rack"
+      },
+      {
+        "action": "rank",
+        "query": "Qyzyl rezinke, aǵash tutqa; kishkene tennis raketkasy. A lost object described as a red handle with an open wood shaft, found in a sports hall. Also considered: a clear glass bottle with a peach silicone sleeve, and a table tennis rack",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r044",
+          "r047",
+          "r016",
+          "r042",
+          "r034",
+          "r043",
+          "r030",
+          "r022",
+          "r045",
+          "r001",
+          "r050",
+          "r033"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "Спортзал",
+        "date": "2026-10-13",
+        "ids": [
+          "r044",
+          "r047",
+          "r016",
+          "r042",
+          "r045",
+          "r022"
+        ],
+        "evidence": {
+          "r044": {
+            "place_overlap": true,
+            "days_after_loss": 3
+          },
+          "r047": {
+            "place_overlap": true,
+            "days_after_loss": 1
+          },
+          "r016": {
+            "place_overlap": false,
+            "days_after_loss": 1
+          },
+          "r042": {
+            "place_overlap": false,
+            "days_after_loss": 2
+          },
+          "r022": {
+            "place_overlap": false,
+            "days_after_loss": 4
+          },
+          "r045": {
+            "place_overlap": false,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r044",
+          "r047",
+          "r016",
+          "r042",
+          "r045",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044",
+          "r047",
+          "r045"
+        ],
+        "quotes": {
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve.",
+          "r047": "Қызыл беті бар қалақшаның тұтқасы ашық ағаштан.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r044",
+          "r047",
+          "r045"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H072",
+    "group": "False candidate for absent item",
+    "query": "Прозрачная розовая акриловая ракетка для настольного тенниса, без резины.",
+    "expected": [],
+    "returned": [
+      "r038",
+      "r045"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Прозрачная розовая акриловая ракетка для настольного тенниса, без резины.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r038",
+          "r026",
+          "r044",
+          "r030",
+          "r022",
+          "r007",
+          "r050",
+          "r001",
+          "r045",
+          "r018",
+          "r027",
+          "r033"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-13",
+        "ids": [
+          "r038",
+          "r044",
+          "r045",
+          "r018",
+          "r022"
+        ],
+        "evidence": {
+          "r038": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r038",
+          "r044",
+          "r045",
+          "r018",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r038",
+          "r045"
+        ],
+        "quotes": {
+          "r038": "Pink card sleeve with a clear front pocket. The pocket is empty.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r038",
+          "r045"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H075",
+    "group": "False candidate for absent item",
+    "query": "Красная резиновая крышка объектива 77 мм, модель 77, не 49 и не 52.",
+    "expected": [],
+    "returned": [
+      "r050"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Красная резиновая крышка объектива 77 мм, модель 77, не 49 и не 52.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r016",
+          "r019",
+          "r034",
+          "r050",
+          "r042",
+          "r047",
+          "r031",
+          "r001",
+          "r044",
+          "r022",
+          "r033",
+          "r030"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-02",
+        "ids": [
+          "r016",
+          "r019",
+          "r034",
+          "r050",
+          "r042",
+          "r047",
+          "r031",
+          "r001",
+          "r044",
+          "r022",
+          "r033",
+          "r030"
+        ],
+        "evidence": {
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r047": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r001": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 15
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r016",
+          "r019",
+          "r034",
+          "r050",
+          "r042",
+          "r047"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r050"
+        ],
+        "quotes": {
+          "r050": "Күміс түсті дөңгелек фотоаппарат қақпағына 52 мм деп жазылған."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r050"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H078",
+    "group": "False candidate for absent item",
+    "query": "Ищу белый пластиковый каподастр на ремешке-липучке.",
+    "expected": [],
+    "returned": [
+      "r020"
+    ],
+    "reference": "No report satisfies these stated distinguishing features.",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу белый пластиковый каподастр на ремешке-липучке.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r020",
+          "r032",
+          "r049",
+          "r031",
+          "r005",
+          "r025",
+          "r041",
+          "r010",
+          "r030",
+          "r033",
+          "r022",
+          "r001"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r049",
+          "r031",
+          "r005",
+          "r025",
+          "r020",
+          "r032",
+          "r041",
+          "r010",
+          "r001",
+          "r030",
+          "r033",
+          "r022"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r032": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r049": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r005": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r025": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r001": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r049",
+          "r031",
+          "r005",
+          "r025",
+          "r020",
+          "r032"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r020"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H079",
+    "group": "Missing alternative",
+    "query": "Small portable SSD went missing. I can't say what the protective surface looked like.",
+    "expected": [
+      "r001",
+      "r002"
+    ],
+    "returned": [
+      "r001"
+    ],
+    "reference": "External SSD / Сыртқы диск",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Small portable SSD went missing. I can't say what the protective surface looked like.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r028",
+          "r001",
+          "r005",
+          "r008",
+          "r042",
+          "r030",
+          "r044",
+          "r022",
+          "r050",
+          "r045",
+          "r018",
+          "r033"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-02",
+        "ids": [
+          "r001",
+          "r005",
+          "r028",
+          "r008",
+          "r042",
+          "r030",
+          "r044",
+          "r022",
+          "r050",
+          "r045",
+          "r018",
+          "r033"
+        ],
+        "evidence": {
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r001": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r005": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r008": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 15
+          },
+          "r050": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r001",
+          "r005",
+          "r028",
+          "r008",
+          "r042",
+          "r030"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r001"
+        ],
+        "quotes": {
+          "r001": "Silver pocket solid-state drive, rectangular aluminium shell."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r001"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H080",
+    "group": "Extra candidate",
+    "query": "Кішкентай сымсыз колонканы ұмытыппын. Пішінін кейін нақтылай аламын.",
+    "expected": [
+      "r003",
+      "r004"
+    ],
+    "returned": [
+      "r007",
+      "r008",
+      "r003"
+    ],
+    "reference": "Беспроводная колонка / Portable speaker",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кішкентай сымсыз колонканы ұмытыппын. Пішінін кейін нақтылай аламын.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r008",
+          "r007",
+          "r003",
+          "r029",
+          "r016",
+          "r034",
+          "r009",
+          "r020",
+          "r004",
+          "r005",
+          "r046",
+          "r001"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r007",
+          "r008",
+          "r003",
+          "r029",
+          "r005",
+          "r001",
+          "r016",
+          "r034",
+          "r009",
+          "r020",
+          "r004",
+          "r046"
+        ],
+        "evidence": {
+          "r008": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r003": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r005": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r001": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r007",
+          "r008",
+          "r003",
+          "r029",
+          "r005",
+          "r001"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r007",
+          "r008",
+          "r003"
+        ],
+        "quotes": {
+          "r007": "Оранжевый длинный шнур USB-C, плетёная оплётка.",
+          "r008": "Қысқа сұр USB-C сымы силиконмен қапталған.",
+          "r003": "Жёлтый круглый динамик размером с яблоко."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r007",
+          "r008",
+          "r003"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H082",
+    "group": "Missing alternative",
+    "query": "Пропал обычный кабель USB-C. Больше деталей пока не помню.",
+    "expected": [
+      "r007",
+      "r008"
+    ],
+    "returned": [
+      "r008"
+    ],
+    "reference": "Зарядный провод / Type C кабелі",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Пропал обычный кабель USB-C. Больше деталей пока не помню.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r008",
+          "r007",
+          "r016",
+          "r009",
+          "r001",
+          "r006",
+          "r004",
+          "r020",
+          "r005",
+          "r003",
+          "r024",
+          "r046"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-05",
+        "ids": [
+          "r007",
+          "r008",
+          "r009",
+          "r004",
+          "r005",
+          "r016",
+          "r006",
+          "r020",
+          "r024",
+          "r046"
+        ],
+        "evidence": {
+          "r008": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r007": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r005": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r007",
+          "r008",
+          "r009",
+          "r004",
+          "r005",
+          "r016"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r008"
+        ],
+        "quotes": {
+          "r008": "Қысқа сұр USB-C сымы силиконмен қапталған."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r008"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H083",
+    "group": "Missing alternative",
+    "query": "Пульт для переключения слайдов остался в университете, цвет сейчас не подскажу.",
+    "expected": [
+      "r009",
+      "r010"
+    ],
+    "returned": [
+      "r009"
+    ],
+    "reference": "Wireless presenter / Слайд ауыстырғыш",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Пульт для переключения слайдов остался в университете, цвет сейчас не подскажу.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r010",
+          "r009",
+          "r016",
+          "r006",
+          "r005",
+          "r004",
+          "r014",
+          "r013",
+          "r020",
+          "r011",
+          "r037",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-06",
+        "ids": [
+          "r009",
+          "r006",
+          "r010",
+          "r004",
+          "r013",
+          "r011",
+          "r037",
+          "r016",
+          "r014",
+          "r020",
+          "r022"
+        ],
+        "evidence": {
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r011": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r037": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r009",
+          "r006",
+          "r010",
+          "r004",
+          "r013",
+          "r011"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r009"
+        ],
+        "quotes": {
+          "r009": "Black slide clicker with three round buttons and a laser dot."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r009"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H084",
+    "group": "Missing alternative",
+    "query": "Е-ink құрылғым табылды ма? Экраннан кітап оқимын.",
+    "expected": [
+      "r011",
+      "r012"
+    ],
+    "returned": [
+      "r012"
+    ],
+    "reference": "Электронная читалка / E-reader",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Е-ink құрылғым табылды ма? Экраннан кітап оқимын.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r011",
+          "r012",
+          "r005",
+          "r009",
+          "r001",
+          "r004",
+          "r016",
+          "r029",
+          "r006",
+          "r010",
+          "r035",
+          "r020"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-07",
+        "ids": [
+          "r011",
+          "r012",
+          "r009",
+          "r004",
+          "r006",
+          "r035",
+          "r016",
+          "r010",
+          "r020"
+        ],
+        "evidence": {
+          "r011": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r012": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r011",
+          "r012",
+          "r009",
+          "r004",
+          "r006",
+          "r035"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r012"
+        ],
+        "quotes": {
+          "r012": "An e-ink reader in a brown folding cover, with a single physical home button."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r012"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H085",
+    "group": "Missing alternative",
+    "query": "Has anyone handed in a spare padlock key? I don't remember the colour of the plastic part.",
+    "expected": [
+      "r013",
+      "r014"
+    ],
+    "returned": [
+      "r014"
+    ],
+    "reference": "Кішкентай аспалы құлыптың кілті / Padlock key",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Has anyone handed in a spare padlock key? I don't remember the colour of the plastic part.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r014",
+          "r013",
+          "r051",
+          "r015",
+          "r017",
+          "r016",
+          "r020",
+          "r009",
+          "r042",
+          "r034",
+          "r035",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-08",
+        "ids": [
+          "r014",
+          "r013",
+          "r015",
+          "r017",
+          "r016",
+          "r034",
+          "r035",
+          "r020",
+          "r042",
+          "r022"
+        ],
+        "evidence": {
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r014",
+          "r013",
+          "r015",
+          "r017",
+          "r016",
+          "r034"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r014"
+        ],
+        "quotes": {
+          "r014": "Tiny key with a yellow oval plastic head, no ring."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r014"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H086",
+    "group": "Missing alternative",
+    "query": "У кого-то нашлась контактная таблетка от подъезда? Форма пока неизвестна.",
+    "expected": [
+      "r015",
+      "r016"
+    ],
+    "returned": [
+      "r015"
+    ],
+    "reference": "Подъездный ключ-таблетка / Door entry fob",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "У кого-то нашлась контактная таблетка от подъезда? Форма пока неизвестна.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r015",
+          "r016",
+          "r014",
+          "r009",
+          "r013",
+          "r001",
+          "r038",
+          "r006",
+          "r010",
+          "r004",
+          "r005",
+          "r041"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-09",
+        "ids": [
+          "r015",
+          "r013",
+          "r006",
+          "r010",
+          "r041",
+          "r016",
+          "r014",
+          "r038"
+        ],
+        "evidence": {
+          "r015": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r038": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r015",
+          "r013",
+          "r006",
+          "r010",
+          "r041",
+          "r016"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r015"
+        ],
+        "quotes": {
+          "r015": "Синяя круглая контактная таблетка в пластике."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r015"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H087",
+    "group": "Missing alternative",
+    "query": "Қағаз ноталар салынған папкамды іздеп жүрмін. Сырты қандай болғаны есімде жоқ.",
+    "expected": [
+      "r017",
+      "r018"
+    ],
+    "returned": [
+      "r017"
+    ],
+    "reference": "Нотная папка / Music score folder",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Қағаз ноталар салынған папкамды іздеп жүрмін. Сырты қандай болғаны есімде жоқ.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r017",
+          "r018",
+          "r041",
+          "r029",
+          "r030",
+          "r004",
+          "r026",
+          "r042",
+          "r001",
+          "r035",
+          "r020",
+          "r016"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-10",
+        "ids": [
+          "r017",
+          "r041",
+          "r018",
+          "r042",
+          "r020",
+          "r016"
+        ],
+        "evidence": {
+          "r017": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r017",
+          "r041",
+          "r018",
+          "r042",
+          "r020",
+          "r016"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r017"
+        ],
+        "quotes": {
+          "r017": "Спиральная чёрная папка, снаружи скрипичный ключ, внутри ноты."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r017"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H088",
+    "group": "Missing alternative",
+    "query": "Any found tube for carrying rolled architecture drawings?",
+    "expected": [
+      "r019",
+      "r020"
+    ],
+    "returned": [
+      "r020"
+    ],
+    "reference": "Рулон с чертежом / Drawing tube",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Any found tube for carrying rolled architecture drawings?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r020",
+          "r019",
+          "r051",
+          "r042",
+          "r018",
+          "r031",
+          "r030",
+          "r016",
+          "r029",
+          "r046",
+          "r014",
+          "r035"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r020",
+          "r019",
+          "r016",
+          "r014",
+          "r042",
+          "r018",
+          "r046"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r018": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r020",
+          "r019",
+          "r016",
+          "r014",
+          "r042",
+          "r018"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r020"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H089",
+    "group": "Missing alternative",
+    "query": "Ищу утеплённую безрукавку. Какая на ней застёжка, сейчас не вспомню.",
+    "expected": [
+      "r021",
+      "r022"
+    ],
+    "returned": [
+      "r022"
+    ],
+    "reference": "Жилет / Sleeveless vest",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу утеплённую безрукавку. Какая на ней застёжка, сейчас не вспомню.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r021",
+          "r022",
+          "r024",
+          "r028",
+          "r031",
+          "r016",
+          "r034",
+          "r004",
+          "r032",
+          "r009",
+          "r035",
+          "r020"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-12",
+        "ids": [
+          "r021",
+          "r016",
+          "r022",
+          "r024",
+          "r020"
+        ],
+        "evidence": {
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r021",
+          "r016",
+          "r022",
+          "r024",
+          "r020"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r022"
+        ],
+        "quotes": {
+          "r022": "Bright orange padded gilet with a zipper."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r022"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H090",
+    "group": "Wrong item",
+    "query": "Кім қысқы тоқылған бөрік тауып алды? Басқа белгілерін өзім айтамын.",
+    "expected": [
+      "r023",
+      "r024"
+    ],
+    "returned": [
+      "r020",
+      "r045"
+    ],
+    "reference": "Күлгін бөрік / Knitted beanie",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кім қысқы тоқылған бөрік тауып алды? Басқа белгілерін өзім айтамын.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r031",
+          "r020",
+          "r032",
+          "r005",
+          "r010",
+          "r041",
+          "r049",
+          "r025",
+          "r022",
+          "r050",
+          "r001",
+          "r045"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-13",
+        "ids": [
+          "r020",
+          "r045",
+          "r022"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r020",
+          "r045",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020",
+          "r045",
+          "r022"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой.",
+          "r022": "Bright orange padded gilet with a zipper."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A white plastic drawing tube, a lavender silicone collapsible cup, and an orange padded vest with a zipper were found. None of these match the student's description of what was los"
+      },
+      {
+        "action": "rank",
+        "query": "Кім қысқы тоқылған бөрік тауып алды? Басқа белгілерін өзім айтамын. A white plastic drawing tube, a lavender silicone collapsible cup, and an orange padded vest with a zipper were found. None of these match the student's description of what was los",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r020",
+          "r031",
+          "r022",
+          "r049",
+          "r005",
+          "r032",
+          "r025",
+          "r010",
+          "r041",
+          "r044",
+          "r030",
+          "r045"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-13",
+        "ids": [
+          "r020",
+          "r022",
+          "r044",
+          "r045"
+        ],
+        "evidence": {
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r020",
+          "r022",
+          "r044",
+          "r045"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r020",
+          "r045"
+        ],
+        "quotes": {
+          "r020": "Wide white plastic drafting tube with a shoulder strap.",
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r020",
+          "r045"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H091",
+    "group": "Missing alternative",
+    "query": "Square silk scarf missing. I wore it at my neck. Has more than one turned up?",
+    "expected": [
+      "r025",
+      "r026"
+    ],
+    "returned": [
+      "r025"
+    ],
+    "reference": "Silk neckerchief / Мойын орамал",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Square silk scarf missing. I wore it at my neck. Has more than one turned up?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r025",
+          "r024",
+          "r016",
+          "r022",
+          "r034",
+          "r029",
+          "r035",
+          "r020",
+          "r009",
+          "r026",
+          "r004",
+          "r042"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-02",
+        "ids": [
+          "r025",
+          "r029",
+          "r024",
+          "r016",
+          "r022",
+          "r034",
+          "r035",
+          "r020",
+          "r009",
+          "r026",
+          "r004",
+          "r042"
+        ],
+        "evidence": {
+          "r025": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 16
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 15
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r026": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r025",
+          "r029",
+          "r024",
+          "r016",
+          "r022",
+          "r034"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r025"
+        ],
+        "quotes": {
+          "r025": "A small square silk scarf, blue with white dots."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r025"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H092",
+    "group": "Missing alternative",
+    "query": "Находилась небольшая сумка, которую носят через плечо, как у почтальона?",
+    "expected": [
+      "r027",
+      "r028"
+    ],
+    "returned": [
+      "r027"
+    ],
+    "reference": "Сумка через плечо / Messenger bag",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Находилась небольшая сумка, которую носят через плечо, как у почтальона?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r027",
+          "r028",
+          "r031",
+          "r030",
+          "r029",
+          "r020",
+          "r045",
+          "r016",
+          "r034",
+          "r035",
+          "r022",
+          "r004"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r027",
+          "r031",
+          "r028",
+          "r029",
+          "r030",
+          "r020",
+          "r045",
+          "r016",
+          "r034",
+          "r035",
+          "r022",
+          "r004"
+        ],
+        "evidence": {
+          "r027": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r027",
+          "r031",
+          "r028",
+          "r029",
+          "r030",
+          "r020"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r027"
+        ],
+        "quotes": {
+          "r027": "Компактная сумка-почтальонка с оливковым клапаном и латунной пряжкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r027"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H093",
+    "group": "Extra candidate",
+    "query": "Жазу құралдарын салатын пенал бар ма? Түсін айтпаймын.",
+    "expected": [
+      "r029",
+      "r030"
+    ],
+    "returned": [
+      "r029",
+      "r005"
+    ],
+    "reference": "Қара қарындашсауыт / Pencil pouch",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Жазу құралдарын салатын пенал бар ма? Түсін айтпаймын.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r029",
+          "r005",
+          "r030",
+          "r034",
+          "r013",
+          "r010",
+          "r047",
+          "r009",
+          "r020",
+          "r028",
+          "r042",
+          "r014"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-04",
+        "ids": [
+          "r029",
+          "r005",
+          "r009",
+          "r030",
+          "r034",
+          "r013",
+          "r010",
+          "r047",
+          "r020",
+          "r028",
+          "r042",
+          "r014"
+        ],
+        "evidence": {
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r005": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r013": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r010": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r047": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r029",
+          "r005",
+          "r009",
+          "r030",
+          "r034",
+          "r013"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r029",
+          "r005"
+        ],
+        "quotes": {
+          "r029": "Қара цилиндр пішінді пенал көк сыдырмамен жабылады.",
+          "r005": "Планшетке арналған ақ стилус, ұшы ауыстырылады."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r029",
+          "r005"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H094",
+    "group": "Missing alternative",
+    "query": "I left my drawstring sports kit bag behind. Can you show possible matches?",
+    "expected": [
+      "r031",
+      "r032"
+    ],
+    "returned": [
+      "r031"
+    ],
+    "reference": "Drawstring gym sack / Мешок для формы",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "I left my drawstring sports kit bag behind. Can you show possible matches?",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r031",
+          "r028",
+          "r027",
+          "r020",
+          "r022",
+          "r030",
+          "r004",
+          "r035",
+          "r016",
+          "r021",
+          "r029",
+          "r048"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-05",
+        "ids": [
+          "r031",
+          "r028",
+          "r004",
+          "r035",
+          "r029",
+          "r020",
+          "r022",
+          "r030",
+          "r016",
+          "r021",
+          "r048"
+        ],
+        "evidence": {
+          "r031": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r029": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r048": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r031",
+          "r028",
+          "r004",
+          "r035",
+          "r029",
+          "r020"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r031"
+        ],
+        "quotes": {
+          "r031": "Red mesh bag with a white drawstring, no logo."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r031"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H095",
+    "group": "Missing alternative",
+    "query": "Браслет с руки потерялся. Металлический он или кожаный, уточню позже.",
+    "expected": [
+      "r033",
+      "r034"
+    ],
+    "returned": [
+      "r033"
+    ],
+    "reference": "Браслет / Білезік",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Браслет с руки потерялся. Металлический он или кожаный, уточню позже.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r033",
+          "r034",
+          "r016",
+          "r014",
+          "r009",
+          "r028",
+          "r051",
+          "r022",
+          "r024",
+          "r004",
+          "r021",
+          "r006"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-06",
+        "ids": [
+          "r033",
+          "r009",
+          "r028",
+          "r004",
+          "r006",
+          "r034",
+          "r016",
+          "r014",
+          "r022",
+          "r024",
+          "r021"
+        ],
+        "evidence": {
+          "r033": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r028": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r024": {
+            "place_overlap": null,
+            "days_after_loss": 12
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r033",
+          "r009",
+          "r028",
+          "r004",
+          "r006",
+          "r034"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r033"
+        ],
+        "quotes": {
+          "r033": "Стальной браслет, три плоских прямоугольных звена."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r033"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H097",
+    "group": "Missing alternative",
+    "query": "Any found credit-card sleeves? I couldn't say which one I took this morning.",
+    "expected": [
+      "r037",
+      "r038"
+    ],
+    "returned": [
+      "r038"
+    ],
+    "reference": "Картхолдер / Card wallet",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Any found credit-card sleeves? I couldn't say which one I took this morning.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r038",
+          "r037",
+          "r019",
+          "r022",
+          "r016",
+          "r035",
+          "r001",
+          "r046",
+          "r030",
+          "r009",
+          "r029",
+          "r020"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-08",
+        "ids": [
+          "r038",
+          "r037",
+          "r019",
+          "r035",
+          "r030",
+          "r022",
+          "r016",
+          "r046",
+          "r020"
+        ],
+        "evidence": {
+          "r038": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r037": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r019": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 9
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r038",
+          "r037",
+          "r019",
+          "r035",
+          "r030",
+          "r022"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r038"
+        ],
+        "quotes": {
+          "r038": "Pink card sleeve with a clear front pocket. The pocket is empty."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r038"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H098",
+    "group": "Missing alternative",
+    "query": "Пропала небольшая книга-определитель птиц. На обложке тоже птица.",
+    "expected": [
+      "r039",
+      "r040"
+    ],
+    "returned": [
+      "r040"
+    ],
+    "reference": "Field guide to birds / Құстар анықтамалығы",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Пропала небольшая книга-определитель птиц. На обложке тоже птица.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r011",
+          "r039",
+          "r040",
+          "r042",
+          "r004",
+          "r016",
+          "r009",
+          "r029",
+          "r034",
+          "r030",
+          "r035",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-09",
+        "ids": [
+          "r039",
+          "r034",
+          "r030",
+          "r040",
+          "r042",
+          "r016",
+          "r022"
+        ],
+        "evidence": {
+          "r039": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r040": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r039",
+          "r034",
+          "r030",
+          "r040",
+          "r042",
+          "r016"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r040"
+        ],
+        "quotes": {
+          "r040": "Қоңыр мұқабада бүркіт бейнеленген шағын орнитологиялық анықтамалық."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r040"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H099",
+    "group": "Missing alternative",
+    "query": "Сурет дәптерімде сызық жоқ. Сыртын кейін айтып беремін.",
+    "expected": [
+      "r041",
+      "r042"
+    ],
+    "returned": [
+      "r041"
+    ],
+    "reference": "Скетчбук / Sketch pad",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Сурет дәптерімде сызық жоқ. Сыртын кейін айтып беремін.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r005",
+          "r042",
+          "r041",
+          "r030",
+          "r001",
+          "r022",
+          "r050",
+          "r045",
+          "r033",
+          "r029",
+          "r028",
+          "r020"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-10",
+        "ids": [
+          "r041",
+          "r042",
+          "r045",
+          "r022",
+          "r020"
+        ],
+        "evidence": {
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r041": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 7
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r041",
+          "r042",
+          "r045",
+          "r022",
+          "r020"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r041"
+        ],
+        "quotes": {
+          "r041": "Квадратный блокнот с чёрной обложкой и белой бумагой без разлиновки."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "kk",
+        "asked": true,
+        "ids": [
+          "r041"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H100",
+    "group": "Extra candidate",
+    "query": "Glass drinking bottle with a silicone cover. No idea which colour was in my bag.",
+    "expected": [
+      "r043",
+      "r044"
+    ],
+    "returned": [
+      "r044",
+      "r043",
+      "r046"
+    ],
+    "reference": "Шыны бөтелке / Glass water bottle",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Glass drinking bottle with a silicone cover. No idea which colour was in my bag.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r044",
+          "r043",
+          "r031",
+          "r028",
+          "r027",
+          "r046",
+          "r045",
+          "r016",
+          "r035",
+          "r042",
+          "r012",
+          "r020"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r044",
+          "r043",
+          "r045",
+          "r046",
+          "r016",
+          "r012",
+          "r042",
+          "r020"
+        ],
+        "evidence": {
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 3
+          },
+          "r042": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r012": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r044",
+          "r043",
+          "r045",
+          "r046",
+          "r016",
+          "r012"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044",
+          "r043",
+          "r046"
+        ],
+        "quotes": {
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve.",
+          "r043": "Көк силикон тысқа салынған мөлдір шыны су құтысы.",
+          "r046": "A mint-green pocket cup with telescoping silicone rings."
+        }
+      },
+      {
+        "action": "refine_query",
+        "rewrite": "A clear glass bottle with a peach-coloured silicone sleeve, or a clear glass water bottle with a blue or sky-coloured silicone cover, or a mint-green collapsible cup with silicone "
+      },
+      {
+        "action": "rank",
+        "query": "Glass drinking bottle with a silicone cover. No idea which colour was in my bag. A clear glass bottle with a peach-coloured silicone sleeve, or a clear glass water bottle with a blue or sky-coloured silicone cover, or a mint-green collapsible cup with silicone ",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r044",
+          "r043",
+          "r046",
+          "r027",
+          "r035",
+          "r004",
+          "r039",
+          "r012",
+          "r029",
+          "r021",
+          "r031",
+          "r028"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-11",
+        "ids": [
+          "r044",
+          "r043",
+          "r046",
+          "r012",
+          "r021"
+        ],
+        "evidence": {
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r012": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r021": {
+            "place_overlap": null,
+            "days_after_loss": 2
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r044",
+          "r043",
+          "r046",
+          "r012",
+          "r021"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r044",
+          "r043",
+          "r046"
+        ],
+        "quotes": {
+          "r044": "Clear glass bottle with a peach-coloured silicone sleeve.",
+          "r043": "Көк силикон тысқа салынған мөлдір шыны су құтысы.",
+          "r046": "A mint-green pocket cup with telescoping silicone rings."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "en",
+        "asked": true,
+        "ids": [
+          "r044",
+          "r043",
+          "r046"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H101",
+    "group": "Missing alternative",
+    "query": "Ищу складную силиконовую чашку на случай поездок.",
+    "expected": [
+      "r045",
+      "r046"
+    ],
+    "returned": [
+      "r045"
+    ],
+    "reference": "Складной стакан / Collapsible cup",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Ищу складную силиконовую чашку на случай поездок.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r045",
+          "r046",
+          "r043",
+          "r044",
+          "r032",
+          "r001",
+          "r035",
+          "r020",
+          "r027",
+          "r004",
+          "r029",
+          "r051"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-12",
+        "ids": [
+          "r045",
+          "r043",
+          "r046",
+          "r044",
+          "r020"
+        ],
+        "evidence": {
+          "r045": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r046": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r043": {
+            "place_overlap": null,
+            "days_after_loss": 0
+          },
+          "r044": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r045",
+          "r043",
+          "r046",
+          "r044",
+          "r020"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r045"
+        ],
+        "quotes": {
+          "r045": "Лиловый силиконовый походный стакан складывается гармошкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r045"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "H104",
+    "group": "Missing alternative",
+    "query": "Кажется, оставил зажим-каподастр для гитары. Цвет не помню.",
+    "expected": [
+      "r051",
+      "r052"
+    ],
+    "returned": [
+      "r052"
+    ],
+    "reference": "Guitar capo / Каподастр",
+    "trace": [
+      {
+        "action": "rank",
+        "query": "Кажется, оставил зажим-каподастр для гитары. Цвет не помню.",
+        "engine": "hybrid",
+        "scanned": 52,
+        "ids": [
+          "r052",
+          "r051",
+          "r035",
+          "r014",
+          "r016",
+          "r006",
+          "r034",
+          "r030",
+          "r004",
+          "r020",
+          "r009",
+          "r022"
+        ]
+      },
+      {
+        "action": "filter_context",
+        "place": "",
+        "date": "2026-10-03",
+        "ids": [
+          "r052",
+          "r051",
+          "r035",
+          "r014",
+          "r016",
+          "r006",
+          "r034",
+          "r030",
+          "r004",
+          "r020",
+          "r009",
+          "r022"
+        ],
+        "evidence": {
+          "r052": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r051": {
+            "place_overlap": null,
+            "days_after_loss": 1
+          },
+          "r035": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r014": {
+            "place_overlap": null,
+            "days_after_loss": 10
+          },
+          "r016": {
+            "place_overlap": null,
+            "days_after_loss": 11
+          },
+          "r006": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r034": {
+            "place_overlap": null,
+            "days_after_loss": 8
+          },
+          "r030": {
+            "place_overlap": null,
+            "days_after_loss": 6
+          },
+          "r004": {
+            "place_overlap": null,
+            "days_after_loss": 5
+          },
+          "r020": {
+            "place_overlap": null,
+            "days_after_loss": 13
+          },
+          "r009": {
+            "place_overlap": null,
+            "days_after_loss": 4
+          },
+          "r022": {
+            "place_overlap": null,
+            "days_after_loss": 14
+          }
+        }
+      },
+      {
+        "action": "inspect_public",
+        "ids": [
+          "r052",
+          "r051",
+          "r035",
+          "r014",
+          "r016",
+          "r006"
+        ]
+      },
+      {
+        "action": "decide",
+        "engine": "ollama",
+        "ids": [
+          "r052"
+        ],
+        "quotes": {
+          "r052": "Чёрный винтовой зажим для струн гитары с резиновой подушечкой."
+        }
+      },
+      {
+        "action": "clarify",
+        "language": "ru",
+        "asked": true,
+        "ids": [
+          "r052"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,409 @@
+[
+  {
+    "task": {
+      "id": "H081",
+      "query": "I used an electronic drawing pen last week. Any found tablet styluses?",
+      "place": "",
+      "date": "2026-10-04",
+      "gold": [
+        "r005",
+        "r006"
+      ],
+      "kind": "ambiguous",
+      "multi_tool": true,
+      "reference": "Сурет салатын қалам / Стилус для планшета"
+    },
+    "solved": true,
+    "run": {
+      "case": "H081",
+      "mode": "full",
+      "ids": [
+        "r005",
+        "r006"
+      ],
+      "answer": "Possible matches are listed below. «Сурет салатын қалам» · Учебный корпус · 2026-10-05. «Планшетке арналған ақ стилус, ұшы ауыстырылады.».",
+      "question": "What private detail would help the finder recognize your item?",
+      "trace": [
+        {
+          "action": "rank",
+          "query": "I used an electronic drawing pen last week. Any found tablet styluses?",
+          "engine": "hybrid",
+          "scanned": 52,
+          "ids": [
+            "r005",
+            "r006",
+            "r020",
+            "r009",
+            "r042",
+            "r030",
+            "r048",
+            "r001",
+            "r016",
+            "r004",
+            "r014",
+            "r012"
+          ]
+        },
+        {
+          "action": "filter_context",
+          "place": "",
+          "date": "2026-10-04",
+          "ids": [
+            "r005",
+            "r009",
+            "r006",
+            "r020",
+            "r042",
+            "r030",
+            "r048",
+            "r016",
+            "r004",
+            "r014",
+            "r012"
+          ],
+          "evidence": {
+            "r005": {
+              "place_overlap": null,
+              "days_after_loss": 1
+            },
+            "r006": {
+              "place_overlap": null,
+              "days_after_loss": 5
+            },
+            "r020": {
+              "place_overlap": null,
+              "days_after_loss": 12
+            },
+            "r009": {
+              "place_overlap": null,
+              "days_after_loss": 3
+            },
+            "r042": {
+              "place_overlap": null,
+              "days_after_loss": 11
+            },
+            "r030": {
+              "place_overlap": null,
+              "days_after_loss": 5
+            },
+            "r048": {
+              "place_overlap": null,
+              "days_after_loss": 14
+            },
+            "r016": {
+              "place_overlap": null,
+              "days_after_loss": 10
+            },
+            "r004": {
+              "place_overlap": null,
+              "days_after_loss": 4
+            },
+            "r014": {
+              "place_overlap": null,
+              "days_after_loss": 9
+            },
+            "r012": {
+              "place_overlap": null,
+              "days_after_loss": 8
+            }
+          }
+        },
+        {
+          "action": "inspect_public",
+          "ids": [
+            "r005",
+            "r009",
+            "r006",
+            "r020",
+            "r042",
+            "r030"
+          ]
+        },
+        {
+          "action": "decide",
+          "engine": "ollama",
+          "ids": [
+            "r005",
+            "r006"
+          ],
+          "quotes": {
+            "r005": "Планшетке арналған ақ стилус, ұшы ауыстырылады.",
+            "r006": "Чёрный цифровой карандаш с круглым серебристым торцом."
+          }
+        },
+        {
+          "action": "clarify",
+          "language": "en",
+          "asked": true,
+          "ids": [
+            "r005",
+            "r006"
+          ]
+        }
+      ],
+      "steps": 5,
+      "llm_calls": 1
+    }
+  },
+  {
+    "task": {
+      "id": "H024",
+      "query": "Ищу исключительно квадратный зелёный электронный брелок для домофона.",
+      "place": "",
+      "date": "2026-10-09",
+      "gold": [],
+      "kind": "absent",
+      "multi_tool": false,
+      "reference": "No report satisfies these stated distinguishing features."
+    },
+    "solved": true,
+    "run": {
+      "case": "H024",
+      "mode": "full",
+      "ids": [],
+      "answer": "Подходящих находок пока нет.",
+      "question": null,
+      "trace": [
+        {
+          "action": "rank",
+          "query": "Ищу исключительно квадратный зелёный электронный брелок для домофона.",
+          "engine": "hybrid",
+          "scanned": 52,
+          "ids": [
+            "r013",
+            "r021",
+            "r035",
+            "r046",
+            "r039",
+            "r001",
+            "r033",
+            "r050",
+            "r018",
+            "r030",
+            "r044",
+            "r022"
+          ]
+        },
+        {
+          "action": "filter_context",
+          "place": "",
+          "date": "2026-10-09",
+          "ids": [
+            "r013",
+            "r039",
+            "r021",
+            "r046",
+            "r030",
+            "r018",
+            "r044",
+            "r022"
+          ],
+          "evidence": {
+            "r013": {
+              "place_overlap": null,
+              "days_after_loss": 0
+            },
+            "r021": {
+              "place_overlap": null,
+              "days_after_loss": 4
+            },
+            "r046": {
+              "place_overlap": null,
+              "days_after_loss": 8
+            },
+            "r039": {
+              "place_overlap": null,
+              "days_after_loss": 1
+            },
+            "r018": {
+              "place_overlap": null,
+              "days_after_loss": 6
+            },
+            "r030": {
+              "place_overlap": null,
+              "days_after_loss": 0
+            },
+            "r044": {
+              "place_overlap": null,
+              "days_after_loss": 7
+            },
+            "r022": {
+              "place_overlap": null,
+              "days_after_loss": 8
+            }
+          }
+        },
+        {
+          "action": "inspect_public",
+          "ids": [
+            "r013",
+            "r039",
+            "r021",
+            "r046",
+            "r030",
+            "r018"
+          ]
+        },
+        {
+          "action": "decide",
+          "engine": "ollama",
+          "ids": [],
+          "quotes": {}
+        },
+        {
+          "action": "clarify",
+          "language": "ru",
+          "asked": false,
+          "ids": []
+        }
+      ],
+      "steps": 5,
+      "llm_calls": 1
+    }
+  },
+  {
+    "task": {
+      "id": "H002",
+      "query": "Need the backup brick in the soft black bumper. It plugs into a computer.",
+      "place": "Столовая",
+      "date": "2026-10-05",
+      "gold": [
+        "r002"
+      ],
+      "kind": "specific",
+      "multi_tool": true,
+      "reference": "Сыртқы диск · Столовая"
+    },
+    "solved": false,
+    "run": {
+      "case": "H002",
+      "mode": "full",
+      "ids": [
+        "r002",
+        "r032"
+      ],
+      "answer": "Possible matches are listed below. «Сыртқы диск» · Столовая · 2026-10-07. «Қара резеңке қаптамалы, алақандай сыртқы SSD диск.».",
+      "question": "What private detail would help the finder recognize your item?",
+      "trace": [
+        {
+          "action": "rank",
+          "query": "Need the backup brick in the soft black bumper. It plugs into a computer.",
+          "engine": "hybrid",
+          "scanned": 52,
+          "ids": [
+            "r009",
+            "r024",
+            "r048",
+            "r035",
+            "r028",
+            "r049",
+            "r006",
+            "r029",
+            "r052",
+            "r032",
+            "r002",
+            "r041"
+          ]
+        },
+        {
+          "action": "filter_context",
+          "place": "Столовая",
+          "date": "2026-10-05",
+          "ids": [
+            "r002",
+            "r009",
+            "r035",
+            "r028",
+            "r032",
+            "r029",
+            "r052",
+            "r024",
+            "r048",
+            "r006",
+            "r041"
+          ],
+          "evidence": {
+            "r009": {
+              "place_overlap": false,
+              "days_after_loss": 2
+            },
+            "r024": {
+              "place_overlap": false,
+              "days_after_loss": 13
+            },
+            "r048": {
+              "place_overlap": false,
+              "days_after_loss": 13
+            },
+            "r035": {
+              "place_overlap": false,
+              "days_after_loss": 3
+            },
+            "r028": {
+              "place_overlap": false,
+              "days_after_loss": 3
+            },
+            "r006": {
+              "place_overlap": false,
+              "days_after_loss": 4
+            },
+            "r029": {
+              "place_overlap": false,
+              "days_after_loss": 0
+            },
+            "r052": {
+              "place_overlap": false,
+              "days_after_loss": 3
+            },
+            "r032": {
+              "place_overlap": true,
+              "days_after_loss": 5
+            },
+            "r002": {
+              "place_overlap": true,
+              "days_after_loss": 2
+            },
+            "r041": {
+              "place_overlap": false,
+              "days_after_loss": 6
+            }
+          }
+        },
+        {
+          "action": "inspect_public",
+          "ids": [
+            "r002",
+            "r009",
+            "r035",
+            "r028",
+            "r032",
+            "r029"
+          ]
+        },
+        {
+          "action": "decide",
+          "engine": "ollama",
+          "ids": [
+            "r002",
+            "r032"
+          ],
+          "quotes": {
+            "r002": "Қара резеңке қаптамалы, алақандай сыртқы SSD диск.",
+            "r032": "Рюкзак-мешок на шнурке, плотная чёрная ткань с белым номером."
+          }
+        },
+        {
+          "action": "clarify",
+          "language": "en",
+          "asked": true,
+          "ids": [
+            "r002",
+            "r032"
+          ]
+        }
+      ],
+      "steps": 5,
+      "llm_calls": 1
+    }
+  }
+]

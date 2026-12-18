@@ -1,0 +1,1124 @@
+[
+  {
+    "id": "Q001",
+    "query": "My tiny metal drive for backups disappeared; the shell was silver.",
+    "place": "Библиотека",
+    "date": "2026-10-02",
+    "gold": [
+      "r001"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "External SSD · Библиотека"
+  },
+  {
+    "id": "Q002",
+    "query": "После обеда пропал мой карманный накопитель в резиновой оболочке.",
+    "place": "Столовая",
+    "date": "2026-10-05",
+    "gold": [
+      "r002"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Сыртқы диск · Столовая"
+  },
+  {
+    "id": "Q003",
+    "query": "I can't remember whether the external SSD had its protective sleeve on.",
+    "place": "",
+    "date": "2026-10-02",
+    "gold": [
+      "r001",
+      "r002"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "External SSD / Сыртқы диск"
+  },
+  {
+    "id": "Q004",
+    "query": "Алмадай дөңгелек сары колонкамды көргендер бар ма?",
+    "place": "Спортзал",
+    "date": "2026-10-03",
+    "gold": [
+      "r003"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Беспроводная колонка · Спортзал"
+  },
+  {
+    "id": "Q005",
+    "query": "Ищу портативную акустику, она тёмно-синяя и обтянута тканью.",
+    "place": "Библиотека",
+    "date": "2026-10-06",
+    "gold": [
+      "r004"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Portable speaker · Библиотека"
+  },
+  {
+    "id": "Q006",
+    "query": "Блютуз колонкам жоғалды, түсін айтсам қателесуім мүмкін.",
+    "place": "",
+    "date": "2026-10-03",
+    "gold": [
+      "r003",
+      "r004"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Беспроводная колонка / Portable speaker"
+  },
+  {
+    "id": "Q007",
+    "query": "I misplaced the white pen I draw on my tablet with.",
+    "place": "Учебный корпус",
+    "date": "2026-10-04",
+    "gold": [
+      "r005"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Сурет салатын қалам · Учебный корпус"
+  },
+  {
+    "id": "Q008",
+    "query": "Планшетімнің қара электрондық қаламын жоғалтып алдым.",
+    "place": "Медиалаборатория",
+    "date": "2026-10-07",
+    "gold": [
+      "r006"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Стилус для планшета · Медиалаборатория"
+  },
+  {
+    "id": "Q009",
+    "query": "Has anyone turned in a digital pen for a tablet?",
+    "place": "",
+    "date": "2026-10-04",
+    "gold": [
+      "r005",
+      "r006"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Сурет салатын қалам / Стилус для планшета"
+  },
+  {
+    "id": "Q010",
+    "query": "Long orange cable with Type-C plugs. Anyone seen it?",
+    "place": "Столовая",
+    "date": "2026-10-05",
+    "gold": [
+      "r007"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Зарядный провод · Столовая"
+  },
+  {
+    "id": "Q011",
+    "query": "Серый коротыш для зарядки телефона, тайп-си с обоих концов.",
+    "place": "Главный вход",
+    "date": "2026-10-08",
+    "gold": [
+      "r008"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Type C кабелі · Главный вход"
+  },
+  {
+    "id": "Q012",
+    "query": "Зарядтайтын USB-C сымымды іздеп жүрмін.",
+    "place": "",
+    "date": "2026-10-05",
+    "gold": [
+      "r007",
+      "r008"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Зарядный провод / Type C кабелі"
+  },
+  {
+    "id": "Q013",
+    "query": "На защите пользовался чёрной указкой с тремя кнопками, потом оставил её.",
+    "place": "Студенческий центр",
+    "date": "2026-10-06",
+    "gold": [
+      "r009"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Wireless presenter · Студенческий центр"
+  },
+  {
+    "id": "Q014",
+    "query": "I need the white two-button device for advancing presentation slides.",
+    "place": "Учебный корпус",
+    "date": "2026-10-09",
+    "gold": [
+      "r010"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Слайд ауыстырғыш · Учебный корпус"
+  },
+  {
+    "id": "Q015",
+    "query": "Слайдтарды алмасатын шағын пульт кімде?",
+    "place": "",
+    "date": "2026-10-06",
+    "gold": [
+      "r009",
+      "r010"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Wireless presenter / Слайд ауыстырғыш"
+  },
+  {
+    "id": "Q016",
+    "query": "Экраны қағаз сияқты, көк тысқа салынған кітап оқитын құрылғы жоғалды.",
+    "place": "Главный вход",
+    "date": "2026-10-07",
+    "gold": [
+      "r011"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Электронная читалка · Главный вход"
+  },
+  {
+    "id": "Q017",
+    "query": "Потерял электронную книжку в коричневом переплёте с кнопкой домой.",
+    "place": "Спортзал",
+    "date": "2026-10-10",
+    "gold": [
+      "r012"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "E-reader · Спортзал"
+  },
+  {
+    "id": "Q018",
+    "query": "Looking for a device for reading ebooks with an e-ink screen.",
+    "place": "",
+    "date": "2026-10-07",
+    "gold": [
+      "r011",
+      "r012"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Электронная читалка / E-reader"
+  },
+  {
+    "id": "Q019",
+    "query": "Ключик от навесного замка, зелёная квадратная ручка.",
+    "place": "Остановка",
+    "date": "2026-10-08",
+    "gold": [
+      "r013"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Кішкентай аспалы құлыптың кілті · Остановка"
+  },
+  {
+    "id": "Q020",
+    "query": "I misplaced my little yellow oval-headed padlock key.",
+    "place": "Студенческий центр",
+    "date": "2026-10-11",
+    "gold": [
+      "r014"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Padlock key · Студенческий центр"
+  },
+  {
+    "id": "Q021",
+    "query": "Tiny spare key for my padlock, can't recall which colour I took.",
+    "place": "",
+    "date": "2026-10-08",
+    "gold": [
+      "r013",
+      "r014"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Кішкентай аспалы құлыптың кілті / Padlock key"
+  },
+  {
+    "id": "Q022",
+    "query": "Blue round touch key for my apartment entrance disappeared.",
+    "place": "Библиотека",
+    "date": "2026-10-09",
+    "gold": [
+      "r015"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Подъездный ключ-таблетка · Библиотека"
+  },
+  {
+    "id": "Q023",
+    "query": "Үйімнің есігін ашатын қызыл жарты дөңгелек электронды кілт табылды ма?",
+    "place": "Учебный корпус",
+    "date": "2026-10-12",
+    "gold": [
+      "r016"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Door entry fob · Учебный корпус"
+  },
+  {
+    "id": "Q024",
+    "query": "Ищу ключ-таблетку от домофона.",
+    "place": "",
+    "date": "2026-10-09",
+    "gold": [
+      "r015",
+      "r016"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Подъездный ключ-таблетка / Door entry fob"
+  },
+  {
+    "id": "Q025",
+    "query": "Жоғалған нота папкам қара, сыртында скрипка кілті бар.",
+    "place": "Учебный корпус",
+    "date": "2026-10-10",
+    "gold": [
+      "r017"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Нотная папка · Учебный корпус"
+  },
+  {
+    "id": "Q026",
+    "query": "Мои ноты в бордовой папке на кольцах кто-нибудь видел?",
+    "place": "Библиотека",
+    "date": "2026-10-13",
+    "gold": [
+      "r018"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Music score folder · Библиотека"
+  },
+  {
+    "id": "Q027",
+    "query": "My binder full of sheet music got left behind.",
+    "place": "",
+    "date": "2026-10-10",
+    "gold": [
+      "r017",
+      "r018"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Нотная папка / Music score folder"
+  },
+  {
+    "id": "Q028",
+    "query": "My blue cardboard cylinder for architecture drawings had a red cap.",
+    "place": "Медиалаборатория",
+    "date": "2026-10-11",
+    "gold": [
+      "r019"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Рулон с чертежом · Медиалаборатория"
+  },
+  {
+    "id": "Q029",
+    "query": "Ищу белый тубус из пластика с плечевым ремнём.",
+    "place": "Остановка",
+    "date": "2026-10-14",
+    "gold": [
+      "r020"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Drawing tube · Остановка"
+  },
+  {
+    "id": "Q030",
+    "query": "Сызба таситын тубусымды ұмыттым.",
+    "place": "",
+    "date": "2026-10-11",
+    "gold": [
+      "r019",
+      "r020"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Рулон с чертежом / Drawing tube"
+  },
+  {
+    "id": "Q031",
+    "query": "I left my dark green quilted sleeveless jacket with snap buttons.",
+    "place": "Спортзал",
+    "date": "2026-10-12",
+    "gold": [
+      "r021"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Жилет · Спортзал"
+  },
+  {
+    "id": "Q032",
+    "query": "Сарғылт түсті жеңсіз кеудешемді іздеймін, сыдырмасы бар.",
+    "place": "Студенческий центр",
+    "date": "2026-10-15",
+    "gold": [
+      "r022"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Sleeveless vest · Студенческий центр"
+  },
+  {
+    "id": "Q033",
+    "query": "Не могу найти стёганую жилетку.",
+    "place": "",
+    "date": "2026-10-12",
+    "gold": [
+      "r021",
+      "r022"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Жилет / Sleeveless vest"
+  },
+  {
+    "id": "Q034",
+    "query": "Фиолетовая зимняя шапочка с помпоном куда-то делась.",
+    "place": "Остановка",
+    "date": "2026-10-13",
+    "gold": [
+      "r023"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Күлгін бөрік · Остановка"
+  },
+  {
+    "id": "Q035",
+    "query": "Қайырылған жиегі бар қара тоқылған қысқы бас киімімді таптыңыздар ма?",
+    "place": "Главный вход",
+    "date": "2026-10-16",
+    "gold": [
+      "r024"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Knitted beanie · Главный вход"
+  },
+  {
+    "id": "Q036",
+    "query": "Left my knitted winter hat after class.",
+    "place": "",
+    "date": "2026-10-13",
+    "gold": [
+      "r023",
+      "r024"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Күлгін бөрік / Knitted beanie"
+  },
+  {
+    "id": "Q037",
+    "query": "Маған ақ нүктелері бар көк жібек орамал керек, жоғалтып алдым.",
+    "place": "Библиотека",
+    "date": "2026-10-02",
+    "gold": [
+      "r025"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Silk neckerchief · Библиотека"
+  },
+  {
+    "id": "Q038",
+    "query": "Потеряла розовую шёлковую косынку в цветочек.",
+    "place": "Спортзал",
+    "date": "2026-10-05",
+    "gold": [
+      "r026"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Мойын орамал · Спортзал"
+  },
+  {
+    "id": "Q039",
+    "query": "Кто-нибудь находил маленький квадратный шёлковый шейный платок?",
+    "place": "",
+    "date": "2026-10-02",
+    "gold": [
+      "r025",
+      "r026"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Silk neckerchief / Мойын орамал"
+  },
+  {
+    "id": "Q040",
+    "query": "My olive messenger satchel had a brass buckle. Has it turned up?",
+    "place": "Столовая",
+    "date": "2026-10-03",
+    "gold": [
+      "r027"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Сумка через плечо · Столовая"
+  },
+  {
+    "id": "Q041",
+    "query": "Сұр пошташы сөмкемде магнитті қара ілгек бар еді.",
+    "place": "Медиалаборатория",
+    "date": "2026-10-06",
+    "gold": [
+      "r028"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Messenger bag · Медиалаборатория"
+  },
+  {
+    "id": "Q042",
+    "query": "Сумку-почтальонку оставил в кампусе, цвет чехла не помню.",
+    "place": "",
+    "date": "2026-10-03",
+    "gold": [
+      "r027",
+      "r028"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Сумка через плечо / Messenger bag"
+  },
+  {
+    "id": "Q043",
+    "query": "Ищу чёрный пенал-трубку, замок синий.",
+    "place": "Студенческий центр",
+    "date": "2026-10-04",
+    "gold": [
+      "r029"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Қара қарындашсауыт · Студенческий центр"
+  },
+  {
+    "id": "Q044",
+    "query": "Anyone seen my clear flat pouch for pencils with a ruler inside?",
+    "place": "Остановка",
+    "date": "2026-10-07",
+    "gold": [
+      "r030"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Pencil pouch · Остановка"
+  },
+  {
+    "id": "Q045",
+    "query": "Қаламдарым салынған пеналды жоғалттым.",
+    "place": "",
+    "date": "2026-10-04",
+    "gold": [
+      "r029",
+      "r030"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Қара қарындашсауыт / Pencil pouch"
+  },
+  {
+    "id": "Q046",
+    "query": "Қызыл тордан тігілген жіппен тартылатын спорт сөмкем қалды.",
+    "place": "Главный вход",
+    "date": "2026-10-05",
+    "gold": [
+      "r031"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Drawstring gym sack · Главный вход"
+  },
+  {
+    "id": "Q047",
+    "query": "Black sack for my PE kit with a white number on the front.",
+    "place": "Столовая",
+    "date": "2026-10-08",
+    "gold": [
+      "r032"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Мешок для формы · Столовая"
+  },
+  {
+    "id": "Q048",
+    "query": "Я оставил мешок на шнурках со спортивной формой.",
+    "place": "",
+    "date": "2026-10-05",
+    "gold": [
+      "r031",
+      "r032"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Drawstring gym sack / Мешок для формы"
+  },
+  {
+    "id": "Q049",
+    "query": "My steel wrist bracelet with three rectangular links went missing.",
+    "place": "Остановка",
+    "date": "2026-10-06",
+    "gold": [
+      "r033"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Браслет · Остановка"
+  },
+  {
+    "id": "Q050",
+    "query": "Тонкий кожаный браслет красного цвета, с металлической кнопкой.",
+    "place": "Студенческий центр",
+    "date": "2026-10-09",
+    "gold": [
+      "r034"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Білезік · Студенческий центр"
+  },
+  {
+    "id": "Q051",
+    "query": "Білезігімді жоғалттым, қайсысын тағып шыққаным есімде жоқ.",
+    "place": "",
+    "date": "2026-10-06",
+    "gold": [
+      "r033",
+      "r034"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Браслет / Білезік"
+  },
+  {
+    "id": "Q052",
+    "query": "Пустой жёсткий зелёный футляр для очков на петле.",
+    "place": "Учебный корпус",
+    "date": "2026-10-07",
+    "gold": [
+      "r035"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Eyeglass case · Учебный корпус"
+  },
+  {
+    "id": "Q053",
+    "query": "Soft leather sleeve for eyeglasses, mine was brown.",
+    "place": "Библиотека",
+    "date": "2026-10-10",
+    "gold": [
+      "r036"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Көзілдірік футляры · Библиотека"
+  },
+  {
+    "id": "Q054",
+    "query": "Көзілдірігім өзімде, тек қабын жоғалттым.",
+    "place": "",
+    "date": "2026-10-07",
+    "gold": [
+      "r035",
+      "r036"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Eyeglass case / Көзілдірік футляры"
+  },
+  {
+    "id": "Q055",
+    "query": "Апельсин түсті тігісі бар қара жұқа карта салғышты кім тапты?",
+    "place": "Медиалаборатория",
+    "date": "2026-10-08",
+    "gold": [
+      "r037"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Картхолдер · Медиалаборатория"
+  },
+  {
+    "id": "Q056",
+    "query": "Ищу розовый чехол для карточек с прозрачным окошком.",
+    "place": "Главный вход",
+    "date": "2026-10-11",
+    "gold": [
+      "r038"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Card wallet · Главный вход"
+  },
+  {
+    "id": "Q057",
+    "query": "My small holder for bank cards is missing.",
+    "place": "",
+    "date": "2026-10-08",
+    "gold": [
+      "r037",
+      "r038"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Картхолдер / Card wallet"
+  },
+  {
+    "id": "Q058",
+    "query": "У меня пропал полевой справочник птиц с цаплей на зелёной обложке.",
+    "place": "Библиотека",
+    "date": "2026-10-09",
+    "gold": [
+      "r039"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Field guide to birds · Библиотека"
+  },
+  {
+    "id": "Q059",
+    "query": "Any sign of a brown bird identification guide with an eagle on the cover?",
+    "place": "Столовая",
+    "date": "2026-10-12",
+    "gold": [
+      "r040"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Құстар анықтамалығы · Столовая"
+  },
+  {
+    "id": "Q060",
+    "query": "Құстарды анықтауға арналған кітабымды іздеп жүрмін.",
+    "place": "",
+    "date": "2026-10-09",
+    "gold": [
+      "r039",
+      "r040"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Field guide to birds / Құстар анықтамалығы"
+  },
+  {
+    "id": "Q061",
+    "query": "Қара мұқабалы шаршы сурет дәптерім табылды ма?",
+    "place": "Студенческий центр",
+    "date": "2026-10-10",
+    "gold": [
+      "r041"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Скетчбук · Студенческий центр"
+  },
+  {
+    "id": "Q062",
+    "query": "Альбом для набросков с красной обложкой, внутри серая бумага.",
+    "place": "Учебный корпус",
+    "date": "2026-10-13",
+    "gold": [
+      "r042"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Sketch pad · Учебный корпус"
+  },
+  {
+    "id": "Q063",
+    "query": "Forgot my sketchbook with blank drawing pages.",
+    "place": "",
+    "date": "2026-10-10",
+    "gold": [
+      "r041",
+      "r042"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Скетчбук / Sketch pad"
+  },
+  {
+    "id": "Q064",
+    "query": "Питьевая бутылка из стекла в синем силиконовом чехле.",
+    "place": "Столовая",
+    "date": "2026-10-11",
+    "gold": [
+      "r043"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Шыны бөтелке · Столовая"
+  },
+  {
+    "id": "Q065",
+    "query": "Mine is a glass drinking bottle with a peach rubber sleeve.",
+    "place": "Спортзал",
+    "date": "2026-10-14",
+    "gold": [
+      "r044"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Glass water bottle · Спортзал"
+  },
+  {
+    "id": "Q066",
+    "query": "Силикон қабы бар шыны су бөтелкемді біреу тапты ма?",
+    "place": "",
+    "date": "2026-10-11",
+    "gold": [
+      "r043",
+      "r044"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Шыны бөтелке / Glass water bottle"
+  },
+  {
+    "id": "Q067",
+    "query": "My purple collapsible cup folds flat like an accordion.",
+    "place": "Главный вход",
+    "date": "2026-10-12",
+    "gold": [
+      "r045"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Складной стакан · Главный вход"
+  },
+  {
+    "id": "Q068",
+    "query": "Жиналмалы жасыл силикон стақаным қалды.",
+    "place": "Библиотека",
+    "date": "2026-10-15",
+    "gold": [
+      "r046"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Collapsible cup · Библиотека"
+  },
+  {
+    "id": "Q069",
+    "query": "Кто видел мой складной стакан, который помещается в карман?",
+    "place": "",
+    "date": "2026-10-12",
+    "gold": [
+      "r045",
+      "r046"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Складной стакан / Collapsible cup"
+  },
+  {
+    "id": "Q070",
+    "query": "Потерял ракетку для настольного тенниса, красная резина и светлая деревянная ручка.",
+    "place": "Спортзал",
+    "date": "2026-10-13",
+    "gold": [
+      "r047"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Үстел теннисі ракеткасы · Спортзал"
+  },
+  {
+    "id": "Q071",
+    "query": "Үстел теннисіне арналған қара қалақшамның сабы тығыннан жасалған.",
+    "place": "Остановка",
+    "date": "2026-10-16",
+    "gold": [
+      "r048"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Ping-pong bat · Остановка"
+  },
+  {
+    "id": "Q072",
+    "query": "Did anyone hand in a table-tennis paddle?",
+    "place": "",
+    "date": "2026-10-13",
+    "gold": [
+      "r047",
+      "r048"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Үстел теннисі ракеткасы / Ping-pong bat"
+  },
+  {
+    "id": "Q073",
+    "query": "На объективе не хватает чёрной крышки диаметром 49 мм.",
+    "place": "Медиалаборатория",
+    "date": "2026-10-02",
+    "gold": [
+      "r049"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Camera lens cap · Медиалаборатория"
+  },
+  {
+    "id": "Q074",
+    "query": "My silver 52 mm snap-on camera lens cap disappeared.",
+    "place": "Студенческий центр",
+    "date": "2026-10-05",
+    "gold": [
+      "r050"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Объектив қақпағы · Студенческий центр"
+  },
+  {
+    "id": "Q075",
+    "query": "Фотоаппараттың объектив қақпағын іздеймін.",
+    "place": "",
+    "date": "2026-10-02",
+    "gold": [
+      "r049",
+      "r050"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Camera lens cap / Объектив қақпағы"
+  },
+  {
+    "id": "Q076",
+    "query": "Гитараға арналған көк серіппелі капоны ұмытып кеттім.",
+    "place": "Учебный корпус",
+    "date": "2026-10-03",
+    "gold": [
+      "r051"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Guitar capo · Учебный корпус"
+  },
+  {
+    "id": "Q077",
+    "query": "Missing the black screw-type capo for my guitar.",
+    "place": "Медиалаборатория",
+    "date": "2026-10-06",
+    "gold": [
+      "r052"
+    ],
+    "kind": "specific",
+    "multi_tool": true,
+    "reference": "Каподастр · Медиалаборатория"
+  },
+  {
+    "id": "Q078",
+    "query": "Ищу каподастр для гитары.",
+    "place": "",
+    "date": "2026-10-03",
+    "gold": [
+      "r051",
+      "r052"
+    ],
+    "kind": "ambiguous",
+    "multi_tool": true,
+    "reference": "Guitar capo / Каподастр"
+  },
+  {
+    "id": "Q079",
+    "query": "I left my mint-green roller skates in the corridor.",
+    "place": "Библиотека",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q080",
+    "query": "Күлгін түсті бір дөңгелекті велосипедімді тапқан бар ма?",
+    "place": "Спортзал",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q081",
+    "query": "Пропал латунный камертон для настройки скрипки.",
+    "place": "Учебный корпус",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q082",
+    "query": "Missing a pink passport cover with a map stamped into it, not a holder for bank cards.",
+    "place": "Столовая",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q083",
+    "query": "Караоке микрофонымды ұмытыппын. Ол қызыл түсті.",
+    "place": "Главный вход",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q084",
+    "query": "Где моя клавиатура с деревянным корпусом и бирюзовыми клавишами?",
+    "place": "Медиалаборатория",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q085",
+    "query": "I misplaced a bag of three orange juggling balls.",
+    "place": "Студенческий центр",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q086",
+    "query": "Көкшіл пикник көрпесін іздеп жүрмін.",
+    "place": "Остановка",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q087",
+    "query": "Кто-то находил сковородку с бамбуковой ручкой?",
+    "place": "Библиотека",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q088",
+    "query": "A ceramic ocarina painted as a green turtle is missing.",
+    "place": "Спортзал",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q089",
+    "query": "Сары тоқылған қоян ойыншығымды таба алмай жүрмін.",
+    "place": "Учебный корпус",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q090",
+    "query": "Потерял шлем для верховой езды.",
+    "place": "Столовая",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q091",
+    "query": "Looking for a copper harmonica, the kind you play with your mouth.",
+    "place": "Главный вход",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q092",
+    "query": "Қолмен жасалған ақ қағаз шамымды жоғалтып алдым.",
+    "place": "Медиалаборатория",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q093",
+    "query": "Потерял прозрачную шахматную ладью, не часы и не набор.",
+    "place": "Студенческий центр",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  },
+  {
+    "id": "Q094",
+    "query": "Where is my orange mechanical metronome with a swinging arm?",
+    "place": "Остановка",
+    "date": "2026-10-03",
+    "gold": [],
+    "kind": "absent",
+    "multi_tool": false,
+    "reference": "No matching open found record."
+  }
+]

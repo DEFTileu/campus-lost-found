@@ -1,0 +1,127 @@
+[
+  {
+    "task": {
+      "id": "Q084",
+      "query": "Где моя клавиатура с деревянным корпусом и бирюзовыми клавишами?",
+      "place": "Медиалаборатория",
+      "date": "2026-10-03",
+      "gold": [],
+      "kind": "absent",
+      "multi_tool": false,
+      "reference": "No matching open found record."
+    },
+    "solved": true,
+    "run": {
+      "case": "Q084",
+      "mode": "full",
+      "ids": [],
+      "answer": "Подходящих находок пока нет.",
+      "question": null,
+      "trace": [
+        {
+          "action": "rank",
+          "query": "Где моя клавиатура с деревянным корпусом и бирюзовыми клавишами?",
+          "engine": "hybrid",
+          "scanned": 52,
+          "ids": []
+        },
+        {
+          "action": "filter_context",
+          "place": "Медиалаборатория",
+          "date": "2026-10-03",
+          "ids": [],
+          "evidence": {}
+        },
+        {
+          "action": "inspect_public",
+          "ids": []
+        },
+        {
+          "action": "decide",
+          "engine": "ollama",
+          "ids": []
+        },
+        {
+          "action": "clarify",
+          "language": "ru",
+          "asked": false,
+          "ids": []
+        }
+      ],
+      "steps": 5,
+      "llm_calls": 1
+    }
+  },
+  {
+    "task": {
+      "id": "Q002",
+      "query": "После обеда пропал мой карманный накопитель в резиновой оболочке.",
+      "place": "Столовая",
+      "date": "2026-10-05",
+      "gold": [
+        "r002"
+      ],
+      "kind": "specific",
+      "multi_tool": true,
+      "reference": "Сыртқы диск · Столовая"
+    },
+    "solved": false,
+    "run": {
+      "case": "Q002",
+      "mode": "full",
+      "ids": [
+        "r052"
+      ],
+      "answer": "Нашлись похожие объявления. «Каподастр» · Медиалаборатория · 2026-10-08.",
+      "question": "По какой непубличной детали можно узнать вашу вещь?",
+      "trace": [
+        {
+          "action": "rank",
+          "query": "После обеда пропал мой карманный накопитель в резиновой оболочке.",
+          "engine": "hybrid",
+          "scanned": 52,
+          "ids": [
+            "r052"
+          ]
+        },
+        {
+          "action": "filter_context",
+          "place": "Столовая",
+          "date": "2026-10-05",
+          "ids": [
+            "r052"
+          ],
+          "evidence": {
+            "r052": {
+              "place_overlap": false,
+              "days_after_loss": 3
+            }
+          }
+        },
+        {
+          "action": "inspect_public",
+          "ids": [
+            "r052"
+          ]
+        },
+        {
+          "action": "decide",
+          "engine": "ollama",
+          "ids": [
+            "r052"
+          ]
+        },
+        {
+          "action": "clarify",
+          "language": "ru",
+          "asked": true,
+          "ids": [
+            "r052"
+          ]
+        }
+      ],
+      "steps": 5,
+      "llm_calls": 1
+    }
+  }
+]

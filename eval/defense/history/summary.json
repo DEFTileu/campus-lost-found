@@ -1,0 +1,82 @@
+{
+  "provenance": "Authored synthetic SDU scenarios",
+  "records": 54,
+  "cases": 104,
+  "multi_tool": 78,
+  "agent": [
+    {
+      "mode": "baseline",
+      "name": "LLM, no tools",
+      "total": 104,
+      "solved": 33,
+      "steps": 2,
+      "calls": 1
+    },
+    {
+      "mode": "linear",
+      "name": "Fixed tool sequence",
+      "total": 104,
+      "solved": 44,
+      "steps": 4,
+      "calls": 1
+    },
+    {
+      "mode": "full",
+      "name": "Branching agent",
+      "total": 104,
+      "solved": 46,
+      "steps": 5.82,
+      "calls": 1.16
+    }
+  ],
+  "retrieval": [
+    {
+      "name": "TF-IDF",
+      "total": 78,
+      "hits": 39
+    },
+    {
+      "name": "Multilingual embedding",
+      "total": 78,
+      "hits": 71
+    },
+    {
+      "name": "Hybrid retrieval",
+      "total": 78,
+      "hits": 68
+    }
+  ],
+  "error_groups": [
+    {
+      "name": "False candidate for absent item",
+      "count": 24,
+      "example": "H003 · External SSD"
+    },
+    {
+      "name": "Missing alternative",
+      "count": 18,
+      "example": "H079 · External SSD"
+    },
+    {
+      "name": "Extra candidate",
+      "count": 10,
+      "example": "H002 · Сыртқы диск, Мешок для формы"
+    },
+    {
+      "name": "Wrong item",
+      "count": 4,
+      "example": "H038 · Glass water bottle"
+    },
+    {
+      "name": "Missed an available item",
+      "count": 2,
+      "example": "H019 · none"
+    }
+  ],
+  "conclusions": [
+    "Branching agent solved 46 of 104 tasks under exact candidate-set scoring.",
+    "The branching agent solved +2 tasks relative to the fixed sequence and averaged 1.16 model calls.",
+    "Hybrid retrieval included a reference report on 68/78 answerable queries."
+  ],
+  "best": "full"
+}
