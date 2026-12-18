@@ -40,7 +40,7 @@ class NoPhotos:
 
 
 async def _save(intake, actor, kind, text):
-    reply = await intake.prepare_form(actor, {"kind": kind, "text": text, "publish_to_channel": True}, [])
+    reply = await intake.prepare_form(actor, {"kind": kind, "text": text}, [])
     assert reply.kind == "confirm", reply.text
     saved = await intake.on_action(actor, reply.draft.id, "save", reply.draft.version, reply.confirm_token)
     assert saved.kind == "saved", saved.text

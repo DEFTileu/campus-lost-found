@@ -17,7 +17,7 @@ def candidate(kind):
         date_from=None, date_to=None, date_status="unknown", original_text=kind, original_lang="en",
         user_corrections={"mark": "tag"}, photo_keys=[], photo_description="blue hat",
         normalized_description="navy hat with tag", norm_status="ok", photo_status="ok",
-        publish_to_channel=False, channel_message_id=None, created_at=now, updated_at=now,
+        channel_message_id=None, created_at=now, updated_at=now,
         last_confirmed_at=now, closed_at=None, close_reason=None,
     )
 
