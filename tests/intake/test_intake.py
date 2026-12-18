@@ -284,7 +284,7 @@ async def test_counter_ticket_preserves_opposite_kind(build):
     tickets.others[other.id] = other
     actor = Actor(tg_id=22, language_code="en")
     question = await make().start_counter_ticket(actor, other.id)
-    assert question.kind == "question" and "lost" in question.text
+    assert question.kind == "question" and "потеряли" in question.text
     llm.steps = [{"kind": "found", "item": "hat", "item_category": "clothing",
                   "original_lang": "en", "date_text": "yesterday", "place_text": "library"}]
     reply = await make().on_message(actor, "A hat yesterday in the library", [])
@@ -579,3 +579,62 @@ async def test_cancel_drops_the_open_draft(build):
     fresh = await make().on_message(actor, "Lost a red scarf", [])
     assert fresh.draft.id != question.draft.id and "blue hat" not in fresh.draft.original_text
     assert await make().cancel(actor) is True and await make().cancel(actor) is False
+
+
+@pytest.mark.parametrize(("lang", "details", "comparison"), [
+    ("ru", "цвет", "объявлен"),
+    ("kk", "түс", "хабарландыру"),
+    ("en", "colour", "post"),
+])
+@pytest.mark.parametrize("kind", ["lost", "found"])
+async def test_channel_prompts_explain_comparison_in_button_language(build, community, lang, details, comparison, kind):
+    make, _, tickets, _ = build
+    community.languages = [lang, *[code for code in community.languages if code != lang]]
+    other = tickets.ticket(Draft(id=uuid4(), owner_tg_id=80, channel="bot", fields={
+        "kind": kind, "item": "watch", "item_category": "other",
+    }))
+    tickets.others[other.id] = other
+    reply = await make().start_counter_ticket(Actor(tg_id=81, language_code="en"), other.id)
+    assert reply.draft.original_lang == lang
+    assert details in reply.text.lower() and comparison in reply.text.lower()
+
+
+async def test_intake_recovers_explicit_kind_and_block(build):
+    make, llm, _, _ = build
+    llm.steps = [{"item": "gloves", "original_lang": "en"}]
+    reply = await make().on_message(Actor(tg_id=82), "Yesterday I lost my gloves near B block.", [])
+    assert reply.kind == "confirm"
+    assert reply.draft.fields.kind == "lost"
+    assert reply.draft.fields.place_text == "B block"
+
+
+async def test_room_before_item_survives_followups(build):
+    make, llm, _, _ = build
+    actor = Actor(tg_id=83)
+    llm.steps = [{"original_lang": "en"}, {"original_lang": "en", "kind": "found"},
+                 {"original_lang": "en", "item": "scarf"}]
+    await make().on_message(actor, "D407", [])
+    question = await make().on_message(actor, "I found it", [])
+    assert "found" in question.text
+    reply = await make().on_message(actor, "A scarf yesterday", [])
+    assert reply.kind == "confirm" and reply.draft.fields.place_text == "D407"
+
+
+async def test_place_quote_keeps_unconfigured_nickname(build):
+    make, llm, _, _ = build
+    llm.steps = [{"original_lang": "ru", "kind": "found", "item": "шарф",
+                  "place_text": "library", "place_quote": "у читалки"}]
+    reply = await make().on_message(Actor(tg_id=84), "Нашла шарф вчера у читалки", [])
+    assert reply.kind == "confirm" and reply.draft.fields.place_text == "у читалки"
+
+
+async def test_date_question_and_clock_answer(build):
+    make, llm, _, _ = build
+    actor = Actor(tg_id=85)
+    llm.steps = [{"original_lang": "ru", "kind": "found", "item": "чехол",
+                  "place_text": "library", "place_quote": "на крыше"}, {"original_lang": "ru"}]
+    question = await make().on_message(actor, "Нашла чехол", [])
+    assert "нашли" in question.text and "потеряли" not in question.text
+    reply = await make().on_message(actor, "Вчера в 16:37", [])
+    assert reply.draft.fields.time_text == "16:37"
+    assert reply.draft.fields.place_text is None
