@@ -18,6 +18,12 @@ class PhotoCheck(BaseModel):
     conflict: str | None = None
 
 
+class PhotoIntake(PhotoCheck):
+    description_en: str
+    item_guess: str | None = None
+    facts: Extraction
+
+
 class Normalization(BaseModel):
     normalized_description: str = Field(min_length=1)
 
@@ -73,13 +79,17 @@ def _alias(name: str) -> str:
     return rf" {re.escape(name[:-2])}\w* " if len(name) >= 6 else f" {re.escape(name)} "
 
 
+def _names(place: str, community: Community) -> set[str]:
+    return {" ".join(name.casefold().split()) for name in (place, *community.places[place])}
+
+
 def canonical_place(value: str | None, community: Community) -> str | None:
     if value:
         value = value.strip()
         key = " ".join(value.casefold().split())
         words = f" {re.sub(r'[^\w]+', ' ', key)} "
-        for place, aliases in community.places.items():
-            names = {" ".join(alias.casefold().split()) for alias in (place, *aliases)}
+        for place in community.places:
+            names = _names(place, community)
             # Exact name, or an alias inside a phrase with a case ending:
             # "кітапхана маңында", "асханада", "в столовой" -> the place.
             if key in names or any(re.search(_alias(name), words) for name in names):
@@ -146,13 +156,26 @@ def is_grounded(value: str | None, text: str) -> bool:
     )
 
 
+def keep_words_from_text(value: str | None, text: str) -> str | None:
+    spoken = re.findall(r"\w+", text.casefold())
+
+    def written(token: str) -> bool:
+        if token.isdigit():
+            return token in spoken
+        return any(word.startswith(token[:max(3, len(token) - 2)]) for word in spoken)
+
+    return " ".join(
+        word for word in (value or "").split()
+        if all(written(token) for token in re.findall(r"\w+", word.casefold()))
+    ) or None
+
+
 def place_is_grounded(place: str | None, text: str, community: Community) -> bool:
     if not place:
         return True
     if place in community.places:  # canonical: one of its names must be in the text
         words = f" {re.sub(r'[^\w]+', ' ', text.casefold())} "
-        names = {" ".join(n.casefold().split()) for n in (place, *community.places[place])}
-        return any(re.search(_alias(name), words) for name in names)
+        return any(re.search(_alias(name), words) for name in _names(place, community))
     return is_grounded(place, text)
 
 
@@ -203,3 +226,32 @@ def set_dates(fields: DraftFields, phrase: str | None, today: date) -> None:
         fields.date_status = "exact"
     else:
         fields.date_status = None
+
+
+_DAY = (
+    r"the day before yesterday|yesterday|today|last week|позавчера|вчера|сегодня|на прошлой неделе"
+    r"|алдыңгүні|алдыңғы күні|кеше|бүгін|өткен аптада"
+)
+_PART = CLOCK + r"|утром|дн[её]м|вечером|таңертең|түсте|кешке|morning|afternoon|evening"
+_TIME = rf"(?:(?:at|this|in the|в|сағат) )?(?:{_PART})"
+_DATE_ANSWER = re.compile(rf"(?:{_DAY})(?:,? {_TIME})?|{_TIME}(?:,? (?:{_DAY}))?")
+
+
+def try_local_answer(
+    topic: str, text: str, fields: DraftFields, today: date, community: Community,
+) -> DraftFields | None:
+    phrase = " ".join(text.casefold().split()).strip(" .!?,…")
+    answer = fields.model_copy()
+    if topic == "where":
+        places = [place for place in community.places if phrase in _names(place, community)]
+        if len(places) == 1:
+            answer.place_text = places[0]
+            return answer
+        return answer if answer_is_unknown(phrase) else None
+    if topic != "date" or not (answer_is_unknown(phrase) or _DATE_ANSWER.fullmatch(phrase)):
+        return None
+    set_dates(answer, phrase, today)
+    part = re.search(rf"(?<!\w)(?:{_PART})(?!\w)", phrase)
+    if part:
+        answer.time_text = part[0]
+    return answer if answer.date_status else None

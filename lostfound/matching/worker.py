@@ -17,8 +17,8 @@ from lostfound.config import Community, Settings
 from lostfound.contracts import Judge, LLMClient, PhotoStore
 from lostfound.core import outbox
 from lostfound.core.service import _public_card
-from lostfound.domain import MatchState, Ticket
-from lostfound.intake import describe_photo
+from lostfound.domain import DraftFields, MatchState, Ticket
+from lostfound.intake import describe_photo, normalize_description
 
 from .judge import VisionJudge
 from .reindex import embedding_text, write_vector
@@ -113,6 +113,16 @@ async def _index(state: _State, runtime: Runtime[_Context]) -> _State:
         await context.conn.execute(
             "UPDATE tickets SET photo_description=%s, photo_status='ok' WHERE id=%s",
             (ticket.photo_description, ticket.id),
+        )
+    if ticket.norm_status == "pending" and ticket.source == "bot" and context.llm.anthropic:
+        ticket.normalized_description = await normalize_description(
+            context.llm, DraftFields.model_validate(ticket, from_attributes=True),
+            ticket.original_text, ticket.photo_description,
+        )
+        ticket.norm_status = "ok"
+        await context.conn.execute(
+            "UPDATE tickets SET normalized_description=%s, norm_status='ok' WHERE id=%s",
+            (ticket.normalized_description, ticket.id),
         )
     [embedding] = await context.llm.embed([embedding_text(ticket)])
     await write_vector(context.conn, ticket, context.llm.embed_model, embedding)

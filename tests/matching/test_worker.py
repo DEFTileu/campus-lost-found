@@ -402,3 +402,23 @@ def test_held_photos_stay_on_the_server(keys, reason, shared):
     from lostfound.matching.worker import _shareable_photo
 
     assert _shareable_photo(Ticket.model_construct(photo_keys=keys, review_reason=reason)) is shared
+
+
+async def test_confirmed_bot_ticket_normalized_once_before_search(pool, llm, photos, community):
+    llm.anthropic = True
+    stages = []
+
+    async def normalize(system, user, schema):
+        stages.append(schema["title"])
+        assert "blue cap" in user
+        return {"normalized_description": "Blue baseball cap"}
+
+    llm.chat_json = normalize
+    async with pool.connection() as conn:
+        lost = await ticket(conn, "lost", norm_status="pending", normalized_description=None, original_text="blue cap")
+        await outbox.emit(conn, "ticket.created", lost, 1)
+    await work(pool, llm, photos, community)
+    assert stages == ["Normalization"]
+    assert llm.embedded == ["Blue baseball cap\n"]
+    async with pool.connection() as conn:
+        assert await rows(conn, "SELECT norm_status FROM tickets") == [{"norm_status": "ok"}]
