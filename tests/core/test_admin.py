@@ -45,7 +45,7 @@ async def test_triggers_log_state_changes_with_actor(pool):
             await outbox.send_msg(conn, 1, "match_card", {"match_id": str(match)}, f"match_card:{match}")
         async with conn.transaction():
             await conn.execute("SELECT set_config('lostfound.actor', '1', true)")
-            await conn.execute("UPDATE matches SET state='claimed', claimed_at=now() WHERE id=%s", (match,))
+            await conn.execute("UPDATE matches SET state='accepted', claimed_at=now() WHERE id=%s", (match,))
             await conn.execute("UPDATE tickets SET status='closed', close_reason='returned' WHERE id=%s", (lost,))
         async with conn.transaction():
             await outbox.emit(conn, "ticket.updated", lost, 2)
@@ -57,7 +57,7 @@ async def test_triggers_log_state_changes_with_actor(pool):
     assert (1, "ticket.created", lost) in log and (2, "ticket.created", found) in log
     assert (None, "match.notified", match) in log
     assert (None, "message.pending", None) in log
-    assert (1, "match.claimed", match) in log
+    assert (1, "match.accepted", match) in log
     assert (1, "ticket.closed", lost) in log
     assert (None, "system.dead", None) in log
 
@@ -68,7 +68,7 @@ async def test_stats_and_logs(pool):
         found = await _ticket(conn, "found", 2)
         await conn.execute(
             """INSERT INTO matches (lost_id, found_id, lost_version, found_version, state, claimed_at)
-               VALUES (%s, %s, 1, 1, 'claimed', now())""", (lost, found))
+               VALUES (%s, %s, 1, 1, 'accepted', now())""", (lost, found))
         await outbox.send_msg(conn, 1, "match_card", {}, "k1")
         await outbox.send_msg(conn, 1, "match_card", {}, "k2")
 

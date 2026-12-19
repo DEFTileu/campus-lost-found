@@ -11,10 +11,10 @@ Source = Literal["bot", "miniapp", "channel"]
 TicketStatus = Literal["open", "stale_check", "closed"]
 CloseReason = Literal["returned", "owner_closed", "expired"]
 DateStatus = Literal["exact", "range", "unknown"]
-PostClaimState = Literal["desk", "pending", "declined", "connected", "expired"]
+PostClaimState = Literal["desk", "accepted", "connected"]
 MatchState = Literal[
-    "rejected_rule", "judged_no", "notified", "silent", "claimed", "declined",
-    "accepted", "connected", "returned", "expired", "void",
+    "rejected_rule", "judged_no", "notified", "silent",
+    "accepted", "connected", "returned", "void",
 ]
 Lang = str  # ISO code from community.languages, e.g. "ru", "kk", "en"
 
@@ -171,5 +171,5 @@ class DirectReturn(BaseModel):
 class MyTickets(BaseModel):
     direct_returns: list[DirectReturn] = Field(default_factory=list, exclude=True)
     tickets: list[Ticket]
-    matches: list[tuple[Match, PublicCard]]  # my lost tickets' notified/silent/claimed/... pairs
+    matches: list[tuple[Match, PublicCard]]  # my lost tickets' notified/silent/connected/... pairs
     incoming_claims: list[tuple[Match, PublicCard]]  # claims on my found tickets

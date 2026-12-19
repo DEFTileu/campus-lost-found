@@ -180,7 +180,7 @@ async def test_ownerless_loss_is_silent(pool, llm, photos, community):
         assert await rows(conn, "SELECT * FROM outbox_messages") == []
 
 
-@pytest.mark.parametrize("protected", ["claimed", "accepted", "declined", "connected", "returned"])
+@pytest.mark.parametrize("protected", ["accepted", "connected", "returned"])
 async def test_protected_pair_is_not_rejudged(pool, llm, photos, community, protected):
     async with pool.connection() as conn:
         lost = await ticket(conn, "lost", 1, version=2)

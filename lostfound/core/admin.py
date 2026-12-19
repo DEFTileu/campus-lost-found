@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from psycopg_pool import AsyncConnectionPool
 
 # Matches the judge accepted, whether a card was sent (notified) or held back by the daily quota.
-_POSITIVE = "('notified','silent','claimed','declined','accepted','connected','returned','expired')"
+_POSITIVE = "('notified','silent','accepted','connected','returned')"
 
 
 async def _all(conn, sql: str, params: tuple = ()) -> list[dict]:
@@ -102,13 +102,11 @@ async def workspace(pool, section, query, offset, include_closed=False):
                            FILTER (WHERE state='connected' AND handed_at IS NOT NULL))[1] AS handover,
                        max(CASE WHEN disputed_at IS NOT NULL AND state='connected' THEN 'disputed'
                                 WHEN handed_at < now()-interval '48 hours' AND state='connected'
-                                 THEN 'receipt'
-                                WHEN state='claimed' AND claimed_at < now()-interval '48 hours'
-                                 THEN 'claimed' END) AS attention
+                                 THEN 'receipt' END) AS attention
                 FROM (
-                    SELECT id,state,handed_at,disputed_at,claimed_at FROM matches WHERE found_id=t.id
+                    SELECT id,state,handed_at,disputed_at FROM matches WHERE found_id=t.id
                     UNION ALL
-                    SELECT id,state,handed_at,disputed_at,created_at FROM post_claims
+                    SELECT id,state,handed_at,disputed_at FROM post_claims
                     WHERE found_id=t.id AND match_id IS NULL AND state='connected'
                       AND (found_version=t.version OR handed_at IS NOT NULL)
                 ) AS requests
@@ -180,14 +178,16 @@ async def manage(pool, actor, ticket_id, command):
                   AND (found_version=%s OR handed_at IS NOT NULL)""", (ticket_id, ticket_id, ticket.version))
             if any(p["handed_at"] for p in pairs):
                 raise Conflict("Already handed over.")
+            # Several people may have claimed the item, so only a single claim names the recipient.
+            walk_in = action == "release" and len(pairs) != 1
             if action == "receive":
                 reason = shelf = command.shelf.strip()
                 if ticket.shelf or not shelf:
                     raise Conflict("Enter a storage location.")
                 await custody.receive(conn, ticket)
-            elif not ticket.shelf or len(pairs) > 1:
+            elif not ticket.shelf:
                 raise Conflict("Refresh custody.")
-            elif not pairs:
+            elif walk_in:
                 reason = command.reason.strip()
                 if not reason:
                     raise Conflict("Enter a reason for walk-in release.")
@@ -206,10 +206,10 @@ async def manage(pool, actor, ticket_id, command):
                 shelf = None
             await conn.execute("""UPDATE tickets SET shelf=%s, status='open', stale_since=NULL,
                 last_confirmed_at=now(), updated_at=now() WHERE id=%s""", (shelf, ticket_id))
-            if ticket.channel_message_id and (action == "receive" or pairs):
+            if ticket.channel_message_id and not walk_in:
                 event = "ticket.stored" if action == "receive" else "ticket.released"
                 await outbox.emit(conn, event, ticket_id, ticket.version)
-            if action == "release" and not pairs:
+            if walk_in:
                 await _close_tickets(conn, [ticket_id], "returned", datetime.now(UTC))
         else:
             if ticket.moderation == action or (action == "visible" and ticket.item_category == "id_card"):

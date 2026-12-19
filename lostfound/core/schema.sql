@@ -78,8 +78,6 @@ CREATE TABLE IF NOT EXISTS matches (
                         'declined','accepted','connected','returned','expired','void')),
     reason          text,
     claimed_at      timestamptz,
-    reminded_at     timestamptz,
-    accepted_at     timestamptz,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (lost_id, found_id)
@@ -93,10 +91,8 @@ CREATE TABLE IF NOT EXISTS post_claims (
     claimant_id    bigint NOT NULL REFERENCES users(tg_id) ON DELETE CASCADE,
     state          text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','declined','connected','expired')),
     created_at     timestamptz NOT NULL DEFAULT now(),
-    reminded_at    timestamptz,
     UNIQUE (found_id, found_version, claimant_id)
 );
-CREATE INDEX IF NOT EXISTS pending_post_claims ON post_claims(created_at) WHERE state='pending';
 
 CREATE TABLE IF NOT EXISTS alert_quota (
     ticket_id  uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
@@ -250,3 +246,7 @@ ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS match_id uuid REFERENCES matche
 ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS post_claim_pair ON post_claims(match_id) WHERE match_id IS NOT NULL;
+
+-- Finders no longer approve claims: an unanswered claim becomes claimable again, a refused one ends.
+UPDATE matches SET state=CASE state WHEN 'claimed' THEN 'notified' ELSE 'void' END
+WHERE state IN ('claimed','declined','expired');

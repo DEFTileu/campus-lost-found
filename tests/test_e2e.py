@@ -83,8 +83,7 @@ async def test_lost_then_found_reaches_contacts_and_return(pool, community):
     assert match["state"] == "notified"
     assert messages == [(101, "match_card")]  # only the loser hears about the match
 
-    await tickets.claim_match(loser, match["id"])
-    await tickets.respond_claim(finder, match["id"], accept=True)
+    assert await tickets.claim_match(loser, match["id"]) == "connected"
     assert await tickets.close_ticket(finder, found.id, "returned") == []
     closed = await tickets.close_ticket(loser, lost.id, "returned")
     assert {t.id for t in closed} == {lost.id, found.id}
@@ -94,7 +93,7 @@ async def test_lost_then_found_reaches_contacts_and_return(pool, community):
         templates = [r["template"] for r in await cur.fetchall()]
         cur = await conn.execute("SELECT state FROM matches WHERE id=%s", (match["id"],))
         assert (await cur.fetchone())["state"] == "returned"
-    assert templates.count("contacts") == 2 and "claim_card" in templates
+    assert templates.count("contacts") == 2
 
 
 async def test_found_button_targets_selected_post_before_matching(pool, community):

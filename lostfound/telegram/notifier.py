@@ -56,7 +56,7 @@ def render_notification(
             button(tr(lang, "received"), "t:R", UUID(str(payload["ticket_id"]))),
             button(tr(lang, "dispute"), "m:n", UUID(str(payload["match_id"]))),
         ])
-    if template in {"match_card", "claim_card", "claim_reminder"}:
+    if template == "match_card":
         card = PublicCard.model_validate(payload["card"])
         text = as_list(text, item_summary(
             lang, community, card.kind, card.item, card.place_text, card.date_from, card.date_to, card.time_text,
@@ -65,25 +65,10 @@ def render_notification(
         # "Open post" shows the other side's full channel post with its photo.
         post_url = payload.get("post_url") or channel_post_url(channel, card.channel_message_id)
         post = [[InlineKeyboardButton(text=tr(lang, "open_post"), url=post_url)]] if post_url else []
-        if template == "match_card":
-            mine = [[button(tr(lang, "mine"), "m:c", match_id)]] if card.claimable else []
-            return text, keyboard(*mine, *post) if mine or post else None
-        return text, keyboard([
-            button(tr(lang, "accept"), "m:a", match_id),
-            button(tr(lang, "decline"), "m:d", match_id),
-        ], *post)
-    if template in {"direct_request", "direct_reminder"}:
-        claim_id = UUID(str(payload["claim_id"]))
-        rows = [[button(tr(lang, "direct_accept"), "c:y", claim_id),
-                 button(tr(lang, "decline"), "c:n", claim_id)]]
-        if url := channel_post_url(channel, payload["channel_message_id"]):
-            rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=url)])
-        return Text(text.format(item=payload["item"])), keyboard(*rows)
+        mine = [[button(tr(lang, "mine"), "m:c", match_id)]] if card.claimable else []
+        return text, keyboard(*mine, *post) if mine or post else None
     if template in {"contacts", "direct_contact"}:
-        if template == "direct_contact":
-            details = [payload["item"]]
-        else:
-            details = [value for key in ("first_name", "phone") if (value := payload.get(key))]
+        details = [value for key in ("item", "first_name", "phone") if (value := payload.get(key))]
         text = "\n".join([text, *details])
         user_id = payload.get("tg_id")
         url = None
@@ -108,11 +93,6 @@ def render_notification(
             button(tr(lang, "looking_yes"), "t:y", ticket_id),
             button(tr(lang, "looking_no"), "t:n", ticket_id),
         ])
-    if template in {"claim_declined", "claim_expired", "claim_reset"}:
-        reason, desk = payload.get("reason"), community.desk_text(lang)
-        if template == "claim_declined" and reason in {"wrong", "returned", "desk"} and (reason != "desk" or desk):
-            text = tr(lang, f"claim_declined_{reason}").format(desk=desk)
-        return Text(text), None
     raise ValueError("Unknown notification template")
 
 
@@ -145,8 +125,8 @@ async def _claim_message(pool: AsyncConnectionPool) -> dict | None:
 
 
 async def _card_photo(photos: PhotoStore, row: dict) -> bytes | None:
-    """The other side's photo for a match or claim card, if it is already public in the channel."""
-    if row["template"] not in {"match_card", "claim_card", "claim_reminder"}:
+    """The other side's photo for a match card, if it is already public in the channel."""
+    if row["template"] != "match_card":
         return None
     keys = row["payload"].get("card", {}).get("photo_keys") or []
     if not keys:

@@ -31,6 +31,8 @@ def confirmation(draft: Draft, token: str) -> IntakeReply:
     lines.extend(f'{strings["review"]} · {conflict}' for conflict in fields.conflicts)
     if draft.photo_keys and draft.review_reason in ("photo_private", "photo_unchecked"):
         lines.append(strings[draft.review_reason])
+    if fields.kind == "found" and draft.ticket_id is None:
+        lines.append(strings["contact_open"])
     suffix = f"{draft.id.hex}:{draft.version}"
     buttons = [
         Button(text=strings["save"], action=f"d:s:{suffix}"),

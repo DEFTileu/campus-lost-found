@@ -24,7 +24,7 @@ from .judge import VisionJudge
 from .reindex import embedding_text, write_vector
 from .rules import rejection_reason
 
-_PROTECTED_STATES = ("declined", "connected", "returned", "claimed", "accepted")
+_PROTECTED_STATES = ("accepted", "connected", "returned")
 _CONSUMER = "matcher"
 
 

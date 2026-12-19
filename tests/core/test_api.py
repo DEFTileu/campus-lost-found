@@ -60,9 +60,6 @@ class FakeTickets:
         if actor.tg_id == 10:
             raise Conflict("This match is not available for claims.")
 
-    async def respond_claim(self, actor, match_id, accept):
-        pass
-
 
 class FakeIntake:
     def __init__(self, draft):
@@ -160,7 +157,6 @@ def test_api_reads_draft_actions_and_error_statuses(community):
         match = f"/api/matches/{uuid4()}"
         assert client.post(f"{match}/claim", headers=auth).status_code == 409
         assert client.post(f"{match}/claim", headers=headers(20)).json() == {}
-        assert client.post(f"{match}/respond", headers=auth, json={"accept": True}).json() == {}
 
 
 async def test_photo_access_for_owner_open_ticket_and_document(pool, community, tmp_path):

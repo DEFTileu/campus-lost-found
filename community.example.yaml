@@ -25,9 +25,6 @@ limits:
   receipt_confirm_days: 7
   ttl_days: 30
   stale_answer_days: 3
-  claim_reminder_hours: 48
-  claim_expire_after_reminder_hours: 24
-  phone_wait_hours: 48
   recreate_cooldown_hours: 24
   max_intake_questions: 6
 

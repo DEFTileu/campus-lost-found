@@ -16,8 +16,7 @@ from lostfound.core.outbox import send_msg
 from lostfound.domain import PublicCard
 
 TEMPLATES = [
-    "match_card", "claim_card", "claim_reminder", "claim_declined", "claim_expired",
-    "claim_reset", "contacts", "ask_phone", "still_looking", "confirm_receipt",
+    "match_card", "contacts", "ask_phone", "still_looking", "confirm_receipt",
 ]
 
 
@@ -44,11 +43,6 @@ def test_every_template_is_localized(template, payload, community):
         assert all(markup.keyboard[0][0].request_contact for _, markup in renders)
     if template == "match_card":
         assert all(markup.inline_keyboard[0][0].callback_data.startswith("m:c:") for _, markup in renders)
-    if template in {"claim_card", "claim_reminder"}:
-        assert all(
-            [b.callback_data[:3] for b in markup.inline_keyboard[0]] == ["m:a", "m:d"]
-            for _, markup in renders
-        )
     if template == "contacts":
         assert all(
             payload["phone"] in text and markup.inline_keyboard[0][0].url == "https://t.me/test_user"
@@ -72,16 +66,6 @@ def test_public_match_links_to_post(payload, community):
     payload["card"]["claimable"] = False  # a channel post without an owner: only the post link
     _, markup = render_notification("match_card", payload, "en", community)
     assert [[b.url for b in row] for row in markup.inline_keyboard] == [[payload["post_url"]]]
-
-
-def test_claim_card_links_to_the_lost_post(payload, community):
-    from lostfound.telegram.notifier import render_notification
-
-    payload["card"]["channel_message_id"] = 42
-    _, markup = render_notification("claim_card", payload, "ru", community, "@campus")
-    answer, post = markup.inline_keyboard
-    assert [b.callback_data[:3] for b in answer] == ["m:a", "m:d"]
-    assert post[0].url == "https://t.me/campus/42"
 
 
 @pytest.mark.parametrize("stored", [True, False])
@@ -136,13 +120,13 @@ async def test_notifier_commits_reservation_and_handles_outcome(
     stop = Event()
     async with pool.connection() as conn:
         await conn.execute("INSERT INTO users (tg_id, language_code) VALUES (123, 'kk')")
-        await send_msg(conn, 123, "claim_declined", {"match_id": str(uuid4())}, "test")
+        await send_msg(conn, 123, "ask_phone", {"match_id": str(uuid4())}, "test")
     method = SendMessage(chat_id=123, text="test")
 
     class Bot:
         async def send_message(self, chat_id, text, **kwargs):
             assert chat_id == 123
-            assert text == "Затты тапқан адам сұрауды қабылдамады."
+            assert text == "Екінші адам сізбен байланыса алуы үшін нөміріңізді жіберіңіз."
             async with pool.connection() as conn:
                 row = await (await conn.execute("SELECT status FROM outbox_messages")).fetchone()
                 assert row["status"] == "unknown"
@@ -218,7 +202,7 @@ async def test_notification_uses_the_language_of_the_request(pool, community):
             """INSERT INTO drafts (id, owner_tg_id, body, expires_at)
                VALUES (gen_random_uuid(), 123, '{"original_lang": "ru"}', now() + interval '1 day')""",
         )
-        await send_msg(conn, 123, "claim_declined", {"match_id": str(uuid4())}, "lang-test")
+        await send_msg(conn, 123, "ask_phone", {"match_id": str(uuid4())}, "lang-test")
     sent = []
 
     class Bot:
@@ -227,21 +211,4 @@ async def test_notification_uses_the_language_of_the_request(pool, community):
             stop.set()
 
     await run_notifier(pool, Bot(), None, community, Settings(), stop)
-    assert sent == ["Нашедший отклонил заявку."]
-
-
-@pytest.mark.parametrize(("reason", "desk", "expected"), [
-    ("desk", {"en": "room F101"}, "The finder left the item at the lost & found desk: room F101."),
-    ("desk", {}, "The finder declined your request."),  # no desk configured: no address to give
-    ("wrong", {}, "The finder thinks this is a different item."),
-    ("returned", {}, "The finder says this item is already back with its owner."),
-    (None, {}, "The finder declined your request."),
-])
-def test_claim_declined_names_the_reason(community, reason, desk, expected):
-    from lostfound.telegram.notifier import render_notification
-
-    text, markup = render_notification(
-        "claim_declined", {"match_id": str(uuid4()), "reason": reason}, "en",
-        community.model_copy(update={"desk": desk}),
-    )
-    assert text.render()[0].startswith(expected) and markup is None
+    assert sent == ["Поделитесь своим номером, чтобы второй участник мог с вами связаться."]
