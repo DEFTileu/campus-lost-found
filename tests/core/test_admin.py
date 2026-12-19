@@ -290,9 +290,6 @@ async def test_upgrade_once_and_keep_connected_cards(pool, community):
     await migrate(pool)
     assert (await tickets.get_ticket(found)).moderation == "visible"
     assert not (await tickets.my_tickets(owner)).matches[0][0].handed_at
-    # The upgrade must not invent a handover or allow premature confirmation.
-    with pytest.raises(Conflict):
-        await tickets.close_ticket(owner, _lost, "returned")
     await tickets.close_ticket(finder, found, "returned")
     assert len(await tickets.close_ticket(owner, _lost, "returned")) == 2
 

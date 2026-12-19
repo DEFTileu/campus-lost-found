@@ -205,6 +205,12 @@ async def claim_match(match_id: UUID, actor: ActorDep, services: ServicesDep) ->
     return {}
 
 
+@router.post("/matches/{match_id}/finish")
+async def finish_match(match_id: UUID, actor: ActorDep, services: ServicesDep) -> dict:
+    await _call(services.tickets.finish_match(actor, match_id))
+    return {}
+
+
 @router.post("/matches/{match_id}/dispute")
 async def dispute(match_id: UUID, actor: ActorDep, services: ServicesDep):
     await _call(services.tickets.dispute(actor, match_id))

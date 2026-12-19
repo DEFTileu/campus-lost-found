@@ -6,13 +6,14 @@ import pytest
 from lostfound.config import Settings
 from lostfound.core import admin
 from lostfound.core.api import DeskCommand
-from lostfound.core.service import Conflict, Forbidden, make_ticket_service
+from lostfound.core.service import Conflict, FinderFirst, Forbidden, make_ticket_service
 from lostfound.domain import Actor
 from tests.core.test_service import create, draft_for, insert_pair, messages, posted_find
 
 finder = Actor(tg_id=101, username="test_finder")
 owner = Actor(tg_id=102, username="test_owner")
 staff = Actor(tg_id=103)
+rival = Actor(tg_id=104, username="test_rival")
 
 
 @pytest.fixture
@@ -61,12 +62,70 @@ async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
     assert (await tickets.get_ticket(found.id)).close_reason == "returned"
 
 
-async def test_direct_handoff_requires_both_participants(tickets, pool):
+@pytest.mark.parametrize("direct", [True, False])
+async def test_owner_confirms_alone(tickets, pool, direct):
+    found, lost = await posted_find(tickets, finder), await create(tickets, owner)
+    if direct:
+        await tickets.claim_post(owner, found.id)
+    else:
+        await tickets.claim_match(owner, await insert_pair(pool, lost, found))
+    contacts = await messages(pool)
+    assert [(m["to_tg_id"], m["payload"]["role"]) for m in contacts] == [
+        (owner.tg_id, "received"), (finder.tg_id, "handed"),
+    ]
+    if direct:
+        claim = contacts[0]["payload"]["claim_id"]
+        with pytest.raises(Conflict):  # nothing to dispute before the finder marks the handover
+            await tickets.finish_post_claim(owner, claim, "dispute")
+        assert [r.action for r in (await tickets.my_tickets(owner)).direct_returns] == ["received"]
+        await tickets.finish_post_claim(owner, claim, "received")
+    else:
+        match = contacts[0]["payload"]["match_id"]
+        with pytest.raises(Forbidden):
+            await tickets.finish_match(staff, match)
+        assert (await tickets.my_tickets(owner)).matches[0][0].can_receive
+        assert {t.id for t in await tickets.finish_match(owner, match)} == {lost.id, found.id}
+    assert (await tickets.get_ticket(found.id)).close_reason == "returned"
+
+
+@pytest.mark.parametrize("direct", [True, False])
+async def test_one_of_several_claimants_waits_for_the_finder(tickets, pool, direct):
+    found, lost = await posted_find(tickets, finder), await create(tickets, owner)
+    match = await insert_pair(pool, lost, found)
+    await tickets.claim_match(owner, match)
+    if direct:
+        await tickets.claim_post(staff, found.id)
+        claim = (await messages(pool))[-1]["payload"]["claim_id"]
+        with pytest.raises(FinderFirst):
+            await tickets.finish_post_claim(staff, claim, "received")
+    else:
+        other = await insert_pair(pool, await create(tickets, rival), found)
+        await tickets.claim_match(rival, other)
+        with pytest.raises(FinderFirst):
+            await tickets.finish_match(rival, other)
+    assert not (await tickets.my_tickets(owner)).matches[0][0].can_receive
+    with pytest.raises(FinderFirst):
+        await tickets.finish_match(owner, match)
+    assert (await tickets.get_ticket(found.id)).status == "open"
+    assert await tickets.finish_match(finder, match) == []  # the finder names the recipient
+    assert (await tickets.my_tickets(owner)).matches[0][0].can_receive
+    assert len(await tickets.finish_match(owner, match)) == 2
+
+
+async def test_owner_cannot_confirm_an_item_at_the_desk(tickets, pool):
+    found, lost = await posted_find(tickets, finder), await create(tickets, owner)
+    match = await insert_pair(pool, lost, found)
+    await tickets.claim_match(owner, match)
+    await receive(pool, found)
+    assert not (await tickets.my_tickets(owner)).matches[0][0].can_receive
+    with pytest.raises(Conflict):
+        await tickets.finish_match(owner, match)
+
+
+async def test_direct_handoff_then_receipt(tickets, pool):
     found = await posted_find(tickets, finder)
     await tickets.claim_post(owner, found.id)
     claim = (await messages(pool))[1]["payload"]["claim_id"]
-    with pytest.raises(Conflict):
-        await tickets.finish_post_claim(owner, claim, "received")
     with pytest.raises(Forbidden):
         await tickets.finish_post_claim(owner, claim, "handed")
     await asyncio.gather(*(tickets.finish_post_claim(finder, claim, "handed") for _ in range(2)))
@@ -89,8 +148,6 @@ async def test_one_dialog_per_person_and_find(tickets, pool, order):
         for step in ([a, b] if order == "channel" else [b, a]):
             await step
     assert len(await messages(pool)) == 2  # one exchange of contacts, whichever button came first
-    with pytest.raises(Conflict):
-        await tickets.close_ticket(owner, lost.id, "returned")
     await tickets.close_ticket(finder, found.id, "returned")
     assert len(await tickets.close_ticket(owner, lost.id, "returned")) == 2
 

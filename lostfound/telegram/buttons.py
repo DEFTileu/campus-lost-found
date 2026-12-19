@@ -7,7 +7,7 @@ _VERSIONED = {"d:s", "d:f"}
 # f:y the photo shows no personal data, f:n send without the photo.
 _UNVERSIONED = {
     "b:i", "c:h", "c:H", "c:r", "c:R", "c:x",
-    "f:y", "f:n", "m:n", "m:c", "t:r", "t:R", "t:y", "t:n", "t:x",
+    "f:y", "f:n", "m:n", "m:c", "m:h", "m:r", "m:R", "t:r", "t:R", "t:y", "t:n", "t:x",
 }
 _HEX = re.compile(r"[0-9a-fA-F]{32}")
 

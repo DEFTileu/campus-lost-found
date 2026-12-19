@@ -861,12 +861,12 @@ function matchCard([match, other], incoming, currentID, own) {
   if (match.state === "connected" && own) {
     if (match.contact) entry.append(contactRow(match.contact, incoming));
     if (match.disputed_at) entry.append(element("p", t("disputed"), "note"));
-    const canAct = incoming ? !match.handed_at && !own.shelf : Boolean(match.handed_at);
+    const canAct = incoming ? !match.handed_at && !own.shelf : match.can_receive;
     if (canAct) {
       actionRow(entry, button(incoming ? "handed" : "received", () => confirmReturn(
-        ticketAction(`/api/tickets/${own.id}/close`, { reason:"returned", confirmed:true }, currentID),
+        ticketAction(`${path}/finish`, {}, currentID),
       ), "claim"));
-      if (!incoming && !match.disputed_at) {
+      if (!incoming && match.handed_at && !match.disputed_at) {
         actionRow(entry, button("dispute", ticketAction(`${path}/dispute`, {}, currentID, "disputed"), "quiet"));
       }
     } else {

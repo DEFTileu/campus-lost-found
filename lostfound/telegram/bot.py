@@ -32,7 +32,7 @@ from aiogram.utils.formatting import Text, as_list
 
 from lostfound import archive
 from lostfound.config import Settings
-from lostfound.core.service import LimitExceeded
+from lostfound.core.service import FinderFirst, LimitExceeded
 from lostfound.domain import Actor, Draft, IntakeReply
 from lostfound.intake.messages import message as intake_text
 from lostfound.llm import ModelError
@@ -356,9 +356,9 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     if match.state != "connected":
                         continue
                     if ticket.id == match.found_id and not match.handed_at and not ticket.shelf:
-                        buttons.insert(0, button(tr(lang, "handed"), "t:r", ticket.id))
-                    if ticket.id == match.lost_id and match.handed_at:
-                        buttons.insert(0, button(tr(lang, "received"), "t:r", ticket.id))
+                        buttons.insert(0, button(tr(lang, "handed"), "m:h", match.id))
+                    if ticket.id == match.lost_id and match.can_receive:
+                        buttons.insert(0, button(tr(lang, "received"), "m:r", match.id))
                 if buttons:
                     rows.append(buttons)
             lines.append(line)
@@ -492,9 +492,14 @@ def make_dispatcher(services: Services) -> Dispatcher:
                     text += "\n" + desk
                 await bot.send_message(actor.tg_id, text)
                 return
-            elif action in {"c:h", "c:r"}:
-                text = tr(lang, "handover_question" if action == "c:h" else "return_question")
-                markup = keyboard([button(tr(lang, "return_yes"), "c:H" if action == "c:h" else "c:R", ident)])
+            elif action in {"c:h", "c:r", "m:h", "m:r"}:
+                text = tr(lang, "handover_question" if action[2] == "h" else "return_question")
+                done = {"c:h": "c:H", "c:r": "c:R"}.get(action, "m:R")
+                # The tapped message keeps its buttons: one of them is the only link to the other person.
+                await bot.send_message(
+                    actor.tg_id, text, reply_markup=keyboard([button(tr(lang, "return_yes"), done, ident)]),
+                )
+                return
             elif action in {"c:H", "c:R", "c:x"}:
                 task = {"c:H": "handed", "c:R": "received", "c:x": "dispute"}[action]
                 await tickets.finish_post_claim(actor, ident, task)
@@ -506,9 +511,12 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 ticket = await tickets.get_ticket(ident)
                 text = tr(lang, "handover_question" if ticket and ticket.kind == "found" else "return_question")
                 markup = keyboard([button(tr(lang, "return_yes"), "t:R", ident)])
-            elif action in {"t:R", "t:x"}:
-                closed = await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")
-                if action == "t:R":
+            elif action in {"m:R", "t:R", "t:x"}:
+                if action == "m:R":
+                    closed = await tickets.finish_match(actor, ident)
+                else:
+                    closed = await tickets.close_ticket(actor, ident, "returned" if action == "t:R" else "owner_closed")
+                if action != "t:x":
                     text = (badge(services.community, lang, "returned") or text) if closed else tr(lang, "waiting")
             elif action in {"t:y", "t:n"}:
                 await tickets.answer_still_looking(actor, ident, action == "t:y")
@@ -517,6 +525,9 @@ def make_dispatcher(services: Services) -> Dispatcher:
             await bot.send_message(actor.tg_id, tr(lang, "limit_reached").format(
                 count=limits.open_tickets_per_user, hours=limits.recreate_cooldown_hours,
             ))
+            return
+        except FinderFirst:  # the button works once the finder marks the handover
+            await bot.send_message(actor.tg_id, tr(lang, "finder_first"))
             return
         except _STATE_ERRORS:
             text = tr(lang, "invalid")

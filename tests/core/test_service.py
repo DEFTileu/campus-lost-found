@@ -324,7 +324,8 @@ async def test_direct_claim_gives_both_sides_contacts_at_once(service, pool):
     to_owner, to_finder = await messages(pool)
     assert to_owner["template"] == to_finder["template"] == "direct_contact"
     assert (to_owner["to_tg_id"], to_owner["payload"]) == (
-        owner.tg_id, {"item": "wool hat", "username": finder.username},
+        owner.tg_id, {"item": "wool hat", "username": finder.username, "role": "received",
+                      "claim_id": to_finder["payload"]["claim_id"]},
     )
     assert to_finder["to_tg_id"] == finder.tg_id and to_finder["payload"]["tg_id"] == owner.tg_id
     assert to_finder["payload"]["claim_id"]

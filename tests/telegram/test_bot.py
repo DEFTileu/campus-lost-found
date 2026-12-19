@@ -234,6 +234,32 @@ async def test_return_requires_second_callback(services, kind, question):
     assert services.tickets.close_ticket.await_args.args[1:] == (ticket, "returned")
 
 
+@pytest.mark.parametrize("role,question", [
+    ("handed", "Did you hand it over?"), ("received", "Did you get it back?"),
+])
+async def test_contact_message_finishes_the_match(services, role, question):
+    from lostfound.core.service import FinderFirst
+    from lostfound.telegram.bot import make_dispatcher
+    from lostfound.telegram.notifier import render_notification
+
+    dispatcher, bot, match = make_dispatcher(services), Bot(), uuid4()
+    services.tickets.finish_match = AsyncMock(side_effect=[FinderFirst(), []])
+    _, contact = render_notification("contacts", {
+        "match_id": match, "username": "fixture", "item": "Scarf", "role": role,
+    }, "en", services.community)
+    await click(dispatcher, bot, contact.inline_keyboard[1][0].callback_data)
+    assert bot.send_message.await_args.args[1] == question
+    services.tickets.finish_match.assert_not_awaited()
+    bot.edit_message_reply_markup.assert_not_awaited()  # the contact link stays
+    confirm = bot.send_message.await_args.kwargs["reply_markup"].inline_keyboard[0][0].callback_data
+    await click(dispatcher, bot, confirm, 2)
+    assert services.tickets.finish_match.await_args.args[1] == match
+    assert "Several people responded" in bot.send_message.await_args.args[1]
+    bot.edit_message_reply_markup.assert_not_awaited()  # the same button works after the finder's tap
+    await click(dispatcher, bot, confirm, 3)
+    assert bot.send_message.await_args.args[1] == "Waiting for the owner"
+
+
 async def test_confirmed_return_replies_with_returned_badge(services):
     from lostfound.telegram.bot import make_dispatcher
 
@@ -525,7 +551,7 @@ async def test_direct_receipt_buttons_and_second_handoff_confirmation(services):
     services.tickets.finish_post_claim = AsyncMock()
     dispatcher, bot, claim = make_dispatcher(services), Bot(), uuid4()
     _, contact = render_notification("direct_contact", {
-        "claim_id": claim, "username": "fixture", "item": "Scarf",
+        "claim_id": claim, "username": "fixture", "item": "Scarf", "role": "handed",
     }, "ru", services.community)
     await click(dispatcher, bot, contact.inline_keyboard[1][0].callback_data)
     services.tickets.finish_post_claim.assert_not_awaited()

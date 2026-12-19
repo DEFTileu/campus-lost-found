@@ -130,6 +130,7 @@ class Match(BaseModel):
     contact: str | None = None  # Only in the connected participant's MyTickets response.
     handed_at: datetime | None = None
     disputed_at: datetime | None = None
+    can_receive: bool = False  # Only in MyTickets: the owner may confirm the return now.
     id: UUID
     lost_id: UUID
     found_id: UUID
