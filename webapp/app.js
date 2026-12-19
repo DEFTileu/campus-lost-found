@@ -776,6 +776,7 @@ function showConfirmation(reply) {
     warning.append(element("h2", t("review")), list);
     screen.append(warning);
   }
+  if (fields.kind === "found" && !draft.ticket_id) screen.append(element("p", t("contactOpen"), "note"));
   const path = `/api/drafts/${encodeURIComponent(draft.id)}`;
   const save = () => perform(async () => {
     const result = await api(`${path}/save`, {

@@ -236,6 +236,7 @@ async def test_form_retains_explicit_fields_and_conflicts(build):
     }, [b"image"])
     assert reply.kind == "confirm"
     assert "Менің түсінгенім" in reply.text
+    assert "байланысыңызды бірден алады" in reply.text  # the finder learns this before posting
     assert reply.draft.fields.kind == "found"
     assert reply.draft.fields.place_text == "library"
     assert reply.draft.fields.date_from.isoformat() == "2026-01-01"

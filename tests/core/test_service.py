@@ -26,6 +26,12 @@ async def create(service, actor, draft=None):
     return await service.create_ticket(actor, saved.id, saved.version, token)
 
 
+async def ask_first(pool, found):
+    """A find posted before contacts opened at once: the finder still answers each claim."""
+    async with pool.connection() as conn:
+        await conn.execute("UPDATE tickets SET contact_open=false WHERE id=%s", (found.id,))
+
+
 async def edit(service, actor, ticket, **changes):
     saved, token = await service.save_draft(
         draft_for(actor, kind=ticket.kind, item=ticket.item, ticket_id=ticket.id, **changes),
@@ -189,6 +195,7 @@ async def test_claim_permissions_contacts_and_return_closes_both(service, pool, 
     finder, stranger = Actor(tg_id=20), Actor(tg_id=30)
     lost = await create(service, loser)
     found = await create(service, finder, draft_for(finder, kind="found"))
+    await ask_first(pool, found)
     unrelated = await create(service, stranger)
     match = await insert_pair(pool, lost, found, initial)
     competing = await insert_pair(pool, unrelated, found)
@@ -246,6 +253,7 @@ async def test_edit_resets_unfinished_claim_and_allows_a_new_attempt(service, po
     loser, finder = Actor(tg_id=10), Actor(tg_id=20)
     lost = await create(service, loser)
     found = await create(service, finder, draft_for(finder, kind="found"))
+    await ask_first(pool, found)
     match = await insert_pair(pool, lost, found)
     await service.claim_match(loser, match)
     if accept_first:
@@ -296,6 +304,7 @@ async def test_claim_reminder_and_both_expiry_paths(service, pool):
     loser, finder = Actor(tg_id=10), Actor(tg_id=20)
     lost, lost2 = [await create(service, loser) for _ in range(2)]
     found = await create(service, finder, draft_for(finder, kind="found"))
+    await ask_first(pool, found)
     waiting = await insert_pair(pool, lost, found)
     accepted = await insert_pair(pool, lost2, found)
     await service.claim_match(loser, waiting)
@@ -321,6 +330,7 @@ async def test_usernames_connect_immediately_and_system_expiry_voids(service, po
     loser, finder = Actor(tg_id=10, username="lost"), Actor(tg_id=20, username="found")
     lost = await create(service, loser)
     found = await create(service, finder, draft_for(finder, kind="found"))
+    await ask_first(pool, found)
     match = await insert_pair(pool, lost, found)
     await service.claim_match(loser, match)
     await service.respond_claim(finder, match, True)
@@ -357,6 +367,7 @@ async def posted_find(service, finder):
 async def test_direct_claim_needs_only_found_post_and_finder_consent(service, pool):
     finder, owner = Actor(tg_id=51, username="finder_example"), Actor(tg_id=52)
     found = await posted_find(service, finder)
+    await ask_first(pool, found)
     await asyncio.gather(*(service.claim_post(owner, found.id) for _ in range(2)))
     [request] = await messages(pool)
     assert request["template"] == "direct_request" and request["to_tg_id"] == finder.tg_id
@@ -381,6 +392,7 @@ async def test_direct_claim_needs_only_found_post_and_finder_consent(service, po
 async def test_direct_decline_blocks_replay_and_closed_post_blocks_approval(service, pool):
     finder, owner = Actor(tg_id=53), Actor(tg_id=54)
     found = await posted_find(service, finder)
+    await ask_first(pool, found)
     await service.claim_post(owner, found.id)
     claim = (await messages(pool))[0]["payload"]["claim_id"]
     await service.respond_post_claim(finder, claim, False)
@@ -414,6 +426,7 @@ async def test_direct_claim_requires_someone_elses_published_find(service, pool)
 async def test_direct_request_reminder_and_expiry(service, pool):
     finder, owner = Actor(tg_id=58), Actor(tg_id=59)
     found = await posted_find(service, finder)
+    await ask_first(pool, found)
     await service.claim_post(owner, found.id)
     now = datetime.now(UTC)
     await service.run_timeouts(now + timedelta(hours=49))
@@ -423,3 +436,45 @@ async def test_direct_request_reminder_and_expiry(service, pool):
     assert expired["template"] == "claim_expired" and expired["to_tg_id"] == owner.tg_id
     with pytest.raises(Conflict):
         await service.respond_post_claim(finder, request["payload"]["claim_id"], True)
+
+
+async def test_claiming_a_new_post_gives_both_sides_contacts_at_once(service, pool):
+    finder, owner = Actor(tg_id=61, username="finder_example"), Actor(tg_id=62)
+    found = await posted_find(service, finder)
+    states = await asyncio.gather(*(service.claim_post(owner, found.id) for _ in range(2)))
+    assert states == ["connected", "connected"]
+    to_owner, to_finder = await messages(pool)
+    assert to_owner["template"] == to_finder["template"] == "direct_contact"
+    assert (to_owner["to_tg_id"], to_owner["payload"]) == (
+        owner.tg_id, {"item": "wool hat", "username": finder.username},
+    )
+    assert to_finder["to_tg_id"] == finder.tg_id and to_finder["payload"]["tg_id"] == owner.tg_id
+    claim = to_finder["payload"]["claim_id"]
+    await service.finish_post_claim(finder, claim, "handed")
+    await service.finish_post_claim(owner, claim, "received")
+    assert (await service.get_ticket(found.id)).close_reason == "returned"
+
+
+@pytest.mark.parametrize("username", ["found", None])
+async def test_claiming_a_new_match_gives_both_sides_contacts_at_once(service, pool, username):
+    loser, finder = Actor(tg_id=63, username="lost"), Actor(tg_id=64, username=username)
+    lost = await create(service, loser)
+    found = await create(service, finder, draft_for(finder, kind="found"))
+    match = await insert_pair(pool, lost, found)
+    for _ in range(2):
+        assert await service.claim_match(loser, match) == ("connected" if username else "accepted")
+    if not username:
+        [request] = await messages(pool)
+        assert (request["template"], request["to_tg_id"]) == ("ask_phone", finder.tg_id)
+        await service.share_contact(finder, None, "+77770000000", finder.tg_id)
+    assert await match_state(pool, match) == "connected"
+    to_owner, to_finder = (await messages(pool))[-2:]
+    assert to_owner["template"] == to_finder["template"] == "contacts"
+    assert (to_owner["to_tg_id"], to_finder["to_tg_id"]) == (loser.tg_id, finder.tg_id)
+    assert to_owner["payload"].get("username" if username else "phone") == (username or "+77770000000")
+    assert to_finder["payload"]["username"] == "lost" and to_finder["payload"]["item"] == "wool hat"
+
+
+async def test_channel_post_without_a_bot_author_never_opens_contacts(service):
+    post = draft_for(Actor(tg_id=65), "found")
+    assert not (await service.ingest_channel_ticket(post, "-100:9")).contact_open

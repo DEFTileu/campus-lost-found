@@ -80,10 +80,7 @@ def render_notification(
             rows.append([InlineKeyboardButton(text=tr(lang, "open_post"), url=url)])
         return Text(text.format(item=payload["item"])), keyboard(*rows)
     if template in {"contacts", "direct_contact"}:
-        if template == "direct_contact":
-            details = [payload["item"]]
-        else:
-            details = [value for key in ("first_name", "phone") if (value := payload.get(key))]
+        details = [value for key in ("item", "first_name", "phone") if (value := payload.get(key))]
         text = "\n".join([text, *details])
         user_id = payload.get("tg_id")
         url = None

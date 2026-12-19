@@ -8,7 +8,7 @@ from lostfound.core import admin
 from lostfound.core.api import DeskCommand
 from lostfound.core.service import Conflict, Forbidden, make_ticket_service
 from lostfound.domain import Actor
-from tests.core.test_service import create, draft_for, insert_pair, messages, posted_find
+from tests.core.test_service import ask_first, create, draft_for, insert_pair, messages, posted_find
 
 finder = Actor(tg_id=101, username="test_finder")
 owner = Actor(tg_id=102, username="test_owner")
@@ -32,6 +32,7 @@ async def release(pool, found):
 @pytest.mark.parametrize("first", [True, False])
 async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
     found = await posted_find(tickets, finder)
+    await ask_first(pool, found)
     if first:
         await receive(pool, found)
     if direct:
@@ -60,6 +61,7 @@ async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
 
 async def test_direct_handoff_requires_both_participants(tickets, pool):
     found = await posted_find(tickets, finder)
+    await ask_first(pool, found)
     await tickets.claim_post(owner, found.id)
     claim = (await messages(pool))[0]["payload"]["claim_id"]
     await tickets.respond_post_claim(finder, claim, True)
@@ -78,6 +80,7 @@ async def test_direct_handoff_requires_both_participants(tickets, pool):
 @pytest.mark.parametrize("order", ["channel", "match", "concurrent"])
 async def test_one_dialog_per_person_and_find(tickets, pool, order):
     found = await posted_find(tickets, finder)
+    await ask_first(pool, found)
     lost = await create(tickets, owner)
     match = await insert_pair(pool, lost, found)
     a, b = tickets.claim_post(owner, found.id), tickets.claim_match(owner, match)
@@ -120,6 +123,7 @@ async def test_found_reply_reaches_selected_loss_before_worker(tickets, pool):
 @pytest.mark.parametrize("dispute", [False, True])
 async def test_direct_return_timer_and_dispute(tickets, pool, dispute):
     found = await posted_find(tickets, finder)
+    await ask_first(pool, found)
     await tickets.claim_post(owner, found.id)
     claim = (await messages(pool))[0]["payload"]["claim_id"]
     await tickets.respond_post_claim(finder, claim, True)
@@ -139,6 +143,7 @@ async def test_direct_return_timer_and_dispute(tickets, pool, dispute):
 
 async def test_receipt_withdraws_queued_finder_buttons(tickets, pool):
     found = await posted_find(tickets, finder)
+    await ask_first(pool, found)
     await tickets.claim_post(owner, found.id)
     await receive(pool, found)
     async with pool.connection() as conn:

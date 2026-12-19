@@ -11,7 +11,7 @@
     "confirm_receipt": "Did you receive your item? If you don't answer, it counts as returned in a week.",
     "help": "Tell me what you lost or found. Add a photo if you have one. Use /my to see your tickets and /cancel to drop the post you started.\n\nDon't send personal data: phone numbers, ID numbers, addresses, photos of documents or faces.\n\nBy using the bot you accept the terms of use (/terms) and the privacy policy (/privacy).",
     "terms": "Terms of use\n\nBy using the bot you accept these terms and the privacy policy (/privacy).\n\nWhat the bot does. It takes posts about lost and found items, publishes them in the channel and tells you about matches. The bot helps find items but does not guarantee their return. The people involved arrange the meeting and the handover themselves.\n\nHonesty. Describe items as they are and don't claim things that aren't yours. At handover the owner may be asked to name details or show an ID.\n\nNot allowed. Posts that are not about lost or found items, ads, abuse and other people's personal data.\n\nDesk admins review posts and can hide any of them. To get an item back to its owner, they can connect the owner and the finder themselves and pass on contacts.\n\nTime limits. If a post is not updated for {days} days, the bot asks whether it is still current and closes it without an answer.{desk}",
-    "privacy": "Privacy policy\n\nWhat the bot stores on the desk's server. Your Telegram ID, username and language, and the text and photos of your posts. Your phone number only if you share it.\n\nWho sees what. The channel shows the item, place, date and photo. Only the other person in a match gets your name, username or number, and only after the finder agrees to share contacts. Desk admins see every post and the action log and can pass on contacts themselves to return an item.\n\nAI. {ai}\n\nDeletion. To delete your data, message the desk admins.",
+    "privacy": "Privacy policy\n\nWhat the bot stores on the desk's server. Your Telegram ID, username and language, and the text and photos of your posts. Your phone number only if you share it.\n\nWho sees what. The channel shows the item, place, date and photo. Only the other person in a match gets your name, username or number, right after the owner taps “That’s mine”. Desk admins see every post and the action log and can pass on contacts themselves to return an item.\n\nAI. {ai}\n\nDeletion. To delete your data, message the desk admins.",
     "ai_local": "Text and photos are processed by a language model on the desk's server. They don't leave it.",
     "ai_cloud": "Text and photos are processed by {ai} so the bot can understand the item and find matches. Before that, the bot asks whether a photo shows personal data, and it removes phone numbers, emails, links and document numbers from the text.",
     "ai_anthropic": "Claude by Anthropic (USA)",
@@ -61,14 +61,14 @@
     "desk_route": "How to drop it off",
     "desk_guide": "Take the item to the lost and found desk and show report #{ticket}. The bot will notify you when staff check it in.",
     "direct_sent": "Request sent to the finder. If they agree to chat, you’ll each get a link to the other person’s Telegram profile. Be ready to describe distinctive features.",
-    "direct_connected": "The finder already agreed to chat. Look for the profile link in the bot’s messages.",
+    "direct_connected": "You can message the finder now. Their profile link or number is in the bot’s message.",
     "direct_unavailable": "This post is unavailable. The item may have been returned.",
     "direct_request": "Someone recognised their item in your post “{item}”. Would you like to chat? If you agree, you’ll each get a link to the other person’s Telegram profile. Before handing it over, ask about details missing from the post.",
     "direct_reminder": "Someone is still waiting for a reply about “{item}”. If you agree to chat, you’ll each get a link to the other person’s Telegram profile.",
     "direct_accept": "Agree to chat",
-    "direct_contact": "You can now message each other. Check details that weren’t in the post before handing over the item.",
+    "direct_contact": "The owner and the finder can now message each other. Check details that weren’t in the post before handing over the item.",
     "claim_sent": "Your request went to the person who found the item. Once they confirm, the bot will send you their contact.",
-    "match_card": "Your item may have been found. Check the photo and description. If it is yours, tap “That’s mine”. The finder or the desk holding it will get your request.",
+    "match_card": "Your item may have been found. Check the photo and description. If it is yours, tap “That’s mine”. The bot will connect you with the finder, or give you the desk address if the item is there.",
     "claim_card": "The person who lost this item thinks you found it. Compare it with what you found. If it matches, share your contact to arrange the handover.",
     "claim_reminder": "Please respond if you still have the item.",
     "claim_declined": "The finder declined your request.",
@@ -77,7 +77,7 @@
     "claim_declined_desk": "The finder left the item at the lost & found desk: {desk}. Pick it up there. You may be asked for details or an ID.",
     "claim_expired": "The request expired.",
     "claim_reset": "The ticket changed. Please check the match again.",
-    "contacts": "Here’s who to contact.",
+    "contacts": "The owner and the finder can now message each other. Check details that weren’t in the post before handing over the item.",
     "contact_link": "Message on Telegram",
     "ask_phone": "Share your phone number so the other person can reach you.",
     "phone": "Share my number",
@@ -116,7 +116,8 @@
     "unsupported": "I understand only text and photos. Describe the item in words or send a photo.",
     "cancelled": "The post you started is cancelled. Tell me what you lost or found to start again.",
     "nothing_to_cancel": "There is nothing to cancel. Tell me what you lost or found.",
-    "command_cancel": "Cancel the post you started"
+    "command_cancel": "Cancel the post you started",
+    "contact_soon": "Watch for a message from the bot. It will send the finder’s contact or ask for your number."
   },
   "intake": {
     "slow": "I'm thinking slowly right now. Please try again in a minute.",
@@ -147,7 +148,8 @@
     "photos": "Photos",
     "review": "Please check",
     "photo_private": "⚠️ The photo seems to show personal data: a document, a face or a signature. I did not send it to the AI. An admin will look at it before it is published.",
-    "photo_unchecked": "⚠️ The photo could not be checked. An admin will look at it before it is published."
+    "photo_unchecked": "⚠️ The photo could not be checked. An admin will look at it before it is published.",
+    "contact_open": "Whoever recognises the item and taps “That’s mine” gets your contact right away, and you get theirs."
   },
   "webapp": {
     "title": "Lost & Found",
@@ -376,6 +378,7 @@
     "yours": "Your photo",
     "other": "Other photo",
     "manualPost": "Manage the original post in Telegram.",
-    "ownClose": "Close report"
+    "ownClose": "Close report",
+    "contactOpen": "Whoever recognises the item and taps “That’s mine” gets your contact right away, and you get theirs."
   }
 }

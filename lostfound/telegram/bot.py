@@ -253,6 +253,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 state = await tickets.claim_post(actor, ident)
                 text = tr(lang, {
                     "desk": "desk_sent", "pending": "direct_sent", "connected": "direct_connected",
+                    "accepted": "contact_soon",
                     "declined": "claim_declined", "expired": "claim_expired",
                 }[state])
                 if state == "desk" and (desk := services.community.desk_text(lang)):
@@ -511,7 +512,7 @@ def make_dispatcher(services: Services) -> Dispatcher:
                 state = await tickets.claim_match(actor, ident)
                 text = tr(lang, {
                     "desk": "desk_sent", "connected": "direct_connected", "declined": "claim_declined",
-                    "expired": "claim_expired",
+                    "expired": "claim_expired", "accepted": "contact_soon",
                 }.get(state, "claim_sent"))
                 if state == "desk" and (desk := services.community.desk_text(lang)):
                     text += "\n" + desk

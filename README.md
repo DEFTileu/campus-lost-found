@@ -15,7 +15,7 @@ The bot was built for SDU in Kazakhstan and speaks Russian, Kazakh and English. 
 - People describe the item in free text in the bot or fill in a form in the Telegram Mini App. A LangGraph agent extracts the kind, item, place, date and time, asks follow-up questions and never saves anything without confirmation.
 - A vision model describes each photo for matching and warns when the photo and the text disagree, such as a thermos in the text and a charger in the photo.
 - Postgres with pgvector finds similar posts, a vision model judges each candidate pair, and the bot notifies the owner.
-- Contacts reach the other person only after the finder agrees. A finder who declines picks a reason (a different item, already returned, or left at the desk), and the owner is told which.
+- When the owner taps “That’s mine”, both people get each other’s contact at once. The finder is told this before posting. Finds posted before this change still ask the finder first: a finder who declines picks a reason (a different item, already returned, or left at the desk), and the owner is told which.
 - Each post can also go to a Telegram channel, and the post is marked when the item is returned. Posts written in the channel are read back into the bot.
 - Finders are offered to leave items at your desk. Admins record what is stored on which shelf and hand it out to the owner.
 - Admins get their own Mini App tab with a review queue, moderation, desk custody, broadcasts, analytics and an action log.
@@ -120,7 +120,7 @@ Decide where the models run before you launch, and tell people. `/privacy` shows
 
 Either way, personal data is checked by code, not by a model. Before a photo reaches the model, the bot asks whether it shows documents, faces or phone numbers, and the person can send the text without the photo. Phone numbers, emails, links, @usernames, document numbers and a name after "my name is" are cut from all text sent to the model. Posts that mention a passport, a student ID or a bank card wait for an admin.
 
-In the channel, posts show the item, place, date and photos of ordinary items. Photos of documents, authors' names and contact details are kept out. Contacts go only to the two people in a match, and only after the finder agrees.
+In the channel, posts show the item, place, date and photos of ordinary items. Photos of documents, authors' names and contact details are kept out. Contacts go only to the finder and the person who taps “That’s mine”, as soon as they tap it. Anyone who can see a find can tap it, so finders should ask about marks the post leaves out.
 
 `LLM_LOG=1` prints every model request and answer to `docker compose logs app`. That log includes people's messages, so turn it off when you are done debugging.
 

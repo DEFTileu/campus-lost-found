@@ -524,11 +524,12 @@ async def test_channel_claim_reaches_both_chats_without_matcher(pool, services):
     from lostfound.domain import Actor
     from lostfound.telegram.bot import make_dispatcher
     from lostfound.telegram.notifier import _claim_message, _deliver
-    from tests.core.test_service import posted_find
+    from tests.core.test_service import ask_first, posted_find
 
     services.tickets = make_ticket_service(pool, services.community, services.settings)
     finder = Actor(tg_id=123, username="finder_test")
     found = await posted_find(services.tickets, finder)
+    await ask_first(pool, found)
     dispatcher, bot = make_dispatcher(services), Bot()
     request = message(text=f"/start c_{found.id.hex}")
     request["from"].update(id=456, username="owner_test")

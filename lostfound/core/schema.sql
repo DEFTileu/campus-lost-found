@@ -216,6 +216,8 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS moderation text NOT NULL DEFAULT 'v
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS shelf text;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS review_reason text;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS time_text text;
+-- False for finds posted before this column: their finders were promised a say before contacts are shared.
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS contact_open boolean NOT NULL DEFAULT false;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
 ALTER TABLE tickets DROP COLUMN IF EXISTS publish_to_channel;

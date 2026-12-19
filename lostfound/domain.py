@@ -11,7 +11,7 @@ Source = Literal["bot", "miniapp", "channel"]
 TicketStatus = Literal["open", "stale_check", "closed"]
 CloseReason = Literal["returned", "owner_closed", "expired"]
 DateStatus = Literal["exact", "range", "unknown"]
-PostClaimState = Literal["desk", "pending", "declined", "connected", "expired"]
+PostClaimState = Literal["desk", "pending", "declined", "accepted", "connected", "expired"]
 MatchState = Literal[
     "rejected_rule", "judged_no", "notified", "silent", "claimed", "declined",
     "accepted", "connected", "returned", "expired", "void",
@@ -78,6 +78,7 @@ class Ticket(BaseModel):
     moderation: Literal["visible", "pending", "hidden", "masked"] = "visible"
     review_reason: str | None = None
     shelf: str | None = None
+    contact_open: bool = False  # a claim connects both sides at once, without the finder's reply
     id: UUID
     version: int
     owner_tg_id: int | None

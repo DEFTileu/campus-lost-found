@@ -176,7 +176,8 @@ async def _insert_ticket(
     conn: AsyncConnection, draft: Draft, external_ref: str | None = None,
 ) -> Ticket | None:
     data = _ticket_fields(draft)
-    data.update(owner_tg_id=draft.owner_tg_id, source=draft.channel, external_ref=external_ref)
+    data.update(owner_tg_id=draft.owner_tg_id, source=draft.channel, external_ref=external_ref,
+                contact_open=data["kind"] == "found" and draft.owner_tg_id is not None)
     # Telegram's channel reference carries the message id before the created event is delivered.
     if external_ref and (ref := re.fullmatch(r"-?[0-9]+:([1-9][0-9]{0,9})", external_ref)):
         data["channel_message_id"] = int(ref[1])
@@ -320,9 +321,7 @@ _STUDENT_LANGUAGE = """
 def _claim_status(state: str, found: Ticket) -> PostClaimState:
     if found.shelf:
         return "desk"
-    if state in ("declined", "expired"):
-        return state
-    return "connected" if state == "connected" else "pending"
+    return "pending" if state == "claimed" else state
 
 
 async def _post_claim(conn: AsyncConnection, claim_id: UUID) -> tuple[dict, Ticket]:
@@ -352,6 +351,21 @@ async def _answer_post(conn: AsyncConnection, claim: dict, accept: bool) -> bool
         await conn.execute("UPDATE matches SET state=%s,updated_at=now() WHERE id=%s", (state, pair["id"]))
     await conn.execute("UPDATE post_claims SET state=%s WHERE id=%s", (state, claim["id"]))
     return True
+
+
+async def _exchange_profiles(conn: AsyncConnection, claim: dict, found: Ticket) -> None:
+    finder, owner = found.owner_tg_id, claim["claimant_id"]
+    rows = await (await conn.execute(
+        "SELECT tg_id, username FROM users WHERE tg_id=ANY(%s)", ([finder, owner],),
+    )).fetchall()
+    usernames = {r["tg_id"]: r["username"] for r in rows}
+    for recipient, peer in ((owner, finder), (finder, owner)):
+        profile = {"username": usernames[peer]} if usernames.get(peer) else {"tg_id": peer}
+        details = {"item": _public_card(found).item, **profile}
+        if recipient == finder and not claim["match_id"]:
+            details["claim_id"] = claim["id"]
+        await outbox.send_msg(conn, recipient, "direct_contact", details,
+                              f"direct_contact:{claim['id']}:{recipient}")
 
 
 async def _ensure_available(conn: AsyncConnection, found_id: UUID, current: UUID | None, reserve: bool = False) -> None:
@@ -413,11 +427,24 @@ def _contact(row: dict) -> dict:
     return {"phone": row["phone"]} if row["phone"] else {}
 
 
+async def _accept_match(
+    conn: AsyncConnection, match: dict, lost: Ticket, found: Ticket,
+) -> Literal["accepted", "connected"]:
+    """Contacts go out at once, or after the side without a username shares a phone number."""
+    await conn.execute(
+        """UPDATE matches SET state='accepted', accepted_at=clock_timestamp(),
+               updated_at=clock_timestamp() WHERE id=%s""",
+        (match["id"],),
+    )
+    connected = await _connect_match(conn, match, lost, found, ask=True)
+    return "connected" if connected else "accepted"
+
+
 async def _connect_match(
     conn: AsyncConnection, match: dict, lost: Ticket, found: Ticket, *, ask: bool,
-) -> None:
+) -> bool:
     if found.shelf or found.status == "closed":
-        return
+        return False
     contacts = dict.fromkeys((lost.owner_tg_id, found.owner_tg_id), None)
     rows = await (await conn.execute(
         "SELECT tg_id, username, phone FROM users WHERE tg_id=ANY(%s)",
@@ -430,12 +457,15 @@ async def _connect_match(
             "UPDATE matches SET state='connected', updated_at=clock_timestamp() WHERE id=%s",
             (match["id"],),
         )
-        await _match_message(conn, match, lost.owner_tg_id, "contacts", **found_contact)
-        await _match_message(conn, match, found.owner_tg_id, "contacts", **lost_contact)
-    elif ask:
+        item = _public_card(found).item
+        await _match_message(conn, match, lost.owner_tg_id, "contacts", item=item, **found_contact)
+        await _match_message(conn, match, found.owner_tg_id, "contacts", item=item, **lost_contact)
+        return True
+    if ask:
         for owner, contact in contacts.items():
             if not contact:
                 await _match_message(conn, match, owner, "ask_phone")
+    return False
 
 
 class _TicketService:
@@ -818,8 +848,12 @@ class _TicketService:
                 return _claim_status(existing["state"], found)
             claim = await (await conn.execute(
                 """INSERT INTO post_claims (found_id, found_version, claimant_id)
-                   VALUES (%s, %s, %s) RETURNING id""", key,
+                   VALUES (%s, %s, %s) RETURNING *""", key,
             )).fetchone()
+            if found.contact_open:
+                await _answer_post(conn, claim, True)
+                await _exchange_profiles(conn, claim, found)
+                return "connected"
             await _notify_finder(conn, found, claim["id"], "direct_request")
             return "pending"
 
@@ -835,22 +869,11 @@ class _TicketService:
             await _ensure_available(conn, found.id, claim["id"])
             if not await _answer_post(conn, claim, accept):
                 return
-            owner = claim["claimant_id"]
             if not accept:
-                await outbox.send_msg(conn, owner, "claim_declined", {}, f"direct_declined:{claim_id}")
+                await outbox.send_msg(conn, claim["claimant_id"], "claim_declined", {}, f"direct_declined:{claim_id}")
                 return
-            claimant = await (await conn.execute(
-                "SELECT username FROM users WHERE tg_id=%s", (owner,),
-            )).fetchone()
-            for recipient, peer, username in (
-                (owner, actor.tg_id, actor.username), (actor.tg_id, owner, claimant["username"]),
-            ):
-                profile = {"username": username} if username else {"tg_id": peer}
-                details = {"item": _public_card(found).item, **profile}
-                if recipient == actor.tg_id and not claim["match_id"]:
-                    details["claim_id"] = claim["id"]
-                await outbox.send_msg(conn, recipient, "direct_contact", details,
-                                      f"direct_contact:{claim_id}:{recipient}")
+            await _upsert_user(conn, actor)
+            await _exchange_profiles(conn, claim, found)
 
     async def finish_post_claim(
         self, actor: Actor, claim_id: UUID, action: Literal["handed", "received", "dispute"],
@@ -910,6 +933,8 @@ class _TicketService:
                        reminded_at=NULL, accepted_at=NULL, updated_at=clock_timestamp()
                    WHERE id=%s RETURNING *""", (match_id,),
             )).fetchone()
+            if found.contact_open:
+                return await _accept_match(conn, match, lost, found)
             await _match_message(
                 conn, match, found.owner_tg_id, "claim_card", card=_public_card(lost).model_dump(mode="json"),
             )
@@ -941,12 +966,7 @@ class _TicketService:
                 )
                 await _match_message(conn, match, lost.owner_tg_id, "claim_declined", reason=reason)
                 return
-            await conn.execute(
-                """UPDATE matches SET state='accepted', accepted_at=clock_timestamp(),
-                       updated_at=clock_timestamp() WHERE id=%s""",
-                (match_id,),
-            )
-            await _connect_match(conn, match, lost, found, ask=True)
+            await _accept_match(conn, match, lost, found)
 
     async def share_contact(
         self, actor: Actor, match_id: UUID | None, phone: str, contact_user_id: int,
