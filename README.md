@@ -6,7 +6,7 @@ English · [Русский](README.ru.md)
 
 A self-hosted Telegram lost and found for campuses, offices, dorms and other communities.
 
-People write to a Telegram bot in their own words, such as "lost my black wallet in the library yesterday" or "found AirPods in room F203 around 3pm". They can add a photo. The bot asks what is missing, shows a card to confirm and saves the post. It looks for matching posts and tells the owner. When the owner says "That's mine", the finder chooses whether to share contacts. Each community runs its own bot, database and settings.
+People write to a Telegram bot in their own words, such as "lost my black wallet in the library yesterday" or "found AirPods in room F203 around 3pm". They can add a photo. The bot asks what is missing, shows a card to confirm and saves the post. It looks for matching posts and tells the owner. When the owner taps "That's mine", both people get each other's contact at once. Each community runs its own bot, database and settings.
 
 The bot was built for SDU in Kazakhstan and speaks Russian, Kazakh and English. Places, categories, languages and limits live in one YAML file, so you can set it up for your own community without code changes.
 
