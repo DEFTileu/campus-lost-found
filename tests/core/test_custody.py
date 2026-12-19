@@ -8,7 +8,7 @@ from lostfound.core import admin
 from lostfound.core.api import DeskCommand
 from lostfound.core.service import Conflict, Forbidden, make_ticket_service
 from lostfound.domain import Actor
-from tests.core.test_service import ask_first, create, draft_for, insert_pair, messages, posted_find
+from tests.core.test_service import create, draft_for, insert_pair, messages, posted_find
 
 finder = Actor(tg_id=101, username="test_finder")
 owner = Actor(tg_id=102, username="test_owner")
@@ -32,7 +32,6 @@ async def release(pool, found):
 @pytest.mark.parametrize("first", [True, False])
 async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
     found = await posted_find(tickets, finder)
-    await ask_first(pool, found)
     if first:
         await receive(pool, found)
     if direct:
@@ -43,16 +42,19 @@ async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
         state = await tickets.claim_match(owner, match)
     if not first:
         await receive(pool, found)
-        assert state == "pending"
+        assert state == "connected"
         sent = [(m["template"], m["to_tg_id"]) for m in await messages(pool)]
         assert ("desk_ready", owner.tg_id) in sent and ("desk_stored", finder.tg_id) in sent
-    # At the desk nobody approves: a press returns the desk state, the finder and staff get nothing.
+    # At the desk a press returns the desk state, the finder and staff get nothing.
     before = len(await messages(pool))
     again = await (tickets.claim_post(owner, found.id) if direct else tickets.claim_match(owner, match))
     assert again == "desk"
     assert len(await messages(pool)) == before
     assert not any(m["to_tg_id"] == staff.tg_id for m in await messages(pool))
-    assert not any(m["template"] in ("contacts", "direct_contact") for m in await messages(pool))
+    shared = [m for m in await messages(pool) if m["template"] in ("contacts", "direct_contact")]
+    assert len(shared) == (0 if first else 2)
+    if not first:
+        return  # one connected claim: staff hand the item to that person, see the handover tests
     await admin.manage(pool, staff, found.id, DeskCommand(
         action="release", previous_shelf="D4", version=1, reason="owner named the marks",
     ))
@@ -61,10 +63,8 @@ async def test_desk_item_answers_with_the_address(tickets, pool, direct, first):
 
 async def test_direct_handoff_requires_both_participants(tickets, pool):
     found = await posted_find(tickets, finder)
-    await ask_first(pool, found)
     await tickets.claim_post(owner, found.id)
-    claim = (await messages(pool))[0]["payload"]["claim_id"]
-    await tickets.respond_post_claim(finder, claim, True)
+    claim = (await messages(pool))[1]["payload"]["claim_id"]
     with pytest.raises(Conflict):
         await tickets.finish_post_claim(owner, claim, "received")
     with pytest.raises(Forbidden):
@@ -80,7 +80,6 @@ async def test_direct_handoff_requires_both_participants(tickets, pool):
 @pytest.mark.parametrize("order", ["channel", "match", "concurrent"])
 async def test_one_dialog_per_person_and_find(tickets, pool, order):
     found = await posted_find(tickets, finder)
-    await ask_first(pool, found)
     lost = await create(tickets, owner)
     match = await insert_pair(pool, lost, found)
     a, b = tickets.claim_post(owner, found.id), tickets.claim_match(owner, match)
@@ -89,12 +88,7 @@ async def test_one_dialog_per_person_and_find(tickets, pool, order):
     else:
         for step in ([a, b] if order == "channel" else [b, a]):
             await step
-    [request] = await messages(pool)
-    if request["template"] == "direct_request":
-        await tickets.respond_post_claim(finder, request["payload"]["claim_id"], True)
-    else:
-        await tickets.respond_claim(finder, match, True)
-    assert len(await messages(pool)) == 3
+    assert len(await messages(pool)) == 2  # one exchange of contacts, whichever button came first
     with pytest.raises(Conflict):
         await tickets.close_ticket(owner, lost.id, "returned")
     await tickets.close_ticket(finder, found.id, "returned")
@@ -123,10 +117,8 @@ async def test_found_reply_reaches_selected_loss_before_worker(tickets, pool):
 @pytest.mark.parametrize("dispute", [False, True])
 async def test_direct_return_timer_and_dispute(tickets, pool, dispute):
     found = await posted_find(tickets, finder)
-    await ask_first(pool, found)
     await tickets.claim_post(owner, found.id)
-    claim = (await messages(pool))[0]["payload"]["claim_id"]
-    await tickets.respond_post_claim(finder, claim, True)
+    claim = (await messages(pool))[1]["payload"]["claim_id"]
     await tickets.finish_post_claim(finder, claim, "handed")
     if dispute:
         await tickets.finish_post_claim(owner, claim, "dispute")
@@ -141,10 +133,11 @@ async def test_direct_return_timer_and_dispute(tickets, pool, dispute):
     assert (await tickets.get_ticket(found.id)).close_reason == "returned"
 
 
-async def test_receipt_withdraws_queued_finder_buttons(tickets, pool):
-    found = await posted_find(tickets, finder)
-    await ask_first(pool, found)
-    await tickets.claim_post(owner, found.id)
+async def test_receipt_withdraws_the_phone_question(tickets, pool):
+    silent = Actor(tg_id=104)
+    found = await create(tickets, silent, draft_for(silent, "found"))
+    match = await insert_pair(pool, await create(tickets, owner), found)
+    assert await tickets.claim_match(owner, match) == "accepted"
     await receive(pool, found)
     async with pool.connection() as conn:
         pending = await (await conn.execute(
@@ -152,3 +145,17 @@ async def test_receipt_withdraws_queued_finder_buttons(tickets, pool):
         )).fetchall()
     assert {row["template"] for row in pending} == {"desk_stored", "desk_ready"}
     assert (await tickets.get_ticket(found.id)).shelf == "D4"
+
+
+async def test_desk_releases_an_item_that_several_people_claimed(tickets, pool):
+    found = await posted_find(tickets, finder)
+    for tg_id in (105, 106):
+        assert await tickets.claim_post(Actor(tg_id=tg_id), found.id) == "connected"
+    await receive(pool, found)
+    assert [m["to_tg_id"] for m in await messages(pool) if m["template"] == "desk_ready"] == [105, 106]
+    with pytest.raises(Conflict):
+        await release(pool, found)  # staff must write down whom they gave it to
+    await admin.manage(pool, staff, found.id, DeskCommand(
+        action="release", previous_shelf="D4", version=1, reason="owner named the marks",
+    ))
+    assert (await tickets.get_ticket(found.id)).close_reason == "returned"

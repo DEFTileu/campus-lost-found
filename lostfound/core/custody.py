@@ -8,26 +8,25 @@ from . import outbox
 
 
 async def receive(conn: AsyncConnection, found: Ticket) -> None:
-    """The desk took the item: open requests get the desk address instead of the finder."""
+    """The desk took the item: everyone who claimed it gets the desk address."""
+    # Withdraw queued buttons that would still ask for a phone number.
+    await conn.execute(
+        """UPDATE outbox_messages SET status='failed' WHERE status='pending' AND template='ask_phone'
+           AND payload->>'match_id' IN (SELECT id::text FROM matches WHERE found_id=%s AND state='accepted')""",
+        (found.id,),
+    )
     rows = await (await conn.execute(
-        """UPDATE post_claims SET state='expired' WHERE found_id=%s AND state='pending'
-           RETURNING id, claimant_id AS owner""", (found.id,),
+        """SELECT m.id, l.owner_tg_id AS owner FROM matches m JOIN tickets l ON l.id=m.lost_id
+           WHERE m.found_id=%s AND m.state IN ('accepted','connected') AND l.owner_tg_id IS NOT NULL
+           UNION ALL SELECT id, claimant_id FROM post_claims
+           WHERE found_id=%s AND match_id IS NULL AND state='connected'""", (found.id, found.id),
     )).fetchall()
-    rows += await (await conn.execute(
-        """UPDATE matches m SET state='notified', reminded_at=NULL, accepted_at=NULL, updated_at=now()
-           FROM tickets l WHERE l.id=m.lost_id AND m.found_id=%s AND m.state IN ('claimed','accepted')
-           RETURNING m.id, l.owner_tg_id AS owner""", (found.id,),
-    )).fetchall()
+    await conn.execute(
+        "UPDATE matches SET state='notified', updated_at=now() WHERE found_id=%s AND state='accepted'", (found.id,),
+    )
     for row in rows:
-        # Withdraw queued buttons that would still ask the finder.
-        await conn.execute(
-            """UPDATE outbox_messages SET status='failed' WHERE status='pending'
-               AND template IN ('direct_request','direct_reminder','claim_card','claim_reminder','ask_phone')
-               AND coalesce(payload->>'claim_id',payload->>'match_id')=%s""", (str(row["id"]),),
-        )
-        if row["owner"] is not None:
-            await outbox.send_msg(conn, row["owner"], "desk_ready", {"ticket": found.id.hex[:8]},
-                                  f"desk_ready:{row['id']}")
+        await outbox.send_msg(conn, row["owner"], "desk_ready", {"ticket": found.id.hex[:8]},
+                              f"desk_ready:{row['id']}")
     if found.owner_tg_id is not None:
         await outbox.send_msg(conn, found.owner_tg_id, "desk_stored",
                               {"ticket": found.id.hex[:8]}, f"stored:{found.id}:{found.version}")

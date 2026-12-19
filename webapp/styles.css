@@ -142,7 +142,7 @@ button {
 }
 .pill.closed, .pill.accepted, .pill.connected { color: #3ecf8e; }
 .pill.claimed, .pill.stale_check { color: #90baff; }
-.pill.declined, .pill.expired, .pill.void { color: #ff8574; }
+.pill.expired, .pill.void { color: #ff8574; }
 
 .match { border-color: rgb(72 130 242 / 70%); box-shadow: 0 0 0 1px rgb(72 130 242 / 25%), 0 10px 30px -18px var(--gold); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 12px 0; }

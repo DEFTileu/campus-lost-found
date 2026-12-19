@@ -78,8 +78,6 @@ CREATE TABLE IF NOT EXISTS matches (
                         'declined','accepted','connected','returned','expired','void')),
     reason          text,
     claimed_at      timestamptz,
-    reminded_at     timestamptz,
-    accepted_at     timestamptz,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (lost_id, found_id)
@@ -93,10 +91,8 @@ CREATE TABLE IF NOT EXISTS post_claims (
     claimant_id    bigint NOT NULL REFERENCES users(tg_id) ON DELETE CASCADE,
     state          text NOT NULL DEFAULT 'pending' CHECK (state IN ('pending','declined','connected','expired')),
     created_at     timestamptz NOT NULL DEFAULT now(),
-    reminded_at    timestamptz,
     UNIQUE (found_id, found_version, claimant_id)
 );
-CREATE INDEX IF NOT EXISTS pending_post_claims ON post_claims(created_at) WHERE state='pending';
 
 CREATE TABLE IF NOT EXISTS alert_quota (
     ticket_id  uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
@@ -216,8 +212,6 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS moderation text NOT NULL DEFAULT 'v
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS shelf text;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS review_reason text;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS time_text text;
--- False for finds posted before this column: their finders were promised a say before contacts are shared.
-ALTER TABLE tickets ADD COLUMN IF NOT EXISTS contact_open boolean NOT NULL DEFAULT false;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
 ALTER TABLE tickets DROP COLUMN IF EXISTS publish_to_channel;
@@ -252,3 +246,7 @@ ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS match_id uuid REFERENCES matche
 ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS handed_at timestamptz;
 ALTER TABLE post_claims ADD COLUMN IF NOT EXISTS disputed_at timestamptz;
 CREATE UNIQUE INDEX IF NOT EXISTS post_claim_pair ON post_claims(match_id) WHERE match_id IS NOT NULL;
+
+-- Finders no longer approve claims: an unanswered claim becomes claimable again, a refused one ends.
+UPDATE matches SET state=CASE state WHEN 'claimed' THEN 'notified' ELSE 'void' END
+WHERE state IN ('claimed','declined','expired');

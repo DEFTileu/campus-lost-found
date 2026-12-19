@@ -93,7 +93,7 @@ async def test_lost_then_found_reaches_contacts_and_return(pool, community):
         templates = [r["template"] for r in await cur.fetchall()]
         cur = await conn.execute("SELECT state FROM matches WHERE id=%s", (match["id"],))
         assert (await cur.fetchone())["state"] == "returned"
-    assert templates.count("contacts") == 2 and "claim_card" not in templates
+    assert templates.count("contacts") == 2
 
 
 async def test_found_button_targets_selected_post_before_matching(pool, community):

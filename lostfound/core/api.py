@@ -98,10 +98,6 @@ class StillLooking(BaseModel):
     yes: bool
 
 
-class ClaimResponse(BaseModel):
-    accept: bool
-
-
 @router.get("/texts")
 async def app_texts(services: ServicesDep) -> dict:
     """Mini App texts in the community languages, default first. Public: the app shows them before sign-in."""
@@ -206,14 +202,6 @@ async def still_looking(
 @router.post("/matches/{match_id}/claim")
 async def claim_match(match_id: UUID, actor: ActorDep, services: ServicesDep) -> dict:
     await _call(services.tickets.claim_match(actor, match_id))
-    return {}
-
-
-@router.post("/matches/{match_id}/respond")
-async def respond_claim(
-    match_id: UUID, body: ClaimResponse, actor: ActorDep, services: ServicesDep,
-) -> dict:
-    await _call(services.tickets.respond_claim(actor, match_id, body.accept))
     return {}
 
 

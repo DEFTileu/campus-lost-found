@@ -51,9 +51,6 @@ class Limits(BaseModel):
     receipt_confirm_days: int = Field(default=7, ge=1)
     ttl_days: int = 30
     stale_answer_days: int = 3
-    claim_reminder_hours: int = 48
-    claim_expire_after_reminder_hours: int = 24
-    phone_wait_hours: int = 48
     recreate_cooldown_hours: int = 24
     max_intake_questions: int = 6
 

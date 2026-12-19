@@ -322,13 +322,9 @@ function ticketStage(ticket, pairs) {
   if (connected) return "connected";
   if (["pending", "hidden"].includes(ticket.moderation)) return ticket.moderation;
   if (pairs.some(([m]) => m.state === "accepted")) return "accepted";
-  if (pairs.some(([m]) => m.state === "claimed")) return ticket.kind === "found" ? "claimReview" : "claimed";
   if (ticket.status === "stale_check") return "stale_check";
   if (pairs.some(([m]) => ["notified", "silent"].includes(m.state))) return "notified";
   if (ticket.shelf) return "stored";
-  const latest = pairs[0]?.[0].state;
-  if (latest === "declined") return "claimDeclined";
-  if (latest === "expired") return "claimExpired";
   return ticket.kind === "found" ? "noClaim" : "noMatch";
 }
 
@@ -862,12 +858,6 @@ function matchCard([match, other], incoming, currentID, own) {
     entry.append(element("p", t("maybeYours"), "lede"));
     actionRow(entry, button("claim", ticketAction(`${path}/claim`, {}, currentID), "primary claim"));
   }
-  if (incoming && match.state === "claimed") {
-    actionRow(entry,
-      button("accept", ticketAction(`${path}/respond`, { accept: true }, currentID, "contactBot")),
-      button("decline", ticketAction(`${path}/respond`, { accept: false }, currentID)),
-    );
-  }
   if (match.state === "connected" && own) {
     if (match.contact) entry.append(contactRow(match.contact, incoming));
     if (match.disputed_at) entry.append(element("p", t("disputed"), "note"));
@@ -1114,7 +1104,7 @@ function workRow(row, refresh, tab) {
   body.append(inspect);
   if (row.source === "channel" && !row.channel_message_id) body.append(element("p", t("manualPost"), "hint"));
   const command = (label, action, resolution) => button(label, () => {
-    const walkIn = action === "release" && !row.connected;
+    const walkIn = action === "release" && row.connected !== 1;
     const value = action === "receive" || walkIn ? input.value.trim() : "";
     if ((action === "receive" || walkIn) && !value) return input.reportValidity();
     if (!window.confirm(t(label) + "?\n" + row.item + (value ? "\n" + value : ""))) return;
@@ -1141,7 +1131,7 @@ function workRow(row, refresh, tab) {
   if (row.handover) {
     body.append(element("p", t(row.handover.disputed_at ? "disputed" : "receipt"), "hint"));
     actionRow(body, command("resolveReturn", "resolve", "returned"), command("undoHandover", "resolve", "undo"));
-  } else if (row.kind === "found" && row.status !== "closed" && (!row.shelf || !row.connected)) {
+  } else if (row.kind === "found" && row.status !== "closed" && (!row.shelf || row.connected !== 1)) {
     const action = row.shelf ? "release" : "receive";
     input.placeholder = t(row.shelf ? "releaseReason" : "shelf");
     input.setAttribute("aria-label", input.placeholder);
@@ -1152,7 +1142,7 @@ function workRow(row, refresh, tab) {
     custody.append(element("summary", t(action)), input, command(action, action));
     body.append(custody);
   } else if (row.shelf && row.status !== "closed") {
-    body.append(row.connected === 1 ? command("release", "release") : element("p", t("needPair"), "hint"));
+    body.append(command("release", "release"));
   }
   entry.append(summary, body);
   if (!review) return entry;

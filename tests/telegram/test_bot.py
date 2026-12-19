@@ -38,8 +38,7 @@ def services(community):
             student_language=AsyncMock(return_value=None),
             my_tickets=AsyncMock(return_value=MyTickets(tickets=[], matches=[], incoming_claims=[])),
             share_contact=AsyncMock(),
-            claim_post=AsyncMock(return_value="pending"),
-            respond_post_claim=AsyncMock(),
+            claim_post=AsyncMock(return_value="connected"),
             close_ticket=AsyncMock(),
             get_draft=AsyncMock(),
             save_draft=AsyncMock(),
@@ -366,10 +365,6 @@ async def test_transport_preserves_http_status_with_invalid_body(status, body, n
 
 @pytest.mark.parametrize(("action", "method", "args"), [
     ("m:c", "claim_match", ()),
-    ("m:a", "respond_claim", (True,)),
-    ("m:w", "respond_claim", (False, "wrong")),
-    ("m:g", "respond_claim", (False, "returned")),
-    ("m:k", "respond_claim", (False, "desk")),
     ("t:y", "answer_still_looking", (True,)),
     ("t:n", "answer_still_looking", (False,)),
     ("t:x", "close_ticket", ("owner_closed",)),
@@ -377,7 +372,7 @@ async def test_transport_preserves_http_status_with_invalid_body(status, body, n
 async def test_callback_routes_to_ticket_service_and_clears_buttons(services, action, method, args):
     from lostfound.telegram.bot import make_dispatcher
 
-    target = AsyncMock()
+    target = AsyncMock(return_value="connected")
     setattr(services.tickets, method, target)
     ident = uuid4()
     dispatcher, bot = make_dispatcher(services), Bot()
@@ -426,33 +421,6 @@ async def test_bot_answers_in_the_language_of_the_request(services):
 DESK = {"ru": "кабинет F101", "en": "room F101"}
 
 
-@pytest.mark.parametrize("desk", [DESK, {}])
-async def test_decline_asks_for_a_reason_and_back_restores_the_claim(services, desk):
-    from lostfound.telegram.bot import make_dispatcher
-
-    services.community = services.community.model_copy(update={"desk": desk})
-    services.tickets.respond_claim = AsyncMock()
-    ident = uuid4().hex
-    post = [{"text": "Open post", "url": "https://t.me/c/1/2"}]
-    dispatcher, bot = make_dispatcher(services), Bot()
-    for update_id, data in enumerate((f"m:d:{ident}", f"m:b:{ident}"), 1):
-        await feed(dispatcher, bot, update_id, callback_query={
-            "id": str(update_id), "chat_instance": "x", "from": user(), "data": data,
-            "message": message(reply_markup={"inline_keyboard": [
-                [{"text": "Share contact", "callback_data": f"m:a:{ident}"}], post,
-            ]}),
-        })
-        rows = bot.edit_message_reply_markup.await_args.kwargs["reply_markup"].inline_keyboard
-        assert rows[-1][0].url == "https://t.me/c/1/2"
-        codes = [b.callback_data[:3] for row in rows[:-1] for b in row]
-        if data.startswith("m:d"):
-            assert codes == ["m:w", "m:g", *(["m:k"] if desk else []), "m:b"]
-        else:
-            assert codes == ["m:a", "m:d"]
-    services.tickets.respond_claim.assert_not_awaited()
-    bot.send_message.assert_not_awaited()
-
-
 @pytest.mark.parametrize(("provider", "ai"), [
     ("anthropic", "Text and photos are processed by Claude by Anthropic (USA)"),
     ("ollama", "They don't leave it."),
@@ -495,27 +463,19 @@ async def test_saved_found_item_offers_the_desk(services, kind):
     assert ("lost & found desk: room F101" in text) == (kind == "found")
 
 
-async def test_channel_mine_bypasses_intake_and_routes_finder_buttons(services):
+async def test_channel_mine_bypasses_intake(services):
     from lostfound.telegram.bot import make_dispatcher
     from lostfound.telegram.notifier import render_notification
 
-    dispatcher, bot, ticket, claim = make_dispatcher(services), Bot(), uuid4(), uuid4()
+    dispatcher, bot, ticket = make_dispatcher(services), Bot(), uuid4()
     await feed(dispatcher, bot, message=message(text=f"/start c_{ticket.hex}"))
     actor = services.tickets.upsert_user.await_args.args[0]
     services.tickets.claim_post.assert_awaited_once_with(actor, ticket)
     services.intake.start_counter_ticket.assert_not_awaited()
-    assert "Запрос" in bot.send_message.await_args.args[1]
+    assert "Можете писать нашедшему" in bot.send_message.await_args.args[1]
     for lang in ("ru", "kk", "en"):
-        text, markup = render_notification("direct_request", {
-            "claim_id": str(claim), "item": "Boots", "channel_message_id": 3,
-        }, lang, services.community, "@example")
+        text, contact = render_notification("direct_contact", {"tg_id": 87, "item": "Boots"}, lang, services.community)
         assert "Boots" in text.render()[0]
-        assert markup.inline_keyboard[1][0].url == "https://t.me/example/3"
-        assert "tg://user" not in str(markup)
-        for accept, btn in zip((True, False), markup.inline_keyboard[0], strict=True):
-            await click(dispatcher, bot, btn.callback_data)
-            services.tickets.respond_post_claim.assert_awaited_with(actor, claim, accept)
-        _, contact = render_notification("direct_contact", {"tg_id": 87, "item": "Boots"}, lang, services.community)
         assert contact.inline_keyboard[0][0].url == "tg://user?id=87"
 
 
@@ -524,12 +484,11 @@ async def test_channel_claim_reaches_both_chats_without_matcher(pool, services):
     from lostfound.domain import Actor
     from lostfound.telegram.bot import make_dispatcher
     from lostfound.telegram.notifier import _claim_message, _deliver
-    from tests.core.test_service import ask_first, posted_find
+    from tests.core.test_service import posted_find
 
     services.tickets = make_ticket_service(pool, services.community, services.settings)
     finder = Actor(tg_id=123, username="finder_test")
     found = await posted_find(services.tickets, finder)
-    await ask_first(pool, found)
     dispatcher, bot = make_dispatcher(services), Bot()
     request = message(text=f"/start c_{found.id.hex}")
     request["from"].update(id=456, username="owner_test")
@@ -541,12 +500,7 @@ async def test_channel_claim_reaches_both_chats_without_matcher(pool, services):
         await _deliver(pool, bot, services.photos, services.community, "@example", row)
         return bot.send_message.await_args
 
-    notice = await deliver()
-    assert notice.args[0] == finder.tg_id
-    assert "owner_test" not in str(notice)
-    accept = notice.kwargs["reply_markup"].inline_keyboard[0][0]
-    await click(dispatcher, bot, accept.callback_data, 2)
-    for recipient, url in [(456, "tg://user?id=123"), (123, "https://t.me/owner_test")]:
+    for recipient, url in [(456, "https://t.me/finder_test"), (123, "https://t.me/owner_test")]:
         contact = await deliver()
         assert contact.args[0] == recipient
         assert contact.kwargs["reply_markup"].inline_keyboard[0][0].url == url

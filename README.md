@@ -15,7 +15,7 @@ The bot was built for SDU in Kazakhstan and speaks Russian, Kazakh and English. 
 - People describe the item in free text in the bot or fill in a form in the Telegram Mini App. A LangGraph agent extracts the kind, item, place, date and time, asks follow-up questions and never saves anything without confirmation.
 - A vision model describes each photo for matching and warns when the photo and the text disagree, such as a thermos in the text and a charger in the photo.
 - Postgres with pgvector finds similar posts, a vision model judges each candidate pair, and the bot notifies the owner.
-- When the owner taps “That’s mine”, both people get each other’s contact at once. The finder is told this before posting. Finds posted before this change still ask the finder first: a finder who declines picks a reason (a different item, already returned, or left at the desk), and the owner is told which.
+- When the owner taps “That’s mine”, both people get each other’s contact at once. The finder is told this before posting.
 - Each post can also go to a Telegram channel, and the post is marked when the item is returned. Posts written in the channel are read back into the bot.
 - Finders are offered to leave items at your desk. Admins record what is stored on which shelf and hand it out to the owner.
 - Admins get their own Mini App tab with a review queue, moderation, desk custody, broadcasts, analytics and an action log.
