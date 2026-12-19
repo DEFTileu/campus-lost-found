@@ -56,6 +56,11 @@ class FakeTickets:
     async def answer_still_looking(self, actor, ticket_id, yes):
         raise NotFound("Ticket not found.")
 
+    async def finish_match(self, actor, match_id):
+        if actor.tg_id != 10:
+            raise Forbidden("Only a participant can finish this match.")
+        return []
+
     async def claim_match(self, actor, match_id):
         if actor.tg_id == 10:
             raise Conflict("This match is not available for claims.")
@@ -157,6 +162,8 @@ def test_api_reads_draft_actions_and_error_statuses(community):
         match = f"/api/matches/{uuid4()}"
         assert client.post(f"{match}/claim", headers=auth).status_code == 409
         assert client.post(f"{match}/claim", headers=headers(20)).json() == {}
+        assert client.post(f"{match}/finish", headers=auth).json() == {}
+        assert client.post(f"{match}/finish", headers=headers(20)).status_code == 403
 
 
 async def test_photo_access_for_owner_open_ticket_and_document(pool, community, tmp_path):

@@ -44,6 +44,10 @@ class LimitExceeded(Conflict):
     pass
 
 
+class FinderFirst(Conflict):
+    """Several people claimed the item: only the finder knows who got it."""
+
+
 def confirm_token(app_secret: str, draft_id: UUID, version: int, owner_tg_id: int | None) -> str:
     message = f"{draft_id}:{version}:{owner_tg_id}".encode()
     return hmac.digest(app_secret.encode(), message, "sha256").hex()
@@ -289,6 +293,24 @@ async def confirm_return(conn: AsyncConnection, pair: dict, now: datetime) -> li
     return await _close_tickets(conn, [pair["lost_id"], pair["found_id"]], "returned", now)
 
 
+async def _finish_pair(
+    conn: AsyncConnection, actor: Actor, pair: dict, lost: Ticket, found: Ticket,
+) -> list[Ticket]:
+    """The finder's tap records the handover, the owner's tap closes both tickets."""
+    if found.shelf:
+        raise Conflict("Release at the desk first.")
+    if actor.tg_id == found.owner_tg_id:
+        await record_handoff(conn, pair["id"], lost)
+        return []
+    if actor.tg_id != lost.owner_tg_id:
+        raise Forbidden("Only a participant can finish this match.")
+    now = datetime.now(UTC)
+    if not pair["handed_at"]:
+        await _ensure_only_claimant(conn, found.id, pair["id"])
+        await conn.execute("UPDATE matches SET handed_at=%s WHERE id=%s", (now, pair["id"]))
+    return await confirm_return(conn, pair, now)
+
+
 async def _get_match(
     conn: AsyncConnection, match_id: UUID,
 ) -> tuple[dict, Ticket, Ticket]:
@@ -337,9 +359,10 @@ async def _exchange_profiles(conn: AsyncConnection, claim_id: UUID, owner: int, 
     )).fetchall()
     usernames = {r["tg_id"]: r["username"] for r in rows}
     item = _public_card(found).item
-    for recipient, peer, extra in ((owner, finder, {}), (finder, owner, {"claim_id": claim_id})):
+    for recipient, peer, role in ((owner, finder, "received"), (finder, owner, "handed")):
         profile = {"username": usernames[peer]} if usernames.get(peer) else {"tg_id": peer}
-        await outbox.send_msg(conn, recipient, "direct_contact", {"item": item, **profile, **extra},
+        await outbox.send_msg(conn, recipient, "direct_contact",
+                              {"item": item, **profile, "claim_id": claim_id, "role": role},
                               f"direct_contact:{claim_id}:{recipient}")
 
 
@@ -353,6 +376,13 @@ async def _ensure_available(conn: AsyncConnection, found_id: UUID, current: UUID
     )).fetchone()
     if other:
         raise Conflict("This item already has a recipient.")
+
+
+async def _ensure_only_claimant(conn: AsyncConnection, found_id: UUID, current: UUID) -> None:
+    try:
+        await _ensure_available(conn, found_id, current, reserve=True)
+    except Conflict as exc:
+        raise FinderFirst("The finder has to mark the handover first.") from exc
 
 
 def _can_claim_post(ticket: Ticket) -> bool:
@@ -413,8 +443,8 @@ async def _connect_match(
             (match["id"],),
         )
         item = _public_card(found).item
-        await _match_message(conn, match, lost.owner_tg_id, "contacts", item=item, **found_contact)
-        await _match_message(conn, match, found.owner_tg_id, "contacts", item=item, **lost_contact)
+        await _match_message(conn, match, lost.owner_tg_id, "contacts", item=item, role="received", **found_contact)
+        await _match_message(conn, match, found.owner_tg_id, "contacts", item=item, role="handed", **lost_contact)
         return True
     if ask:
         for owner, contact in contacts.items():
@@ -585,7 +615,11 @@ class _TicketService:
             )).fetchall()
             pairs = await (await conn.execute(
                 """SELECT m.*, l.owner_tg_id AS lost_owner, to_jsonb(l) AS lost_ticket,
-                              to_jsonb(f) AS found_ticket
+                              to_jsonb(f) AS found_ticket,
+                          f.shelf IS NULL AND (m.handed_at IS NOT NULL OR NOT EXISTS (
+                              SELECT 1 FROM matches o WHERE o.found_id=f.id AND o.id<>m.id AND o.state='connected'
+                              UNION ALL SELECT 1 FROM post_claims c
+                              WHERE c.found_id=f.id AND c.match_id IS NULL AND c.state='connected')) AS can_receive
                    FROM matches m JOIN tickets l ON l.id=m.lost_id
                                   JOIN tickets f ON f.id=m.found_id
                    WHERE (m.state='connected' OR (l.moderation IN ('visible','masked')
@@ -598,12 +632,12 @@ class _TicketService:
             )).fetchall()
 
             direct = await (await conn.execute(
-                """SELECT c.id,t.item,CASE WHEN c.handed_at IS NULL THEN 'handed' ELSE 'received' END AS action
+                """SELECT c.id,t.item,CASE WHEN c.claimant_id=%s THEN 'received' ELSE 'handed' END AS action
                    FROM post_claims c JOIN tickets t ON t.id=c.found_id
                    WHERE c.state='connected' AND c.match_id IS NULL AND t.status <> 'closed'
                      AND t.shelf IS NULL AND c.found_version=t.version
                      AND ((t.owner_tg_id=%s AND c.handed_at IS NULL)
-                       OR (c.claimant_id=%s AND c.handed_at IS NOT NULL))""", (actor.tg_id, actor.tg_id),
+                       OR c.claimant_id=%s)""", (actor.tg_id, actor.tg_id, actor.tg_id),
             )).fetchall()
             # Show only the contact shared for this claim, never a later profile or phone.
             keys = [_message_key(row, actor.tg_id, "contacts") for row in pairs if row["state"] == "connected"]
@@ -712,15 +746,17 @@ class _TicketService:
                     pair = pairs[0]
                     found = await _get_ticket(conn, pair["found_id"])
                     lost = await _get_ticket(conn, pair["lost_id"])
-                    if found.shelf:
-                        raise Conflict("Release at the desk first.")
-                    if actor.tg_id == found.owner_tg_id:
-                        await record_handoff(conn, pair["id"], lost)
-                        return []
-                    if actor.tg_id != lost.owner_tg_id or not pair["handed_at"]:
-                        raise Conflict("Wait for the finder to hand over the item.")
-                    return await confirm_return(conn, pair, now)
+                    return await _finish_pair(conn, actor, pair, lost, found)
             return await _close_tickets(conn, [ticket_id], reason, now)
+
+    async def finish_match(self, actor: Actor, match_id: UUID) -> list[Ticket]:
+        async with self.pool.connection() as conn, conn.transaction():
+            await _lock_lifecycle(conn)
+            await _as_actor(conn, actor)
+            match, lost, found = await _get_match(conn, match_id)
+            if match["state"] != "connected":
+                raise Conflict("A connected match is required.")
+            return await _finish_pair(conn, actor, match, lost, found)
 
     async def dispute(self, actor: Actor, match_id: UUID) -> None:
         async with self.pool.connection() as conn, conn.transaction():
@@ -803,11 +839,13 @@ class _TicketService:
                 return
             if actor.tg_id != claim["claimant_id"]:
                 raise Forbidden("Only the recipient can confirm.")
-            if not claim["handed_at"]:
-                raise Conflict("Wait for handover.")
             if action == "received":
+                if not claim["handed_at"]:
+                    await _ensure_only_claimant(conn, found.id, claim["id"])
                 await _close_tickets(conn, [found.id], "returned", datetime.now(UTC))
             elif action == "dispute":
+                if not claim["handed_at"]:
+                    raise Conflict("Wait for handover.")
                 await conn.execute(
                     "UPDATE post_claims SET disputed_at=coalesce(disputed_at,now()) WHERE id=%s", (claim_id,),
                 )

@@ -77,9 +77,9 @@ def render_notification(
         elif user_id:
             url = f"tg://user?id={int(user_id)}"
         rows = [[InlineKeyboardButton(text=tr(lang, "contact_link"), url=url)]] if url else []
-        if template == "direct_contact" and payload.get("claim_id"):
-            claim_id = UUID(str(payload["claim_id"]))
-            rows.append([button(f"{tr(lang, 'handed')} · {claim_id.hex[:6]}", "c:h", claim_id)])
+        if role := payload.get("role"):  # "handed" for the finder, "received" for the owner
+            prefix, key = ("c", "claim_id") if template == "direct_contact" else ("m", "match_id")
+            rows.append([button(tr(lang, role), f"{prefix}:{role[0]}", UUID(str(payload[key])))])
         return Text(text), keyboard(*rows) if rows else None
     if template == "ask_phone":
         return Text(text), ReplyKeyboardMarkup(
