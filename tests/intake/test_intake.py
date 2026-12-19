@@ -13,9 +13,11 @@ from lostfound.config import Settings
 from lostfound.domain import Actor, Draft, DraftFields, Ticket
 from lostfound.intake import make_intake
 from lostfound.llm import ModelError
+from lostfound.llm.schema import matches_schema
 
 
 class FakeLLM:
+    anthropic = False
     embed_model = "fake"
 
     def __init__(self):
@@ -26,10 +28,12 @@ class FakeLLM:
         self.steps = []
         self.checked = []
         self.photo_check = None
+        self.calls = []
 
     async def chat_json(self, system, user, schema):
         data = json.loads(user)
         title = schema["title"]
+        self.calls.append(title)
         if self.offline and title == "Extraction":
             raise ModelError("offline")
         if title == "Extraction":
@@ -44,6 +48,7 @@ class FakeLLM:
         return {"needs_review": False, "normalized_description": "Blue hat near the library."}
 
     async def vision_json(self, system, user, images, schema):
+        self.calls.append(schema["title"])
         if schema["title"] == "PhotoCheck":
             self.checked.extend(images)
             return self.photo_check or {"same_item": True, "conflict": None}
@@ -640,3 +645,206 @@ async def test_unknown_loss_time_does_not_use_pickup_time(build):
         Actor(tg_id=87), "I lost my gloves. No idea when. I can collect them at 16:35.", [],
     )
     assert reply.draft.fields.time_text is None
+
+
+class FakeClaude(FakeLLM):
+    anthropic = True
+
+    def __init__(self):
+        super().__init__()
+        self.intake = {}
+        self.requests = []
+
+    async def vision_json(self, system, user, images, schema):
+        if schema["title"] != "PhotoIntake":
+            return await super().vision_json(system, user, images, schema)
+        self.calls.append("PhotoIntake")
+        self.requests.append((user, images))
+        if self.vision_offline:
+            raise ModelError("offline")
+        answer = {"description_en": "A red hat.", "item_guess": "hat", "same_item": True, "conflict": None,
+                  **self.intake}
+        assert matches_schema(answer, schema, schema)
+        return answer
+
+
+@pytest.fixture
+def claude(pool, community):
+    llm, photos = FakeClaude(), FakePhotos()
+    settings = Settings(database_url=os.environ["TEST_DATABASE_URL"], app_secret="test-app-secret")
+    return make_intake(pool, llm, FakeTickets(), photos, community, settings), llm
+
+
+HAT = {"kind": "lost", "item": "шапку", "item_category": "clothing", "original_lang": "ru",
+       "date_text": "вчера", "place_text": "library"}
+
+
+async def test_claude_reads_photo_and_text_can_combine_photo_and_text(claude):
+    svc, llm = claude
+    llm.intake = {"facts": {**HAT, "attributes": {"colors": ["красный"], "brand": None, "model": None, "marks": []}}}
+    reply = await svc.on_message(
+        Actor(tg_id=90), "Потерял шапку вчера в библиотеке, звоните +7 701 123 45 67", [b"hat"],
+    )
+    assert llm.calls == ["PhotoIntake"]
+    (user, images), = llm.requests
+    assert images == [b"hat"] and "701" not in user
+    assert reply.kind == "confirm" and not reply.draft.needs_review
+    assert reply.draft.photo_description == "A red hat."
+    fields = reply.draft.fields
+    assert (fields.kind, fields.item, fields.place_text, fields.date_status) == ("lost", "шапку", "library", "range")
+    assert fields.attributes.colors == ["красный"] and fields.conflicts == []
+
+
+async def test_claude_request_stays_inside_the_structured_output_limit(claude):
+    svc, _ = claude
+    assert json.dumps(svc._photo_intake_schema).count('"anyOf"') <= 16
+
+
+async def test_claude_photo_of_another_item_raises_a_conflict(claude):
+    svc, llm = claude
+    llm.intake = {"facts": HAT, "same_item": False, "conflict": "В тексте шапка, на фото термос."}
+    actor = Actor(tg_id=91)
+    question = await svc.on_message(actor, "Потерял шапку вчера в библиотеке", [b"thermos"])
+    assert llm.calls == ["PhotoIntake"]
+    assert question.text.startswith("В тексте шапка, на фото термос. ")
+    llm.steps = [{"original_lang": "ru"}]
+    confirm = await svc.on_message(actor, "Верно описано в тексте", [])
+    assert confirm.kind == "confirm" and confirm.draft.fields.conflicts == []
+    assert llm.calls == ["PhotoIntake", "Extraction"]
+
+
+async def test_claude_keeps_text_read_off_the_photo_out_of_the_card(claude):
+    svc, llm = claude
+    llm.intake = {
+        "description_en": "A student ID card of Ali Ivanov, 123456.", "item_guess": "student ID",
+        "facts": {**HAT, "kind": "found", "item": "студенческий билет Али Иванова 123456", "item_category": "id_card",
+                  "place_text": "у фонтана Иванова",
+                  "attributes": {"colors": ["Ivanov", "синий 123456", "синий"], "brand": "Ivanov", "model": "123456",
+                                 "marks": ["Али Иванов", "царапина"]}},
+    }
+    reply = await svc.on_message(
+        Actor(tg_id=92), "Вчера нашла потерянный синий студенческий билет у фонтана, на нём царапина", [b"id"],
+    )
+    draft = reply.draft
+    assert reply.kind == "confirm"
+    assert draft.photo_description == "Identity document"
+    assert draft.fields.item == "студенческий билет" and draft.fields.place_text == "у фонтана"
+    assert draft.fields.attributes.model_dump() == {
+        "colors": ["синий"], "brand": None, "model": None, "marks": ["царапина"],
+    }
+
+
+@pytest.mark.parametrize("broken", [None, {"original_lang": "ru", "kind": "lost", "date_from": "2026-13-45"}],
+                         ids=["offline", "invalid_date"])
+async def test_claude_photo_failure_falls_back_to_the_text_and_holds(claude, broken):
+    svc, llm = claude
+    llm.vision_offline = broken is None
+    llm.steps = [{**HAT, "place_text": None}]
+    if broken:
+        async def invalid(system, user, images, schema):
+            llm.calls.append(schema["title"])
+            return {"description_en": "A red hat.", "same_item": True, "facts": broken}
+
+        working, llm.vision_json = llm.vision_json, invalid
+    actor = Actor(tg_id=93)
+    question = await svc.on_message(actor, "Потерял шапку вчера", [b"hat"])
+    assert llm.calls == ["PhotoIntake", "Extraction"]
+    assert question.kind == "question" and question.draft.fields.item == "шапку"
+    assert question.draft.photo_description is None
+    assert question.draft.review_reason == "photo_unchecked"
+    llm.vision_offline = False
+    if broken:
+        llm.vision_json = working
+    confirm = await svc.on_message(actor, "библиотека", [])
+    assert confirm.kind == "confirm" and confirm.draft.photo_description == "A red hat."
+
+
+async def test_claude_outage_resumes_with_the_saved_photo(claude):
+    svc, llm = claude
+    actor, text = Actor(tg_id=94), "Потерял шапку вчера в библиотеке"
+    llm.offline = llm.vision_offline = True
+    assert (await svc.on_message(actor, text, [b"hat"])).kind == "error"
+    llm.offline = llm.vision_offline = False
+    llm.calls.clear()
+    llm.intake = {"facts": HAT}
+    reply = await svc.on_message(actor, text, [])
+    assert reply.kind == "confirm" and not reply.draft.needs_review
+    assert llm.requests[-1][1] == [b"hat"]
+    assert llm.calls == ["PhotoIntake"]
+
+
+async def test_only_one_bot_photo_with_text_is_combined(claude, build):
+    svc, llm = claude
+    await svc.on_message(Actor(tg_id=95), "Lost a hat", [b"one", b"two"])
+    await svc.on_message(Actor(tg_id=96), None, [b"one"])
+    await svc.prepare_form(Actor(tg_id=97), {"kind": "lost", "text": "Blue hat"}, [b"one"])
+    await svc.ingest_channel_post("Lost a hat", [b"one"], "ch:9")
+    assert "PhotoIntake" not in llm.calls
+    make, other, _, _ = build
+    await make().on_message(Actor(tg_id=98), "Lost a hat", [b"one"])
+    assert other.calls == ["PhotoDescription", "Extraction", "PhotoCheck"]
+
+
+@pytest.mark.parametrize(("text", "days", "time", "status"), [
+    ("Вчера", 1, None, "range"), ("позавчера.", 2, None, "range"), ("кеше", 1, None, "range"),
+    ("Бүгін", 0, None, "range"), ("the day before yesterday", 2, None, "range"),
+    ("Вчера в 16:37", 1, "16:37", "range"), ("кеше, кешке", 1, "кешке", "range"),
+    ("yesterday morning", 1, "morning", "range"), ("утром", 0, "утром", "exact"),
+    ("сағат 14:00", 0, "14:00", "exact"), ("Есімде жоқ", None, None, "unknown"),
+    ("I don’t know", None, None, "unknown"), ("не знаю...", None, None, "unknown"),
+])
+def test_plain_date_answer_is_read_locally(community, text, days, time, status):
+    from datetime import timedelta
+
+    from lostfound.intake.fields import try_local_answer
+
+    today = date(2026, 12, 9)
+    fields = try_local_answer("date", text, DraftFields(item="hat", date_asked=True), today, community)
+    assert fields.item == "hat" and fields.time_text == time
+    assert fields.date_from == fields.date_to == (None if days is None else today - timedelta(days=days))
+    assert fields.date_status == status
+
+
+def test_last_week_is_read_locally(community):
+    from lostfound.intake.fields import try_local_answer
+
+    fields = try_local_answer("date", "на прошлой неделе", DraftFields(), date(2026, 12, 9), community)
+    assert (fields.date_from, fields.date_to) == (date(2026, 11, 30), date(2026, 12, 6))
+
+
+@pytest.mark.parametrize(("text", "place"), [
+    ("Библиотека", "library"), ("кітапхана.", "library"), ("e 301", "E301"), ("Не знаю", None),
+])
+def test_plain_place_answer_is_read_locally(community, text, place):
+    from lostfound.intake.fields import try_local_answer
+
+    assert try_local_answer("where", text, DraftFields(), date(2026, 12, 9), community).place_text == place
+
+
+@pytest.mark.parametrize(("topic", "text"), [
+    ("date", "вчера, и это была не шапка, а кепка"), ("date", "вчера в библиотеке"), ("date", "вчера или позавчера"),
+    ("date", "не вчера"), ("date", "не помню, вчера"), ("date", "5 декабря"), ("date", "at 5:30 pm"),
+    ("date", "morning"), ("date", "библиотека"), ("date", ""),
+    ("where", "библиотека или столовая"), ("where", "не в библиотеке"), ("where", "библиотека, шапка синяя"),
+    ("where", "не знаю, может библиотека"), ("where", "у фонтана"), ("where", "вчера"), ("where", ""),
+    ("fix", "вчера"), ("conflicts", "не знаю"), ("item", "библиотека"), ("", "вчера"),
+])
+def test_other_answers_are_left_to_the_model(community, topic, text):
+    from lostfound.intake.fields import try_local_answer
+
+    assert try_local_answer(topic, text, DraftFields(), date(2026, 12, 9), community) is None
+
+
+async def test_plain_answers_skip_extraction_and_keep_the_language(build):
+    make, llm, _, _ = build
+    actor = Actor(tg_id=99, language_code="kk")
+    llm.steps = [{"kind": "lost", "item": "қалпақ", "item_category": "clothing", "original_lang": "kk"}]
+    question = await make().on_message(actor, "Қалпағымды жоғалттым", [])
+    assert question.kind == "question"
+    question = await make().on_message(actor, "кеше", [])
+    assert question.kind == "question" and question.draft.original_lang == "kk"
+    confirm = await make().on_message(actor, "библиотека", [])
+    assert confirm.kind == "confirm" and confirm.draft.original_lang == "kk"
+    assert confirm.draft.fields.place_text == "library" and confirm.draft.fields.date_status == "range"
+    assert confirm.draft.original_text == "Қалпағымды жоғалттым\nкеше\nбиблиотека"
+    assert llm.calls == ["Extraction", "Normalization"]

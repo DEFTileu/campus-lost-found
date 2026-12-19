@@ -48,6 +48,7 @@ class Limits(BaseModel):
     open_tickets_per_user: int = 5
     alerts_per_ticket_per_day: int = 5
     search_top_k: int = 5
+    min_similarity: float | None = Field(default=None, ge=-1, le=1)
     receipt_confirm_days: int = Field(default=7, ge=1)
     ttl_days: int = 30
     stale_answer_days: int = 3

@@ -205,3 +205,15 @@ async def test_llm_log_prints_the_exchange(respx_mock, capsys):
     log = capsys.readouterr().err
     assert log.startswith("=== LLM vision-test Probe ") and " ok\n" in log
     assert "SYSTEM: Find the item.\nUSER: Потерял шапку\nPHOTOS: image/png 0 KB\nANSWER: {\"item\": \"hat\"}" in log
+
+
+async def test_usage_logged_without_prompt_or_answer(capsys):
+    llm = make_llm(Settings(llm_provider="anthropic", llm_api_key="test-key", llm_log=False))
+    _claude(llm, lambda request: httpx2.Response(200, json=_claude_reply([
+        {"type": "text", "text": '{"item":"personal"}'},
+    ])))
+    await llm.vision_json("private", "secret", [b"image"], {"title": "Extraction", "type": "object"})
+    assert json.loads(capsys.readouterr().err) == {
+        "event": "anthropic_usage", "model": "claude-test", "stage": "Extraction",
+        "input_tokens": 1, "output_tokens": 1, "images": 1,
+    }

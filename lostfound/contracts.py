@@ -19,9 +19,10 @@ from .domain import (
 
 
 class LLMClient(Protocol):
-    """lostfound.llm: Ollama or any OpenAI-compatible endpoint."""
+    """lostfound.llm: Ollama, Anthropic or an OpenAI-compatible endpoint."""
 
     embed_model: str
+    anthropic: bool
 
     async def chat_json(self, system: str, user: str, schema: dict) -> dict: ...
     async def embed(self, texts: list[str]) -> list[list[float]]: ...
@@ -80,4 +81,8 @@ class IntakeService(Protocol):
 class Judge(Protocol):
     """lostfound.matching.judge"""
 
-    async def judge(self, lost: Ticket, found: Ticket, lost_photo: bytes | None, found_photo: bytes | None) -> Verdict: ...
+    group_size: int
+
+    async def judge_group(
+        self, anchor: Ticket, photo: bytes | None, candidates: list[tuple[Ticket, bytes | None]],
+    ) -> list[Verdict]: ...
