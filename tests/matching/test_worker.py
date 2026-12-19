@@ -404,6 +404,27 @@ def test_held_photos_stay_on_the_server(keys, reason, shared):
     assert _shareable_photo(Ticket.model_construct(photo_keys=keys, review_reason=reason)) is shared
 
 
+@pytest.mark.parametrize("floor, calls", [(None, 0), (-1, 1)])
+async def test_weak_keyword_hit_can_skip_claude(pool, llm, photos, community, floor, calls):
+    llm.anthropic = True
+    llm.embed_model = "qwen3-embedding:4b"
+    community.limits.min_similarity = floor
+
+    async def embed(texts):
+        return [[1., 0.] if "hat" in text else [0., 1.] for text in texts]
+
+    llm.embed = embed
+    async with pool.connection() as conn:
+        lost = await ticket(conn, "lost", normalized_description="blue hat")
+        await ticket(conn, "found", 2, normalized_description="blue charger")
+        await outbox.emit(conn, "ticket.created", lost, 1)
+    await reindex(pool, llm)
+    await work(pool, llm, photos, community)
+    assert len(llm.calls) == calls
+    async with pool.connection() as conn:
+        assert await rows(conn, "SELECT status FROM event_deliveries WHERE consumer='matcher'") == [{"status": "done"}]
+
+
 async def test_confirmed_bot_ticket_normalized_once_before_search(pool, llm, photos, community):
     llm.anthropic = True
     stages = []
@@ -422,3 +443,38 @@ async def test_confirmed_bot_ticket_normalized_once_before_search(pool, llm, pho
     assert llm.embedded == ["Blue baseball cap\n"]
     async with pool.connection() as conn:
         assert await rows(conn, "SELECT norm_status FROM tickets") == [{"norm_status": "ok"}]
+
+
+async def test_group_retry_keeps_completed_pairs_and_sends_once(pool, llm, photos, community):
+    from lostfound.llm import ModelError
+
+    llm.anthropic = True
+    community.limits.search_top_k = 6
+    community.limits.alerts_per_ticket_per_day = 6
+    stages = []
+
+    async def respond(system, user, images, schema):
+        stages.append(schema["title"])
+        verdict = {"verdict": "match", "reason": "same hat"}
+        if schema["title"] == "_StrictVerdict":
+            return verdict
+        if len(stages) == 1:
+            raise ModelError("offline")
+        return {key: verdict for key in schema["properties"]}
+
+    llm.vision_json = respond
+    async with pool.connection() as conn:
+        lost = await ticket(conn, "lost")
+        for owner in range(2, 8):
+            await ticket(conn, "found", owner, original_text=f"hat {owner}")
+        await outbox.emit(conn, "ticket.created", lost, 1)
+    await reindex(pool, llm)
+    await work(pool, llm, photos, community)
+    async with pool.connection() as conn:
+        assert len(await rows(conn, "SELECT id FROM outbox_messages")) == 1
+        await conn.execute("UPDATE event_deliveries SET available_at=now() WHERE consumer='matcher'")
+    await work(pool, llm, photos, community)
+    assert stages == ["CandidateVerdicts", "_StrictVerdict", "CandidateVerdicts"]
+    async with pool.connection() as conn:
+        assert len(await rows(conn, "SELECT id FROM matches WHERE state='notified'")) == 6
+        assert len(await rows(conn, "SELECT id FROM outbox_messages")) == 6

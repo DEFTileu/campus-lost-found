@@ -2,6 +2,7 @@ import json
 import math
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
+from itertools import batched
 from pathlib import Path
 from typing import Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -14,7 +15,7 @@ from lostfound.domain import Kind, Ticket
 
 from .judge import VisionJudge
 from .reindex import embedding_text
-from .rules import rejection_reason
+from .rules import rejection_reason, similarity_floor
 
 _PhotoPresence = Literal["neither", "lost_only", "found_only", "both"]
 _Pair = tuple[UUID, UUID]
@@ -134,6 +135,7 @@ async def run_eval(path: str | Path, llm: LLMClient, community: Community) -> di
     retrieved: set[_Pair] = set()
     notified: set[_Pair] = set()
     k = community.limits.search_top_k
+    floor = similarity_floor(llm, community)
     for lost in (ticket for ticket in searchable if ticket.kind == "lost"):
         candidates = [
             found for found in found_tickets
@@ -141,20 +143,24 @@ async def run_eval(path: str | Path, llm: LLMClient, community: Community) -> di
         ]
         candidates.sort(key=lambda found: (-_similarity(vectors[lost.id], vectors[found.id]), found.id))
         sent = 0
+        eligible = []
         for found in candidates[:k]:
+            if floor > -1 and _similarity(vectors[lost.id], vectors[found.id]) < floor:
+                continue
             pair = (lost.id, found.id)
             retrieved.add(pair)
             if rejection_reason(lost, found, community):
                 continue
-            verdict = await judge.judge(
-                lost, found, _photo(lost, dataset.parent), _photo(found, dataset.parent),
-            )
-            if (
-                verdict.verdict == "match" and lost.owner_tg_id is not None
-                and sent < community.limits.alerts_per_ticket_per_day
-            ):
-                notified.add(pair)
-                sent += 1
+            eligible.append((found, _photo(found, dataset.parent)))
+        for group in batched(eligible, judge.group_size):
+            results = await judge.judge_group(lost, _photo(lost, dataset.parent), list(group))
+            for (found, _), verdict in zip(group, results, strict=True):
+                if (
+                    verdict.verdict == "match" and lost.owner_tg_id is not None
+                    and sent < community.limits.alerts_per_ticket_per_day
+                ):
+                    notified.add((lost.id, found.id))
+                    sent += 1
 
     metrics = _Metrics()
     languages: dict[str, _Metrics] = {}

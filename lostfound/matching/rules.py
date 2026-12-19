@@ -1,5 +1,15 @@
 from lostfound.config import Community
+from lostfound.contracts import LLMClient
 from lostfound.domain import Ticket
+
+
+def similarity_floor(llm: LLMClient, community: Community) -> float:
+    configured = community.limits.min_similarity
+    if configured is not None:
+        return configured
+    if llm.anthropic and llm.embed_model == "qwen3-embedding:4b":
+        return 0.45
+    return -1
 
 
 def _canonical(value: str | None, synonyms: dict[str, list[str]]) -> str:

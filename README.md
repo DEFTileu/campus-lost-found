@@ -87,6 +87,7 @@ You need Docker with Compose, a Telegram account and a public HTTPS address. A f
 | `categories` | Item categories for filters and statistics. |
 | `brand_synonyms` | Brand spellings that mean the same, such as `apple: [iphone, airpods, айфон]`. |
 | `limits` | Open posts per person, alerts per day, how long posts stay open, reminder timings. |
+| `limits.min_similarity` | Minimum cosine similarity after hybrid ranking. Defaults to 0.45 for Anthropic with `qwen3-embedding:4b`. Other setups have no cutoff by default. Set `-1` to disable it. |
 | `desk` | Where and when your lost and found desk takes items, per language. Leave it out if you have no desk. |
 | `emoji` | Optional Telegram custom emoji for badges. |
 
@@ -122,6 +123,8 @@ Either way, personal data is checked by code, not by a model. Before a photo rea
 
 In the channel, posts show the item, place, date and photos of ordinary items. Photos of documents, authors' names and contact details are kept out. Contacts go only to the finder and the person who taps “That’s mine”, as soon as they tap it. Anyone who can see a find can tap it, so finders should ask about marks the post leaves out.
 
+Each Claude response writes an `anthropic_usage` JSON line with the stage, model, image count and input and output tokens. These counts are available with `LLM_LOG=0` and contain no student text.
+
 `LLM_LOG=1` prints every model request and answer to `docker compose logs app`. That log includes people's messages, so turn it off when you are done debugging.
 
 Check your local data protection law before launching. A cloud model may count as a cross-border transfer of personal data.
@@ -145,6 +148,8 @@ Telegram ─► webhook ─► intake agent (LangGraph) ─► confirmation card
                                                                             │
                      notifications ◄── matching agent: pgvector search + vision judge
 ```
+
+For Telegram chats with Claude, the bot can read a caption and one photo together. It resolves simple date and place answers locally. The matcher writes the English search description after confirmation and compares up to five candidates per request. Identical evidence shares one verdict while each ticket keeps its own match and notification state.
 
 Each message goes through the intake agent. It checks the photo, describes it, extracts the fields, asks about anything missing, and saves the post after confirmation. A background worker embeds the new post, finds candidates with pgvector, asks a vision model to judge each pair and queues notifications. An outbox table delivers Telegram messages and channel posts with retries. [docs/architecture.md](docs/architecture.md) (in Russian) covers the components, state machines and edge cases.
 

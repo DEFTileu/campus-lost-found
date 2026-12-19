@@ -81,4 +81,8 @@ class IntakeService(Protocol):
 class Judge(Protocol):
     """lostfound.matching.judge"""
 
-    async def judge(self, lost: Ticket, found: Ticket, lost_photo: bytes | None, found_photo: bytes | None) -> Verdict: ...
+    group_size: int
+
+    async def judge_group(
+        self, anchor: Ticket, photo: bytes | None, candidates: list[tuple[Ticket, bytes | None]],
+    ) -> list[Verdict]: ...

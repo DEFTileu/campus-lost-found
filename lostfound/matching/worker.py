@@ -2,7 +2,7 @@ import asyncio
 import re
 from dataclasses import dataclass
 from datetime import datetime
-from itertools import pairwise
+from itertools import batched, pairwise
 from typing import TypedDict
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -22,7 +22,7 @@ from lostfound.intake import describe_photo, normalize_description
 
 from .judge import VisionJudge
 from .reindex import embedding_text, write_vector
-from .rules import rejection_reason
+from .rules import rejection_reason, similarity_floor
 
 _PROTECTED_STATES = ("accepted", "connected", "returned")
 _CONSUMER = "matcher"
@@ -60,7 +60,7 @@ class _State(TypedDict, total=False):
     vector: str
     candidates: list[Ticket]
     pairs: list[tuple[Ticket, Ticket]]
-    eligible: list[tuple[Ticket, Ticket]]
+    eligible: list[Ticket]
     decisions: list[_Decision]
     errors: list[str]
 
@@ -206,9 +206,15 @@ async def _search(state: _State, runtime: Runtime[_Context]) -> _State:
     ids = reciprocal_rank_fusion([by_meaning, by_words], top_k)
 
     # Block 4: load the tickets in the merged order.
-    cur = await context.conn.execute("SELECT * FROM tickets WHERE id = ANY(%s)", (ids,))
+    floor = similarity_floor(context.llm, context.community)
+    cur = await context.conn.execute(
+        """SELECT t.* FROM tickets t JOIN ticket_vectors v ON v.ticket_id=t.id AND v.version=t.version
+           WHERE t.id = ANY(%s) AND v.model=%s
+             AND (%s::float8 <= -1 OR 1 - (v.embedding <=> %s::vector) >= %s)""",
+        (ids, context.llm.embed_model, floor, state["vector"], floor),
+    )
     tickets = {row["id"]: Ticket.model_validate(row) for row in await cur.fetchall()}
-    return {"candidates": [tickets[ticket_id] for ticket_id in ids]}
+    return {"candidates": [tickets[ticket_id] for ticket_id in ids if ticket_id in tickets]}
 
 
 def _orient(state: _State) -> _State:
@@ -238,7 +244,7 @@ async def _rules(state: _State, runtime: Runtime[_Context]) -> _State:
         if reason:
             decisions.append(_Decision(lost, found, "rejected_rule", reason))
         else:
-            eligible.append((lost, found))
+            eligible.append(found if state["ticket"].kind == "lost" else lost)
     return {"eligible": eligible, "decisions": decisions}
 
 
@@ -246,17 +252,28 @@ async def _judge(state: _State, runtime: Runtime[_Context]) -> _State:
     context = runtime.context
     decisions = list(state["decisions"])
     errors = []
-    for lost, found in state["eligible"]:
+    anchor = state["ticket"]
+
+    async def photo(ticket: Ticket) -> bytes | None:
+        return await context.photos.get(ticket.photo_keys[0]) if _shareable_photo(ticket) else None
+
+    anchor_photo = await photo(anchor) if state["eligible"] else None
+    candidates = []
+    for other in state["eligible"]:
         try:
-            lost_photo = await context.photos.get(lost.photo_keys[0]) if _shareable_photo(lost) else None
-            found_photo = await context.photos.get(found.photo_keys[0]) if _shareable_photo(found) else None
-            verdict = await context.judge.judge(lost, found, lost_photo, found_photo)
-        # A failure in either external provider must leave the other pairs eligible.
+            candidates.append((other, await photo(other)))
+        except (OSError, ValueError) as error:
+            errors.append(f"{other.id}: {type(error).__name__}: {error}")
+    for group in batched(candidates, context.judge.group_size):
+        try:
+            results = await context.judge.judge_group(anchor, anchor_photo, list(group))
         except Exception as error:  # noqa: BLE001
-            errors.append(f"{lost.id}/{found.id}: {type(error).__name__}: {error}")
+            errors.append(f"{anchor.id}: {type(error).__name__}: {error}")
             continue
-        new_state = "silent" if verdict.verdict == "match" else "judged_no"
-        decisions.append(_Decision(lost, found, new_state, verdict.reason))
+        for (other, _), verdict in zip(group, results, strict=True):
+            lost, found = (anchor, other) if anchor.kind == "lost" else (other, anchor)
+            new_state = "silent" if verdict.verdict == "match" else "judged_no"
+            decisions.append(_Decision(lost, found, new_state, verdict.reason))
     return {"decisions": decisions, "errors": errors}
 
 

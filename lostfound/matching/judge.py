@@ -24,7 +24,9 @@ Answer no_match only for a concrete contradiction: a different kind of object, a
 different colour that is not a near shade, a different model, or distinctive marks that differ.
 Focus on the item and identifying marks, not writing style. Return the verdict and a short
 reason about the evidence, without quoting contact details or document numbers.
-Photo positions follow the attached sides in LOST, FOUND order. If both photos are in one
+"""
+
+_PAIR = """Photo positions follow the attached sides in LOST, FOUND order. If both photos are in one
 image, the collage labels identify their sides."""
 
 
@@ -89,8 +91,50 @@ def _report(ticket: Ticket, photo: bytes | None, synonyms: dict[str, list[str]])
 
 class VisionJudge:
     def __init__(self, llm: LLMClient, brand_synonyms: dict[str, list[str]] | None = None):
+        self.group_size = 5 if llm.anthropic and not SINGLE_IMAGE_ONLY else 1
         self.llm = llm
         self.brand_synonyms = brand_synonyms or {}
+
+    async def judge_group(
+        self, anchor: Ticket, photo: bytes | None, candidates: list[tuple[Ticket, bytes | None]],
+    ) -> list[Verdict]:
+        if len(candidates) == 1:
+            [(other, image)] = candidates
+            if anchor.kind == "lost":
+                return [await self.judge(anchor, other, photo, image)]
+            return [await self.judge(other, anchor, image, photo)]
+
+        images = [] if photo is None else [photo]
+        main = _report(anchor, photo, self.brand_synonyms)
+        main.update(kind=anchor.kind, image=1 if images else None)
+        reports = {}
+        keys = {}
+        order = []
+        for ticket, image in candidates:
+            report = _report(ticket, image, self.brand_synonyms)
+            evidence = (json.dumps(report, sort_keys=True), image)
+            if evidence not in keys:
+                key = f"c{len(keys) + 1}"
+                keys[evidence] = key
+                if image is not None:
+                    images.append(image)
+                reports[key] = dict(report, image=len(images) if image is not None else None)
+            order.append(keys[evidence])
+
+        schema = {
+            "type": "object", "title": "CandidateVerdicts", "additionalProperties": False,
+            "properties": {key: _StrictVerdict.model_json_schema() for key in reports},
+            "required": list(reports),
+        }
+        answer = await self.llm.vision_json(
+            _SYSTEM + "Apply these rules independently to each anchor/candidate pair. Candidates are "
+            "the opposite kind to the anchor. Image numbers are one-based, null means no photo. "
+            "Return a verdict for every candidate key. Multiple matches are allowed. Never use "
+            "details from one candidate in another candidate's decision.",
+            json.dumps({"anchor": main, "candidates": reports}, ensure_ascii=False), images, schema,
+        )
+        verdicts = {key: _StrictVerdict.model_validate(answer[key]) for key in reports}
+        return [verdicts[key] for key in order]
 
     async def judge(
         self, lost: Ticket, found: Ticket, lost_photo: bytes | None, found_photo: bytes | None,
@@ -103,7 +147,7 @@ class VisionJudge:
             "found": _report(found, found_photo, self.brand_synonyms),
         }
         answer = await self.llm.vision_json(
-            _SYSTEM, json.dumps(reports, ensure_ascii=False), images,
+            _SYSTEM + _PAIR, json.dumps(reports, ensure_ascii=False), images,
             _StrictVerdict.model_json_schema(),
         )
         return _StrictVerdict.model_validate(answer)
