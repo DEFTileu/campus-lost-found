@@ -94,8 +94,9 @@ class _HttpLLM:
         self._vision_model = settings.vision_model
         # Claude has no embeddings API, so with it the embeddings stay on Ollama at LLM_BASE_URL.
         self._ollama = settings.llm_provider != "openai_compatible"
+        self.anthropic = settings.llm_provider == "anthropic"
         self._claude = None
-        if settings.llm_provider == "anthropic":
+        if self.anthropic:
             self._claude = anthropic.AsyncAnthropic(api_key=settings.llm_api_key or None, timeout=120)
         self._base_url = settings.llm_base_url.rstrip("/")
         self._reasoning_effort = settings.llm_reasoning_effort
@@ -206,6 +207,12 @@ class _HttpLLM:
             raise ModelError(f"Model HTTP request failed ({exc.status_code})") from None
         except anthropic.APIError:
             raise ModelError("Model connection failed after retry") from None
+        usage = response.usage
+        print(json.dumps({
+            "event": "anthropic_usage", "model": response.model, "stage": schema.get("title"),
+            "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
+            "images": len(images),
+        }), file=sys.stderr, flush=True)
         return next((block.text for block in response.content if block.type == "text"), None)
 
     async def embed(self, texts: list[str]) -> list[list[float]]:

@@ -4,6 +4,7 @@ import pytest
 
 
 class FakeLLM:
+    anthropic = False
     embed_model = "test-model"
 
     def __init__(self):

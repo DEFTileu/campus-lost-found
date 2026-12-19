@@ -12,6 +12,7 @@ from tests.conftest import DB_URL
 
 
 class FakeLLM:
+    anthropic = False
     embed_model = "fake-embed"
 
     async def chat_json(self, system, user, schema):
